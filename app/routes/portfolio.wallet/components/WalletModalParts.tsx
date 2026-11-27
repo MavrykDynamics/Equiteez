@@ -63,7 +63,10 @@ export function WalletModal({
   );
 }
 
-/** Yellow box: a medium first line, then the details */
+/**
+ * Yellow box ("message/warn"): the "!" circle, a medium first line, then
+ * the details
+ */
 export function WalletModalWarning({
   title,
   children,
@@ -76,7 +79,7 @@ export function WalletModalWarning({
       <RIcon
         aria-hidden="true"
         className={styles.boxIcon}
-        name="warning"
+        name="info-circle"
         size="small"
       />
       <div className={styles.boxText}>

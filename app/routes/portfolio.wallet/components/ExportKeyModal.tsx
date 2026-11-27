@@ -110,7 +110,13 @@ function ExportKeyContent({
       {isKeyShown ? (
         <>
           <RPopupHeader
-            description="Your private key is ready. Copy it and store it somewhere safe. Never share it with anyone."
+            description={
+              <>
+                Your private key is ready. Copy it and store it somewhere safe.
+                <br />
+                Never share it with anyone.
+              </>
+            }
             onClose={onClose}
             title="Your Private Key"
           />

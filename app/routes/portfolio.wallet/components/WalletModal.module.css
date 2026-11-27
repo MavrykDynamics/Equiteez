@@ -300,8 +300,12 @@
 }
 
 /* Export: Dynamic's frame with the key, on the grey box */
+/* Figma 8574:82587: the key on two lines in a 12px-padded grey field. The
+   frame is Dynamic's (height: 100% of this box), so the box sets the height:
+   two 20px lines, three on phones where the key wraps once more. */
 .keyFrame {
-  min-height: 120px;
+  box-sizing: border-box;
+  height: calc(2 * 20px + 2 * var(--r-space-3));
   padding: var(--r-space-3);
   overflow: hidden;
   background: var(--r-color-neutral-50);
@@ -312,6 +316,12 @@
   display: block;
   width: 100%;
   border: 0;
+}
+
+@media (--media-phone-max) {
+  .keyFrame {
+    height: calc(3 * 20px + 2 * var(--r-space-3));
+  }
 }
 
 /* Phones: 16px sides */
