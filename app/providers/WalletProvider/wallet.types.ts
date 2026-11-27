@@ -115,11 +115,7 @@ export type DynamicConnectApi = {
    * reaches the app. Rejects with IdentityCheckCancelledError when the user
    * closes the check.
    */
-  revealPrivateKey: (
-    displayContainer: HTMLElement,
-    /** The wallet password, when the wallet has one */
-    password?: string
-  ) => Promise<void>;
+  revealPrivateKey: (displayContainer: HTMLElement) => Promise<void>;
   /** Whether the wallet is protected by a password */
   hasWalletPassword: () => Promise<boolean>;
   /**

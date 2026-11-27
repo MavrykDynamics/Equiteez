@@ -381,18 +381,8 @@ export function createDynamicClient(environmentId: string) {
      */
     exportPrivateKey: (
       walletAccount: WalletAccount,
-      displayContainer: HTMLElement,
-      /** Needed when the wallet is protected by a password */
-      password?: string
-    ) =>
-      exportWaasPrivateKey(
-        {
-          walletAccount,
-          displayContainer,
-          ...(password ? { password } : {}),
-        },
-        sdk
-      ),
+      displayContainer: HTMLElement
+    ) => exportWaasPrivateKey({ walletAccount, displayContainer }, sdk),
   };
 }
 

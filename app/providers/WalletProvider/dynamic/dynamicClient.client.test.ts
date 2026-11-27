@@ -257,11 +257,7 @@ function createFakeClient({
       (deviceId: string, code: string, scope: string) => Promise<void>
     >(async () => undefined),
     exportPrivateKey: vi.fn<
-      (
-        wallet: DynamicWallet,
-        container: HTMLElement,
-        password?: string
-      ) => Promise<void>
+      (wallet: DynamicWallet, container: HTMLElement) => Promise<void>
     >(async () => undefined),
   };
 
@@ -778,8 +774,7 @@ describe("Actions behind the check", () => {
     expect(fake.checkStepUp).toHaveBeenCalledWith("wallet:export");
     expect(fake.exportPrivateKey).toHaveBeenCalledWith(
       expect.objectContaining({ id: "w1" }),
-      container,
-      undefined
+      container
     );
   });
 
@@ -977,21 +972,6 @@ describe("Wallet password settings", () => {
     await expect(
       changeDynamicWalletPassword(client, "w1", "wrong", "new-password")
     ).rejects.toBeInstanceOf(DynamicWrongPasswordError);
-  });
-
-  it("passes the wallet password to the key export", async () => {
-    const { client, fake } = createFakeClient({
-      wallets: [embeddedWallet("w1")],
-    });
-    const container = {} as HTMLElement;
-
-    await revealDynamicPrivateKey(client, "w1", container, "long-enough");
-
-    expect(fake.exportPrivateKey).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "w1" }),
-      container,
-      "long-enough"
-    );
   });
 });
 

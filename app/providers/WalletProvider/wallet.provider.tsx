@@ -590,7 +590,7 @@ export const WalletProvider: FC<PropsWithChildren> = ({ children }) => {
           await unlockDynamicWallet(client, walletId, password);
           await establishOrThrow({ mode: "select", walletId }, onSetup);
         }),
-      revealPrivateKey: async (displayContainer, password) => {
+      revealPrivateKey: async (displayContainer) => {
         const session = dynamicSessionRef.current;
 
         if (!session) throw new DynamicNotAuthenticatedError();
@@ -598,8 +598,7 @@ export const WalletProvider: FC<PropsWithChildren> = ({ children }) => {
         await revealDynamicPrivateKey(
           session.client,
           session.wallet.walletId,
-          displayContainer,
-          password
+          displayContainer
         );
       },
       hasWalletPassword: async () =>

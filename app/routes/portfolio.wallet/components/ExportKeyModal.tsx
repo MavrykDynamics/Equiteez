@@ -10,7 +10,6 @@ import { useRef, useState } from "react";
 import { RButton } from "~/lib/atoms/RButton";
 import {
   DynamicSessionExpiredError,
-  DynamicWrongPasswordError,
   IdentityCheckCancelledError,
   IdentityCheckUnavailableError,
 } from "~/providers/WalletProvider/dynamic/dynamic.errors";
@@ -19,7 +18,6 @@ import styles from "./WalletModal.module.css";
 import { RPopupHeader } from "~/lib/molecules/RPopupHeader";
 
 import {
-  PasswordField,
   WalletModal,
   WalletModalActions,
   WalletModalCheckbox,
@@ -30,18 +28,12 @@ import {
 type ExportKeyModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  /** The wallet has a password: Dynamic needs it to show the key */
-  hasPassword?: boolean;
   /** Shows the key in Dynamic's frame inside `displayContainer` */
-  onContinue: (
-    displayContainer: HTMLElement,
-    password?: string
-  ) => Promise<void>;
+  onContinue: (displayContainer: HTMLElement) => Promise<void>;
 };
 
 export function ExportKeyModal({
   isOpen,
-  hasPassword = false,
   onClose,
   onContinue,
 }: ExportKeyModalProps) {
@@ -52,21 +44,15 @@ export function ExportKeyModal({
       onRequestClose={onClose}
     >
       {/* Mounted only while open: every opening starts unconfirmed */}
-      <ExportKeyContent
-        hasPassword={hasPassword}
-        onClose={onClose}
-        onContinue={onContinue}
-      />
+      <ExportKeyContent onClose={onClose} onContinue={onContinue} />
     </WalletModal>
   );
 }
 
 function ExportKeyContent({
-  hasPassword,
   onClose,
   onContinue,
 }: Omit<ExportKeyModalProps, "isOpen">) {
-  const [password, setPassword] = useState("");
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
   const [isKeyShown, setIsKeyShown] = useState(false);
@@ -85,8 +71,7 @@ function ExportKeyContent({
 
     try {
       keyFrame.replaceChildren();
-      await onContinue(keyFrame, hasPassword ? password : undefined);
-      setPassword("");
+      await onContinue(keyFrame);
       setIsKeyShown(true);
     } catch (openError) {
       keyFrame.replaceChildren();
@@ -94,7 +79,6 @@ function ExportKeyContent({
       if (!(openError instanceof IdentityCheckCancelledError)) {
         setError(
           openError instanceof DynamicSessionExpiredError ||
-            openError instanceof DynamicWrongPasswordError ||
             openError instanceof IdentityCheckUnavailableError
             ? openError.message
             : "Couldn't show your key. Please try again."
@@ -146,19 +130,10 @@ function ExportKeyContent({
               I understand the risks and will keep my private key safe.
             </WalletModalCheckbox>
           </div>
-          {hasPassword ? (
-            <PasswordField
-              autoComplete="current-password"
-              label="Wallet Password"
-              onChange={setPassword}
-              placeholder="Enter Wallet Password"
-              value={password}
-            />
-          ) : null}
           <WalletModalError message={error} />
           <WalletModalActions
             confirmLabel="Continue"
-            isConfirmDisabled={!isConfirmed || (hasPassword && !password)}
+            isConfirmDisabled={!isConfirmed}
             isWorking={isOpening}
             onCancel={onClose}
             onConfirm={() => void handleContinue()}

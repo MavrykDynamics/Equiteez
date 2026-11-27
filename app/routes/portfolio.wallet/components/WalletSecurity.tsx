@@ -256,7 +256,6 @@ function WalletBackupAndExport({
 
       {dynamic ? (
         <ExportKeyModal
-          hasPassword={hasPassword === true}
           isOpen={isExportOpen}
           onClose={() => setIsExportOpen(false)}
           onContinue={dynamic.revealPrivateKey}

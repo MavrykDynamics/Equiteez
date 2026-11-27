@@ -1110,9 +1110,7 @@ export async function verifyDynamicIdentity(
 export async function revealDynamicPrivateKey(
   client: DynamicClient,
   walletId: string,
-  displayContainer: HTMLElement,
-  /** The wallet password, when the wallet has one */
-  password?: string
+  displayContainer: HTMLElement
 ): Promise<void> {
   assertDynamicSession(client);
 
@@ -1123,15 +1121,9 @@ export async function revealDynamicPrivateKey(
   if (!wallet) throw new DynamicWalletNotFoundError();
 
   await verifyDynamicIdentity(client, "wallet:export");
-
-  try {
-    await client.exportPrivateKey(wallet, displayContainer, password);
-  } catch (error) {
-    if (password && isWrongPasswordError(error)) {
-      throw new DynamicWrongPasswordError(error);
-    }
-    throw error;
-  }
+  // No wallet password: Dynamic doesn't ask for it while the wallet is
+  // unlocked in this browser, which it always is in a session
+  await client.exportPrivateKey(wallet, displayContainer);
 }
 
 // ---------------------------------------------------------------------------
