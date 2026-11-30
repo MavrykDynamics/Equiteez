@@ -247,8 +247,9 @@ function AuthenticatorContent({
             <div className={styles.qrBlock}>
               <QRCode
                 aria-label="QR code for your authenticator app"
+                className={styles.qrCode}
                 role="img"
-                size={144}
+                size={146}
                 value={step.setup.uri}
               />
               <div className={styles.keyBlock}>

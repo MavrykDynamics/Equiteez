@@ -216,6 +216,13 @@
   gap: var(--r-space-3);
 }
 
+/* Figma: a 146px code with 17px of white around it (180px) */
+.qrCode {
+  box-sizing: content-box;
+  padding: 17px;
+  background: var(--r-color-neutral-white);
+}
+
 .keyBlock {
   display: flex;
   flex-direction: column;
