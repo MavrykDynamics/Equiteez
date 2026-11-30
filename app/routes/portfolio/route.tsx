@@ -2,12 +2,10 @@ import { Container } from "~/lib/atoms/Container/Container";
 import styles from "./styles.module.css";
 import { Outlet, useLocation } from "@remix-run/react";
 import { PortfolioProvider } from "~/providers/PortfolioProvider/portfolio.provider";
-import { MobilePortfolio } from "~/routes/portfolio/components/MobilePortfolio/MobilePortfolio";
 import { useAuthContext } from "~/providers/AuthProvider/auth.provider";
 import { useUserContext } from "~/providers/UserProvider/user.provider";
 import { RText } from "~/lib/atoms/RTypography/RText";
 import { ConnectWallet } from "~/layouts/PageLayout/ConnectWallet";
-import { useIsMobileViewport } from "~/lib/organisms/OrderBookPopup/OrderBookPopup";
 import { ROUTES } from "~/consts";
 import { RSkeletonReveal } from "~/lib/atoms/RSkeleton";
 import {
@@ -28,9 +26,6 @@ const getSkeletonVariant = (pathname: string) =>
 export default function Portfolio() {
   const { isAuthenticated, isAuthLoading } = useAuthContext();
   const { userAddress } = useUserContext();
-  // false on the server and the first client render, so hydration matches the
-  // server's page skeleton and then crossfades into MobilePortfolio
-  const isMobile = useIsMobileViewport();
   const { pathname } = useLocation();
 
   // Until the stored session is restored isAuthenticated is false, which used
@@ -39,7 +34,7 @@ export default function Portfolio() {
   // the tabs flash "Welcome," and their "Connect wallet" empty states.
   const isSessionRestoring = isAuthLoading || (isAuthenticated && !userAddress);
 
-  if (!isMobile && !isSessionRestoring && !isAuthenticated)
+  if (!isSessionRestoring && !isAuthenticated)
     return (
       <Container className={styles.authContainer}>
         <div className={styles.authWrapper}>
@@ -62,18 +57,14 @@ export default function Portfolio() {
   return (
     <Container>
       <RSkeletonReveal
-        isLoading={!isMobile && isSessionRestoring}
+        isLoading={isSessionRestoring}
         skeleton={
           <PortfolioPageSkeleton variant={getSkeletonVariant(pathname)} />
         }
       >
-        {isMobile ? (
-          <MobilePortfolio />
-        ) : (
-          <PortfolioProvider>
-            <Outlet />
-          </PortfolioProvider>
-        )}
+        <PortfolioProvider>
+          <Outlet />
+        </PortfolioProvider>
       </RSkeletonReveal>
     </Container>
   );

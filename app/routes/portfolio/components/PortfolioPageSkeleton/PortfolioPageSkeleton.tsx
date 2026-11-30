@@ -2,7 +2,6 @@ import type { ComponentType } from "react";
 
 import { RSkeleton } from "~/lib/atoms/RSkeleton";
 
-import mobileStyles from "../MobilePortfolio/styles.module.css";
 import welcomeStyles from "../WelcomeBlock/styles.module.css";
 import styles from "./PortfolioPageSkeleton.module.css";
 
@@ -244,25 +243,6 @@ const BODY_SKELETONS: Record<PortfolioPageSkeletonVariant, ComponentType> = {
 // Shown while the stored auth session is being restored, so the page doesn't
 // flash the "Log Into Your Account" state with a spinner. Every tab gets the
 // shared header plus a body that mirrors that tab's layout.
-// MobilePortfolio's first screen: the wallet address lookup form. Reuses its
-// layout classes so the skeleton lines up with the form it crossfades into.
-function MobileSkeleton() {
-  return (
-    <div className={mobileStyles.page}>
-      <div className={mobileStyles.walletSearch}>
-        <RSkeleton className={styles.mobileIntro} />
-        <div className={mobileStyles.addressControls}>
-          <div className={mobileStyles.addressField}>
-            <RSkeleton className={styles.mobileLabel} />
-            <RSkeleton className={styles.mobileInput} />
-          </div>
-          <RSkeleton className={styles.mobileButton} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function PortfolioPageSkeleton({
   variant,
 }: {
@@ -270,14 +250,9 @@ export function PortfolioPageSkeleton({
 }) {
   const BodySkeleton = BODY_SKELETONS[variant];
 
-  // The server can't tell a phone from a desktop, so both variants render and
-  // CSS shows the one matching the viewport (same 820px as useIsMobileViewport)
   return (
     <div aria-busy="true" role="status">
-      <div className={styles.mobileOnly}>
-        <MobileSkeleton />
-      </div>
-      <div className={styles.desktopOnly}>
+      <div>
         <div className={welcomeStyles.wrapper}>
           <div className={welcomeStyles.welcome}>
             <div className={welcomeStyles.identity}>
