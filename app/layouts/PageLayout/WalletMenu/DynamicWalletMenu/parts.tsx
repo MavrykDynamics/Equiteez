@@ -11,7 +11,12 @@ import clsx from "clsx";
 import { RIcon } from "~/lib/atoms/RIcon";
 import useCopyToClipboard from "~/lib/ui/useCopyToClipboard";
 import useTippy from "~/lib/ui/useTippy";
-import { NEXUS_LINK } from "~/consts/links.const";
+import {
+  EXTERNAL_LINK_REL,
+  NEW_TAB_TARGET,
+  NEXUS_LINK,
+  TRADE_MVRK_LINK,
+} from "~/consts/links.const";
 
 import type {
   WalletPanelAsset,
@@ -115,6 +120,21 @@ export function AssetBadge({ kind }: { kind: WalletPanelAssetKind }) {
       {label}
     </span>
   ) : null;
+}
+
+/** "Buy" pill next to MVRK: opens the MVRK / USDT market on Gate */
+export function BuyMvrkLink({ className }: { className?: string }) {
+  return (
+    <a
+      aria-label="Buy MVRK on Gate"
+      className={clsx(styles.buyLink, className)}
+      href={TRADE_MVRK_LINK}
+      rel={EXTERNAL_LINK_REL}
+      target={NEW_TAB_TARGET}
+    >
+      Buy
+    </a>
+  );
 }
 
 /** A zero or missing price means no price source, not a worthless asset */

@@ -17,6 +17,7 @@ import type { WalletPanelView } from "./DynamicWalletPanel";
 import {
   AddressWithActions,
   AssetBadge,
+  BuyMvrkLink,
   hasPrice,
   HIDDEN_VALUE,
   NETWORK_LABEL,
@@ -228,7 +229,9 @@ function AssetRow({
   const { metadata } = asset;
 
   return (
-    <button className={styles.assetRow} onClick={onOpen} type="button">
+    // A div, so the Buy link is not inside a button: the symbol's button
+    // stretches over the whole row (DynamicWalletPanel.module.css)
+    <div className={styles.assetRow}>
       <AssetIcon
         assetSlug={asset.iconSlug}
         className={styles.assetIcon}
@@ -236,10 +239,13 @@ function AssetRow({
       />
       <span className={styles.assetMain}>
         <span className={styles.assetTitle}>
-          <RText size="body-sm" weight="medium">
-            {metadata.symbol}
-          </RText>
+          <button className={styles.assetOpen} onClick={onOpen} type="button">
+            <RText size="body-sm" weight="medium">
+              {metadata.symbol}
+            </RText>
+          </button>
           <AssetBadge kind={asset.kind} />
+          {asset.kind === "native" ? <BuyMvrkLink /> : null}
         </span>
         <RText color="neutral-700" size="body-s">
           {metadata.name}
@@ -262,6 +268,6 @@ function AssetRow({
               : "No price"}
         </RText>
       </span>
-    </button>
+    </div>
   );
 }

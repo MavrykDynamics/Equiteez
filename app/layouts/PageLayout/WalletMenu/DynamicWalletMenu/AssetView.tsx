@@ -10,7 +10,7 @@ import { OperationHash } from "~/routes/portfolio.activity/components/Transactio
 import { AssetIcon } from "~/templates/AssetIcon";
 
 import { PanelHeader, type WalletPanelView } from "./DynamicWalletPanel";
-import { AssetBadge, HIDDEN_VALUE, NETWORK_LABEL } from "./parts";
+import { AssetBadge, BuyMvrkLink, HIDDEN_VALUE, NETWORK_LABEL } from "./parts";
 import { useWalletPanelAssets } from "./useWalletPanelAssets";
 import styles from "./DynamicWalletPanel.module.css";
 
@@ -66,6 +66,7 @@ export function AssetView({
               {metadata.symbol}
             </RText>
             <AssetBadge kind={asset.kind} />
+            {isNative ? <BuyMvrkLink className={styles.buyLinkLarge} /> : null}
           </span>
           <RText color="neutral-700" size="body-s">
             {metadata.name}
