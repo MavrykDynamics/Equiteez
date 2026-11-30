@@ -18,7 +18,8 @@ type OperationHashProps = {
    * panel's asset sheet) in the same 16px slot, so the row keeps its size
    */
   copyIconSize?: RIconSize;
-  display?: "full" | "short";
+  /** "wrap": the whole hash, over as many lines as the box needs */
+  display?: "full" | "short" | "wrap";
   operationHash: string;
   /** False for values Nexus has no page for, such as a public key */
   withNexusLink?: boolean;

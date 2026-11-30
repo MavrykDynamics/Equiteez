@@ -1,5 +1,5 @@
 import { RTabSwitcher } from "~/lib/organisms/RTabSwitcher";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { ROUTES } from "~/consts";
 import { useNavigate } from "@remix-run/react";
 import styles from "./styles.module.css";
@@ -17,6 +17,28 @@ export function WelcomeBlock({ activeTab }: { activeTab: string }) {
   const { userAddress } = useUserContext();
   const { unreadNotificationsCount } = useNotificationsContext();
   const kycStatus = useKycStatus();
+  const tabsRef = useRef<HTMLDivElement>(null);
+
+  // Phones: the tab strip scrolls sideways; bring the active tab into view
+  // (Figma "mobile – Wallet" opens scrolled to Wallet). No vertical scroll.
+  useEffect(() => {
+    const selected = tabsRef.current?.querySelector<HTMLElement>(
+      '[aria-selected="true"]'
+    );
+    const strip = selected?.closest<HTMLElement>(`.${styles.tabs}`);
+
+    if (!selected || !strip || strip.scrollWidth <= strip.clientWidth) return;
+
+    const stripBox = strip.getBoundingClientRect();
+    const tabBox = selected.getBoundingClientRect();
+    const padding = parseFloat(getComputedStyle(strip).paddingRight) || 0;
+
+    if (tabBox.right > stripBox.right - padding) {
+      strip.scrollLeft += tabBox.right - stripBox.right + padding;
+    } else if (tabBox.left < stripBox.left + padding) {
+      strip.scrollLeft -= stripBox.left + padding - tabBox.left;
+    }
+  }, [activeTab]);
 
   const tabs = useMemo(
     () => [
@@ -60,15 +82,17 @@ export function WelcomeBlock({ activeTab }: { activeTab: string }) {
           <WithdrawFunds />
         </div>
       </div>
-      <RTabSwitcher
-        activeTabId={activeTab}
-        className={styles.tabs}
-        ariaLabel="Portfolio tabs"
-        onChange={(id) => {
-          navigate(id);
-        }}
-        tabs={tabs}
-      />
+      <div className={styles.tabsHolder} ref={tabsRef}>
+        <RTabSwitcher
+          activeTabId={activeTab}
+          className={styles.tabs}
+          ariaLabel="Portfolio tabs"
+          onChange={(id) => {
+            navigate(id);
+          }}
+          tabs={tabs}
+        />
+      </div>
     </div>
   );
 }

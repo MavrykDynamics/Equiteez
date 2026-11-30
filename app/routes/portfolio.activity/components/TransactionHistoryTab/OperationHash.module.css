@@ -31,6 +31,27 @@
   max-width: 100%;
 }
 
+/* The whole hash, wrapped; the icons stay by its first line */
+.wrap {
+  max-width: 100%;
+  align-items: flex-start;
+}
+
+.wrap .operationHashText {
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.wrap .hashText {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.wrap .action,
+.wrap .actionLink {
+  margin-top: 2px;
+}
+
 .actionLink,
 .action {
   display: inline-grid;

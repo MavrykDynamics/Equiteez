@@ -1,3 +1,5 @@
+@import "../../styles/breakpoints.css";
+
 .wrapper {
   display: flex;
   flex-direction: column;
@@ -249,5 +251,64 @@
   .detail {
     flex-direction: column;
     gap: 0;
+  }
+}
+
+/* Phones (Figma "mobile – Wallet" 8633:12264): cards 16px apart with 20 /
+   16px padding; titles in Inter; the signing-key labels (12px) over their
+   values; Sign Out and Start KYC full width; Backup and Export stacked */
+@media (--media-phone-max) {
+  .wrapper {
+    padding-bottom: var(--r-space-8);
+  }
+
+  .content {
+    gap: var(--r-space-4);
+  }
+
+  .section,
+  .card {
+    padding: var(--r-space-5) var(--r-space-4);
+  }
+
+  .columns {
+    gap: var(--r-space-4);
+  }
+
+  /* Two classes: beat RHeading's own font */
+  .section .sectionTitle {
+    font-family: var(--r-font-body);
+    letter-spacing: 0;
+  }
+
+  .detail {
+    gap: 2px;
+  }
+
+  .detail dt > * {
+    font-size: var(--r-font-size-body-s);
+    line-height: var(--r-line-height-body-s);
+  }
+
+  .sectionFooter > * {
+    flex: 1;
+  }
+
+  /* The dot on the first line of a status that wraps */
+  .status {
+    align-items: flex-start;
+  }
+
+  .status::before {
+    margin-top: 5px;
+  }
+
+  .kycRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kycRow .message {
+    width: auto;
   }
 }

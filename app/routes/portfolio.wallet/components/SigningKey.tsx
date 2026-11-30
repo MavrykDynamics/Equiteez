@@ -46,7 +46,7 @@ export function SigningKey() {
               className={styles.hash}
               copyLabel="Copy address"
               copyIconSize="medium"
-              display="full"
+              display="wrap"
               operationHash={address}
             />
           </Detail>
@@ -57,7 +57,7 @@ export function SigningKey() {
               className={styles.hash}
               copyLabel="Copy public key"
               copyIconSize="medium"
-              display="full"
+              display="wrap"
               operationHash={identity.publicKey}
               withNexusLink={false}
             />
