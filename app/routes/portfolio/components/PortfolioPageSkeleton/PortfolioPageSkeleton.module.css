@@ -395,6 +395,19 @@
   height: 21px;
 }
 
+/* Sign Out: 16px under a divider, 45px tall */
+.walletFooter {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--r-space-4);
+  border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+}
+
+.walletButton {
+  width: 128px;
+  height: 45px;
+}
+
 /* KYC Info: the loaded card is 24px / 24px / 32px with 24px under the title */
 .profileCard {
   display: flex;
@@ -427,5 +440,150 @@
     padding-left: 0;
     border-top: var(--r-border-width-sm) solid var(--r-color-neutral-200);
     border-left: 0;
+  }
+}
+
+/* Phones: the loaded tabs' phone layouts (WelcomeBlock, Overview, Activity,
+   Notifications and Wallet styles), so nothing moves when they arrive */
+@media (--media-phone-max) {
+  .welcomeTitle {
+    height: var(--r-line-height-body-l);
+  }
+
+  /* One row, cut at the screen edges like the scrolling strip */
+  .tabs {
+    flex-wrap: nowrap;
+    margin: 0 -32px;
+    padding: 0 32px;
+    overflow: hidden;
+  }
+
+  .tabs > * {
+    flex-shrink: 0;
+  }
+
+  .content {
+    gap: var(--r-space-4);
+    padding-bottom: var(--r-space-8);
+  }
+
+  .statsCard.statsCard,
+  .assetsCard.assetsCard,
+  .activityStats.activityStats,
+  .card.card,
+  .walletCard.walletCard,
+  .profileCard.profileCard {
+    border-radius: var(--r-radius-md);
+  }
+
+  /* Overview value card: value, then the 207px chart block 24px under it */
+  .valueSection {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--r-space-6);
+    min-height: 0;
+    padding: var(--r-space-5) var(--r-space-4);
+  }
+
+  .valueSection::after {
+    height: 207px;
+    content: "";
+  }
+
+  .valueLarge {
+    height: var(--r-line-height-heading-h4);
+  }
+
+  .metrics,
+  .activityStats {
+    grid-template-columns: 1fr;
+  }
+
+  .metrics > * + *,
+  .activityStats > * + * {
+    border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+    border-left: 0;
+  }
+
+  .metric,
+  .activityStats .metric {
+    min-height: 0;
+    padding: var(--r-space-5) var(--r-space-4);
+  }
+
+  .valueMedium,
+  .activityStats .valueMedium {
+    height: var(--r-line-height-heading-h5);
+    margin-top: 1px;
+  }
+
+  /* Overview assets: title, the search 12px under it, the table 16px lower;
+     no allocation chart */
+  .assetsCard {
+    grid-template-columns: 1fr;
+    padding: var(--r-space-5) var(--r-space-4);
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--r-space-3);
+    margin-bottom: var(--r-space-4);
+  }
+
+  .search {
+    width: 100%;
+  }
+
+  .chartPanel {
+    display: none;
+  }
+
+  /* The scrollbar (12 + 4px) under the loaded table */
+  .table {
+    padding-bottom: var(--r-space-4);
+  }
+
+  /* Activity history, notifications */
+  .card {
+    padding: var(--r-space-5) var(--r-space-4);
+  }
+
+  .card > .toolbar {
+    gap: var(--r-space-4);
+    margin: 0;
+  }
+
+  .pills {
+    overflow: hidden;
+  }
+
+  .pills > * {
+    flex-shrink: 0;
+  }
+
+  /* Wallet: labels over values (18 + 2 + 21px), 8px apart */
+  .walletCard {
+    padding: var(--r-space-5) var(--r-space-4);
+  }
+
+  .walletRow {
+    height: 41px;
+  }
+
+  .walletButton {
+    width: 100%;
+  }
+
+  .profileCard {
+    padding: var(--r-space-5) var(--r-space-4);
+  }
+}
+
+/* Narrow phones: the Container pads 16px */
+@media (--media-phone) {
+  .tabs {
+    margin: 0 -16px;
+    padding: 0 16px;
   }
 }

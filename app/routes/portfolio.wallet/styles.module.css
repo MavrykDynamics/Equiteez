@@ -96,7 +96,10 @@
   width: 180px;
 }
 
+/* The rest of the row: sized to its content, a wrapping hash got its width
+   rounded down and broke its last character onto a second line */
 .detail dd {
+  flex: 1 1 auto;
   min-width: 0;
   margin: 0;
 }
@@ -105,6 +108,20 @@
    the text starts at the column edge, as in Figma */
 .hash {
   margin-left: calc(-1 * var(--r-space-1));
+}
+
+/* Signing key rows while the wallet identity loads: one 21px line; the
+   public key wraps to two on phones */
+.valueSkeleton,
+.publicKeySkeleton {
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  height: var(--r-line-height-body-sm);
+}
+
+.publicKeySkeleton {
+  width: 420px;
 }
 
 .sectionFooter {
@@ -292,6 +309,10 @@
 
   .sectionFooter > * {
     flex: 1;
+  }
+
+  .publicKeySkeleton {
+    height: calc(2 * var(--r-line-height-body-sm));
   }
 
   /* The dot on the first line of a status that wraps */

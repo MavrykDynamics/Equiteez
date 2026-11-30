@@ -140,7 +140,15 @@ export function PortfolioValueChart() {
           ))}
         </div>
 
-        {portfolioHistoryQuery.data?.change_abs ? (
+        {/* Holds the chip's place while loading: on phones it has its own
+            line, which would push the chart down when it arrives */}
+        {portfolioHistoryQuery.isPending ? (
+          <RSkeleton
+            className={styles.changeSkeleton}
+            radius="pill"
+            variant="surface"
+          />
+        ) : portfolioHistoryQuery.data?.change_abs ? (
           <div className={isPositiveChange ? styles.change : styles.changeRed}>
             <RPriceChange
               amount={portfolioHistoryQuery.data?.change_abs ?? 0}

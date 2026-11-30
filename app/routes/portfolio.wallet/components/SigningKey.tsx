@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 
 import { RButton } from "~/lib/atoms/RButton";
+import { RSkeleton } from "~/lib/atoms/RSkeleton";
 import { RIcon } from "~/lib/atoms/RIcon";
 import { RHeading } from "~/lib/atoms/RTypography/RHeading";
 import { RText } from "~/lib/atoms/RTypography/RText";
@@ -51,6 +52,33 @@ export function SigningKey() {
             />
           </Detail>
         ) : null}
+        {/* The wallet identity arrives after the address: hold its rows'
+            places so the card doesn't grow under the user */}
+        {identity ? null : (
+          <>
+            <Detail label="Public key">
+              <RSkeleton
+                className={styles.publicKeySkeleton}
+                radius="none"
+                variant="surface"
+              />
+            </Detail>
+            <Detail label="Provider">
+              <RSkeleton
+                className={styles.valueSkeleton}
+                radius="none"
+                variant="surface"
+              />
+            </Detail>
+            <Detail label="Login email">
+              <RSkeleton
+                className={styles.valueSkeleton}
+                radius="none"
+                variant="surface"
+              />
+            </Detail>
+          </>
+        )}
         {identity?.publicKey ? (
           <Detail label="Public key">
             <OperationHash

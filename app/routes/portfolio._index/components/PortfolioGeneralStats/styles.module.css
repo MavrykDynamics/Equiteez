@@ -183,6 +183,13 @@
   height: 21px;
 }
 
+/* The period change chip (29px) while the history loads */
+.changeSkeleton {
+  flex-shrink: 0;
+  width: 112px;
+  height: 29px;
+}
+
 .skeletonMetricValue {
   width: 119px;
   height: 44px;
@@ -259,6 +266,15 @@
 
   .valueDetails {
     min-width: 0;
+  }
+
+  /* Skeletons at the phone sizes: value 44px, metric values 32px */
+  .skeletonValue {
+    height: var(--r-line-height-heading-h4);
+  }
+
+  .skeletonMetricValue {
+    height: var(--r-line-height-heading-h5);
   }
 
   /* Two classes: beat RHeading's own size */

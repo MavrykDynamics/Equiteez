@@ -31,9 +31,12 @@
   max-width: 100%;
 }
 
-/* The whole hash, wrapped; the icons stay by its first line */
+/* The whole hash, wrapped; the icons stay by its first line. A block-level
+   row as wide as its box: shrink-to-fit (inline-flex) rounded the text's
+   width down and pushed its last character onto a second line */
 .wrap {
-  max-width: 100%;
+  display: flex;
+  width: 100%;
   align-items: flex-start;
 }
 

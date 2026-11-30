@@ -90,6 +90,11 @@
     border-bottom: 0;
   }
 
+  /* Two classes: the 44px default comes later in this file */
+  .statsItem .statValueSkeleton {
+    height: var(--r-line-height-heading-h5);
+  }
+
   /* Two classes: beat RHeading's own size */
   .statsItem .statValue {
     font-family: var(--r-font-body);

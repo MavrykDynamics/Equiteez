@@ -223,6 +223,14 @@ function WalletSkeleton() {
             <RSkeleton key={index} radius="none" className={styles.walletRow} />
           ))}
         </div>
+        {/* Sign Out under its divider */}
+        <div className={styles.walletFooter}>
+          <RSkeleton
+            className={styles.walletButton}
+            radius="pill"
+            variant="surface"
+          />
+        </div>
       </RSkeleton>
       <RSkeleton className={styles.profileCard} radius="md" variant="surface">
         <RSkeleton radius="none" className={styles.profileTitle} />
