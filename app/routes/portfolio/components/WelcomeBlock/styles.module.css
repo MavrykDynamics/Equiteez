@@ -27,7 +27,7 @@
 
 /* Phones (Figma "mobile landing" 6210:28899): 16px under the top bar and
    above the first card; the title in Inter 20 / 30; no Deposit / Withdraw
-   (the wallet pill has them); the tabs scroll sideways to the screen edge */
+   (the wallet pill has them); the tabs scroll sideways edge to edge */
 @media (--media-phone-max) {
   .wrapper {
     padding: var(--r-space-4) 0;
@@ -44,10 +44,15 @@
     display: none;
   }
 
+  /* Out to both screen edges: scrolled tabs pass under the page padding on
+     the left as well as the right. The Container pads 32px here, 16px on
+     narrow phones (below) */
   .tabs {
+    --page-padding: 32px;
     display: flex;
-    margin-right: calc(-1 * var(--r-space-4));
-    padding-right: var(--r-space-4);
+    margin: 0 calc(-1 * var(--page-padding));
+    padding: 0 var(--page-padding);
+    scroll-padding: 0 var(--page-padding);
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -58,5 +63,11 @@
 
   .tabs > * {
     flex-shrink: 0;
+  }
+}
+
+@media (--media-phone) {
+  .tabs {
+    --page-padding: 16px;
   }
 }
