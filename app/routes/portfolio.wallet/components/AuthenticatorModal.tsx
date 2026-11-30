@@ -79,6 +79,9 @@ type Step =
   | { name: "disable-code" }
   | { name: "disabled" };
 
+/** The white redesign tooltip of the other copy fields (OperationHash) */
+const COPY_TOOLTIP_THEME = "operation-hash";
+
 const CODE_HINT =
   "The code refreshes every 30 seconds. Make sure you enter the latest code.";
 
@@ -255,12 +258,13 @@ function AuthenticatorContent({
                 <CopyButton
                   aria-label="Copy the set-up key"
                   className={styles.secret}
-                  mode="reverse"
                   text={step.setup.secret}
+                  tooltipTheme={COPY_TOOLTIP_THEME}
                   type="block"
                 >
                   <RText size="body-sm">{step.setup.secret}</RText>
-                  <RIcon aria-hidden name="copy" size="small" />
+                  {/* Figma's 12px copy glyph, as on the other copy fields */}
+                  <RIcon aria-hidden name="copy-16" size="small" />
                 </CopyButton>
               </div>
             </div>
@@ -345,11 +349,11 @@ function AuthenticatorContent({
               <CopyButton
                 aria-label="Copy all recovery codes"
                 className={styles.copyLink}
-                mode="reverse"
                 text={step.codes.join("\n")}
+                tooltipTheme={COPY_TOOLTIP_THEME}
                 type="block"
               >
-                <RIcon aria-hidden name="copy" size="small" />
+                <RIcon aria-hidden name="copy-16" size="small" />
                 <RText size="body-sm" weight="medium">
                   Copy Codes
                 </RText>
