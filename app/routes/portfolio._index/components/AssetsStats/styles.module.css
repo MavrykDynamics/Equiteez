@@ -73,11 +73,6 @@
   margin-top: var(--r-space-4);
 }
 
-/* "Showing 1–10 of 24 assets": phones only */
-.showing {
-  display: none;
-}
-
 .skeletonCell {
   display: flex;
   flex-direction: column;
@@ -519,10 +514,6 @@
 
   .tableSection .pagination {
     margin-top: 0;
-  }
-
-  .showing {
-    display: inline;
   }
 
   .chartPanel {

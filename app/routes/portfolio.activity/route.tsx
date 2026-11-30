@@ -95,7 +95,12 @@ export default function PortfolioActivity() {
                 />
               }
             >
-              <RHeading color="neutral-black" size="h4" weight="medium">
+              <RHeading
+                className={styles.statValue}
+                color="neutral-black"
+                size="h4"
+                weight="medium"
+              >
                 {onChainActivity === null ? (
                   "—"
                 ) : (
@@ -122,7 +127,12 @@ export default function PortfolioActivity() {
                 />
               }
             >
-              <RHeading color="neutral-black" size="h4" weight="medium">
+              <RHeading
+                className={styles.statValue}
+                color="neutral-black"
+                size="h4"
+                weight="medium"
+              >
                 {openOrders === null ? (
                   "—"
                 ) : (
@@ -149,7 +159,12 @@ export default function PortfolioActivity() {
                 />
               }
             >
-              <RHeading color="neutral-black" size="h4" weight="medium">
+              <RHeading
+                className={styles.statValue}
+                color="neutral-black"
+                size="h4"
+                weight="medium"
+              >
                 {transfers === null ? (
                   "—"
                 ) : (

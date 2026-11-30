@@ -108,7 +108,11 @@ export function OpenOrdersTableRow({ order }: OpenOrdersTableRowProps) {
           </RText>
         </div>
         <div className={`${styles.cell} ${styles.actionCell}`} role="cell">
+          {/* Opens the popup: hides on click, none on touch screens, so it
+              doesn't stay over the popup */}
           <RTooltip
+            hideOnClick
+            isTouchEnabled={false}
             content={
               unavailableReason ??
               (actionIcon === "refund"

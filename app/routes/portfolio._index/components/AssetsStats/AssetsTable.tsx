@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { RIcon } from "~/lib/atoms/RIcon";
-import { RPagination } from "~/lib/molecules/RPagination";
+import { RPagination, RPaginationSummary } from "~/lib/molecules/RPagination";
 import {
   getNextSortState,
   TableHeader,
@@ -136,17 +136,13 @@ export function AssetsTable({ assets }: AllAssetsTableProps) {
           </table>
         </div>
         <div className={styles.tableFooter}>
-          {/* Phones only (Figma "mobile landing"): which rows are shown */}
-          {filteredAssets.length ? (
-            <RText className={styles.showing} color="neutral-500" size="body-s">
-              Showing{" "}
-              <RText size="body-s" weight="medium">
-                {(currentPage - 1) * ASSETS_PER_PAGE + 1}–
-                {(currentPage - 1) * ASSETS_PER_PAGE + pageAssets.length}
-              </RText>{" "}
-              of {filteredAssets.length} assets
-            </RText>
-          ) : null}
+          <RPaginationSummary
+            currentPage={currentPage}
+            noun="assets"
+            pageItemCount={pageAssets.length}
+            pageSize={ASSETS_PER_PAGE}
+            totalItems={filteredAssets.length}
+          />
           <RPagination
             ariaLabel="Portfolio assets pagination"
             className={styles.pagination}

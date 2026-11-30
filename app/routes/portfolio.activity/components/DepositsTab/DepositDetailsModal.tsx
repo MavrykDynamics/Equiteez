@@ -41,6 +41,8 @@ export function DepositDetailsModal({
       isOpen={isOpen}
       onRequestClose={onClose}
       overlayClassName={styles.overlay}
+      // Phones: slides up from the bottom (CustomPopup/animations.css)
+      portalClassName="sheetOnPhone"
     >
       <div className={styles.closeRow}>
         <button
