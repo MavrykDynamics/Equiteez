@@ -251,8 +251,15 @@
   box-shadow: var(--r-focus-ring);
 }
 
-/* Phones: the sheet takes the whole screen, 16px padding all round
-   (tablets keep the bottom sheet) */
+/* Phones (Figma "Mobile – Sign-in, restore, expired" 8665:1458): the sheet
+   takes the whole screen, 16px top and sides, 24px bottom (tablets keep the
+   bottom sheet). Each step's buttons sit at the bottom: `pushDown` takes the
+   free room above the first bottom block; `beforeFooter` (a note) and
+   `footer` (the buttons) move after the rest. */
+.phoneBreak {
+  display: none;
+}
+
 @media (--media-phone-max) {
   .sheet {
     height: 100dvh;
@@ -262,7 +269,49 @@
   }
 
   .content {
-    padding: var(--r-space-4);
+    min-height: 100%;
+    padding: var(--r-space-4) var(--r-space-4) var(--r-space-6);
+  }
+
+  .form {
+    flex: 1 0 auto;
+  }
+
+  .pushDown {
+    margin-top: auto;
+  }
+
+  .beforeFooter {
+    order: 1;
+  }
+
+  .footer {
+    order: 2;
+  }
+
+  /* Code step: the resend row stays under the cells, Verify goes down */
+  .splitActions {
+    display: contents;
+  }
+
+  /* Form steps' buttons are Figma's large 52px ones on phones */
+  .form .phoneLarge {
+    min-height: 52px;
+    padding: 14px 32px;
+    font-size: var(--r-font-size-body-m);
+    line-height: var(--r-line-height-body-m);
+  }
+
+  .form .phoneLarge.withIcon {
+    padding-left: var(--r-space-6);
+  }
+
+  .desktopBreak {
+    display: none;
+  }
+
+  .phoneBreak {
+    display: initial;
   }
 }
 

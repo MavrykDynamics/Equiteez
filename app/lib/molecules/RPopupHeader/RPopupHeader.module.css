@@ -1,3 +1,5 @@
+@import "../../../styles/breakpoints.css";
+
 .header {
   display: flex;
   flex-direction: column;
@@ -95,4 +97,14 @@
 .iconButton:focus-visible {
   outline: none;
   box-shadow: var(--r-focus-ring);
+}
+
+/* Phones (Figma "Mobile – Sign-in" 8665:1458, "Mobile – Security"
+   8669:1528): the title at the heading H7 size, 16 / 24px, so header A's
+   bar is 24px tall */
+@media (--media-phone-max) {
+  .header .title {
+    font-size: var(--r-font-size-heading-h7);
+    line-height: var(--r-line-height-heading-h7);
+  }
 }

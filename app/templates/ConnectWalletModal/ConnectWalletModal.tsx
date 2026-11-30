@@ -566,8 +566,10 @@ export function ConnectWalletModal({
               description={
                 // Two centred lines, as in Figma
                 <>
-                  Enter your email and we’ll send you a 6-digit code. New here?{" "}
-                  <br />
+                  Enter your email and we’ll send you a 6-digit code.{" "}
+                  {/* Phones break before "New here?", wider screens after */}
+                  <br className={styles.phoneBreak} />
+                  New here? <br className={styles.desktopBreak} />
                   We’ll create your account automatically.
                 </>
               }
@@ -591,9 +593,9 @@ export function ConnectWalletModal({
               />
               <ErrorText message={step.error} />
             </div>
-            <div className={styles.buttons}>
+            <div className={clsx(styles.buttons, styles.footer)}>
               <RButton
-                className={styles.primaryButton}
+                className={clsx(styles.primaryButton, styles.phoneLarge)}
                 disabled={!email.trim() || isBusy}
                 isLoading={busy === "email" || busy === "start"}
                 size="medium"
@@ -605,7 +607,11 @@ export function ConnectWalletModal({
               </RButton>
               <Divider />
               <RButton
-                className={styles.primaryButton}
+                className={clsx(
+                  styles.primaryButton,
+                  styles.phoneLarge,
+                  styles.withIcon
+                )}
                 disabled={isBusy}
                 iconLeft={<RGoogleIcon />}
                 isLoading={busy === "google"}
@@ -618,7 +624,7 @@ export function ConnectWalletModal({
                 Continue With Google
               </RButton>
             </div>
-            <Note>
+            <Note className={clsx(styles.beforeFooter, styles.pushDown)}>
               Your sign-in and keys are secured by Dynamic.
               <br />
               Equiteez never holds your keys.
@@ -675,9 +681,9 @@ export function ConnectWalletModal({
                     <ErrorText centered message={step.error} />
                   </div>
                 )}
-                <div className={styles.actions}>
+                <div className={clsx(styles.actions, styles.pushDown)}>
                   <RButton
-                    className={styles.primaryButton}
+                    className={clsx(styles.primaryButton, styles.phoneLarge)}
                     disabled={
                       isBusy ||
                       (step.isRecoveryCode
@@ -694,7 +700,7 @@ export function ConnectWalletModal({
                   </RButton>
                   {step.methods.hasPasskey ? (
                     <RButton
-                      className={styles.primaryButton}
+                      className={clsx(styles.primaryButton, styles.phoneLarge)}
                       disabled={isBusy}
                       isLoading={busy === "passkey"}
                       onClick={() => passSecondFactor({ kind: "passkey" })}
@@ -718,7 +724,11 @@ export function ConnectWalletModal({
                 <ErrorText centered message={step.error} />
                 {step.methods.hasPasskey ? (
                   <RButton
-                    className={styles.primaryButton}
+                    className={clsx(
+                      styles.primaryButton,
+                      styles.phoneLarge,
+                      styles.pushDown
+                    )}
                     disabled={isBusy}
                     isLoading={busy === "passkey"}
                     onClick={() => passSecondFactor({ kind: "passkey" })}
@@ -761,7 +771,12 @@ export function ConnectWalletModal({
               <ErrorText message={step.error} />
             </div>
             <RButton
-              className={styles.primaryButton}
+              className={clsx(
+                styles.primaryButton,
+                styles.phoneLarge,
+                styles.footer,
+                styles.pushDown
+              )}
               disabled={!password || isBusy}
               isLoading={busy === "password"}
               size="medium"
@@ -801,9 +816,13 @@ export function ConnectWalletModal({
               />
               <ErrorText centered message={step.error} />
             </div>
-            <div className={styles.actions}>
+            <div className={clsx(styles.actions, styles.splitActions)}>
               <RButton
-                className={styles.primaryButton}
+                className={clsx(
+                  styles.primaryButton,
+                  styles.phoneLarge,
+                  styles.footer
+                )}
                 disabled={code.length < CODE_LENGTH || isBusy}
                 isLoading={busy === "code"}
                 size="medium"
@@ -830,7 +849,7 @@ export function ConnectWalletModal({
                 </TextButton>
               </div>
             </div>
-            <Note>
+            <Note className={clsx(styles.beforeFooter, styles.pushDown)}>
               Can’t find the email? Check your spam folder. After 3 incorrect
               attempts, you’ll need to wait a few minutes before trying again.
             </Note>
@@ -846,7 +865,7 @@ export function ConnectWalletModal({
               iconTone="yellow"
               title="Creating Your Account"
             />
-            <CancelButton onClick={close} />
+            <CancelButton className={styles.pushDown} onClick={close} />
           </div>
         )}
 
@@ -890,8 +909,8 @@ export function ConnectWalletModal({
                 </dd>
               </div>
             </dl>
-            <CancelButton onClick={close} />
-            <Note>
+            <CancelButton className={styles.footer} onClick={close} />
+            <Note className={clsx(styles.beforeFooter, styles.pushDown)}>
               Sign-in and keys are secured by Dynamic. Equiteez never holds your
               key.
             </Note>
@@ -909,7 +928,7 @@ export function ConnectWalletModal({
             />
             <AddressField address={step.address} />
             <RButton
-              className={styles.primaryButton}
+              className={clsx(styles.primaryButton, styles.pushDown)}
               onClick={close}
               size="medium"
               tone="black"
@@ -950,7 +969,7 @@ export function ConnectWalletModal({
               description={step.message}
             />
             <RButton
-              className={styles.primaryButton}
+              className={clsx(styles.primaryButton, styles.pushDown)}
               isLoading={busy === "start"}
               onClick={startEmail}
               size="medium"
@@ -1072,10 +1091,16 @@ function AccountCard({
   );
 }
 
-function CancelButton({ onClick }: { onClick: () => void }) {
+function CancelButton({
+  className,
+  onClick,
+}: {
+  className?: string;
+  onClick: () => void;
+}) {
   return (
     <RButton
-      className={styles.primaryButton}
+      className={clsx(styles.primaryButton, className)}
       onClick={onClick}
       size="medium"
       tone="black"
@@ -1128,9 +1153,19 @@ function AddressField({ address }: { address: string }) {
   );
 }
 
-function Note({ children }: { children: ReactNode }) {
+function Note({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <RText className={styles.note} color="neutral-700" size="body-sm">
+    <RText
+      className={clsx(styles.note, className)}
+      color="neutral-700"
+      size="body-sm"
+    >
       {children}
     </RText>
   );
