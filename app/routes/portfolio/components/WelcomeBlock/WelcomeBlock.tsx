@@ -50,7 +50,7 @@ export function WelcomeBlock({ activeTab }: { activeTab: string }) {
     <div className={styles.wrapper}>
       <div className={styles.welcome}>
         <div className={styles.identity}>
-          <RHeading weight="medium" size="h5">
+          <RHeading className={styles.title} weight="medium" size="h5">
             Welcome, {getTrimmedHash(userAddress ?? "")}
           </RHeading>
           <KycBadge status={kycStatus} />
@@ -62,6 +62,7 @@ export function WelcomeBlock({ activeTab }: { activeTab: string }) {
       </div>
       <RTabSwitcher
         activeTabId={activeTab}
+        className={styles.tabs}
         ariaLabel="Portfolio tabs"
         onChange={(id) => {
           navigate(id);

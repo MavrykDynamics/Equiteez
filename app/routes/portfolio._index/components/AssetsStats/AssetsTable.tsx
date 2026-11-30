@@ -135,13 +135,26 @@ export function AssetsTable({ assets }: AllAssetsTableProps) {
             </tbody>
           </table>
         </div>
-        <RPagination
-          ariaLabel="Portfolio assets pagination"
-          className={styles.pagination}
-          currentPage={currentPage}
-          onPageChange={setPage}
-          totalPages={totalPages}
-        />
+        <div className={styles.tableFooter}>
+          {/* Phones only (Figma "mobile landing"): which rows are shown */}
+          {filteredAssets.length ? (
+            <RText className={styles.showing} color="neutral-500" size="body-s">
+              Showing{" "}
+              <RText size="body-s" weight="medium">
+                {(currentPage - 1) * ASSETS_PER_PAGE + 1}–
+                {(currentPage - 1) * ASSETS_PER_PAGE + pageAssets.length}
+              </RText>{" "}
+              of {filteredAssets.length} assets
+            </RText>
+          ) : null}
+          <RPagination
+            ariaLabel="Portfolio assets pagination"
+            className={styles.pagination}
+            currentPage={currentPage}
+            onPageChange={setPage}
+            totalPages={totalPages}
+          />
+        </div>
       </RSkeletonReveal>
     </div>
   );
