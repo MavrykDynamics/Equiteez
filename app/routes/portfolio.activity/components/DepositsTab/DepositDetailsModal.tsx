@@ -69,7 +69,9 @@ export function DepositDetailsModal({
           <Detail label="Date">
             {formatOrderDate(deposit.datetime) || "-"}
           </Detail>
-          <Detail label="Source">{deposit.chain_from.toUpperCase()}</Detail>
+          <Detail label="Source">
+            {deposit.chain_from?.toUpperCase() || "-"}
+          </Detail>
           <Detail label="Action">
             <span
               className={isDeposit ? styles.depositType : styles.withdrawalType}

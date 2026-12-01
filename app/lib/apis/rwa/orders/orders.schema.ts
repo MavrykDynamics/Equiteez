@@ -79,8 +79,9 @@ export const TransferHistoryItemSchema = HistoryItemBaseSchema.extend({
   price_per_token: z.number().nullable(),
   status: z.string().optional(),
   total: z.number().nullable(),
-  chain_from: z.string(),
-  chain_to: z.string(),
+  // Omitted by the API when unknown (launchpad rows among them)
+  chain_from: z.string().optional(),
+  chain_to: z.string().optional(),
   from: z.string().optional(),
   to: z.string().optional(),
 });
