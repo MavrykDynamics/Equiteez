@@ -27,6 +27,7 @@ vi.mock("../AppProvider/AppProvider", () => ({
 }));
 vi.mock("~/lib/apis/rwa/client", () => ({
   rwaApi: { post: mocks.post },
+  logoutUrl: "/auth/logout",
 }));
 vi.mock("~/lib/apis/rwa/freshness", () => ({ clearFreshQueries: vi.fn() }));
 vi.mock("~/providers/AuthProvider/helpers/auth.jwt", () => ({
@@ -252,6 +253,21 @@ describe("AuthProvider login", () => {
 });
 
 describe("AuthProvider logout", () => {
+  it("sends the refresh token, or no body without one", async () => {
+    mocks.tokens = { accessToken: "jwt-for-mv1Dynamic", refreshToken: "r" };
+    await renderAuth();
+    mocks.post.mockResolvedValue({ data: {} });
+
+    await act(async () => auth.logout());
+    expect(mocks.post).toHaveBeenLastCalledWith("/auth/logout", {
+      refreshToken: "r",
+    });
+
+    mocks.tokens = { accessToken: "jwt-for-mv1Dynamic", refreshToken: null };
+    await act(async () => auth.logout());
+    expect(mocks.post).toHaveBeenLastCalledWith("/auth/logout", undefined);
+  });
+
   it("clears the local session even when the server logout fails", async () => {
     mocks.tokens = { accessToken: "jwt-for-mv1Dynamic", refreshToken: "r" };
     await renderAuth();

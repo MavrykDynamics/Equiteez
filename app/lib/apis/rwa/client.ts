@@ -4,6 +4,11 @@ import { getAuthTokensFromStorage } from "~/providers/AuthProvider/helpers/stora
 import { AuthService } from "~/providers/AuthProvider/helpers/auth.service";
 
 export const refreshUrl = "/auth/refresh";
+export const logoutUrl = "/auth/logout";
+
+// A 401 from these is final: refreshing would not help (and a logout must
+// not start a new session)
+const NO_REFRESH_URLS = [refreshUrl, logoutUrl];
 
 export const rwaApi = axios.create({
   baseURL: new URL("", rwaApiUrl).href,
@@ -33,7 +38,7 @@ rwaApi.interceptors.response.use(
 
     if (
       axiosError.response?.status === 401 &&
-      !axiosError.config?.url?.includes(refreshUrl) &&
+      !NO_REFRESH_URLS.some((url) => axiosError.config?.url?.includes(url)) &&
       !axiosError.config?._retry
     ) {
       const accessToken = await AuthService.refreshAccessToken();
