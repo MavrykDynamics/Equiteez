@@ -370,6 +370,11 @@
   }
 }
 
+/* Keeps a hyphenated term ("two-factor") on one line */
+.noWrap {
+  white-space: nowrap;
+}
+
 /* Figma's line breaks are desktop-only: phones wrap the text naturally */
 @media (--media-phone-max) {
   .desktopBreak {

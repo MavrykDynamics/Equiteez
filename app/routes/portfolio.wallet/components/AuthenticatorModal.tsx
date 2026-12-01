@@ -442,7 +442,14 @@ function AuthenticatorContent({
   return (
     <form className={styles.content} onSubmit={handleRemove}>
       <RPopupHeader
-        description="Enter the verification code from your authenticator app to disable two-factor authentication."
+        description={
+          <>
+            Enter the verification code from your authenticator app to disable{" "}
+            <br className={styles.desktopBreak} />
+            {/* One word: "Two-Factor" never splits at its hyphen */}
+            <span className={styles.noWrap}>two-factor</span> authentication.
+          </>
+        }
         isDisabled={isWorking}
         onBack={() => goTo({ name: "disable" })}
         onClose={onClose}
