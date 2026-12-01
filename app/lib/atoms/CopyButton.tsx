@@ -25,7 +25,8 @@ export const CopyButton: FC<CopyButtonProps> = ({
   tooltipTheme,
   ...rest
 }) => {
-  const { fieldRef, copy, copied, setCopied } = useCopyToClipboard();
+  const { fieldRef, copy, copied, setCopied } =
+    useCopyToClipboard<HTMLTextAreaElement>();
 
   const tippyProps = useMemo(
     () => ({
@@ -76,7 +77,8 @@ export const CopyButton: FC<CopyButtonProps> = ({
         {children}
       </button>
 
-      <input ref={fieldRef} value={text} readOnly className="sr-only" />
+      {/* A textarea, not an input: an input drops line breaks from `text` */}
+      <textarea ref={fieldRef} value={text} readOnly className="sr-only" />
     </>
   );
 };
