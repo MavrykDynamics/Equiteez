@@ -101,7 +101,7 @@
 }
 
 .error {
-  color: var(--r-color-red-700);
+  color: var(--r-color-red-500);
 }
 
 .actions {

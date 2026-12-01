@@ -226,7 +226,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  color: var(--r-color-red-700);
+  color: var(--r-color-red-500);
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-sm);
   line-height: var(--r-line-height-body-sm);
