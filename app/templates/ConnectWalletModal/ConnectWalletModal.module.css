@@ -294,18 +294,6 @@
     display: contents;
   }
 
-  /* Form steps' buttons are Figma's large 52px ones on phones */
-  .form .phoneLarge {
-    min-height: 52px;
-    padding: 14px 32px;
-    font-size: var(--r-font-size-body-m);
-    line-height: var(--r-line-height-body-m);
-  }
-
-  .form .phoneLarge.withIcon {
-    padding-left: var(--r-space-6);
-  }
-
   .desktopBreak {
     display: none;
   }

@@ -595,7 +595,7 @@ export function ConnectWalletModal({
             </div>
             <div className={clsx(styles.buttons, styles.footer)}>
               <RButton
-                className={clsx(styles.primaryButton, styles.phoneLarge)}
+                className={styles.primaryButton}
                 disabled={!email.trim() || isBusy}
                 isLoading={busy === "email" || busy === "start"}
                 size="medium"
@@ -607,11 +607,7 @@ export function ConnectWalletModal({
               </RButton>
               <Divider />
               <RButton
-                className={clsx(
-                  styles.primaryButton,
-                  styles.phoneLarge,
-                  styles.withIcon
-                )}
+                className={styles.primaryButton}
                 disabled={isBusy}
                 iconLeft={<RGoogleIcon />}
                 isLoading={busy === "google"}
@@ -683,7 +679,7 @@ export function ConnectWalletModal({
                 )}
                 <div className={clsx(styles.actions, styles.pushDown)}>
                   <RButton
-                    className={clsx(styles.primaryButton, styles.phoneLarge)}
+                    className={styles.primaryButton}
                     disabled={
                       isBusy ||
                       (step.isRecoveryCode
@@ -700,7 +696,7 @@ export function ConnectWalletModal({
                   </RButton>
                   {step.methods.hasPasskey ? (
                     <RButton
-                      className={clsx(styles.primaryButton, styles.phoneLarge)}
+                      className={styles.primaryButton}
                       disabled={isBusy}
                       isLoading={busy === "passkey"}
                       onClick={() => passSecondFactor({ kind: "passkey" })}
@@ -724,11 +720,7 @@ export function ConnectWalletModal({
                 <ErrorText centered message={step.error} />
                 {step.methods.hasPasskey ? (
                   <RButton
-                    className={clsx(
-                      styles.primaryButton,
-                      styles.phoneLarge,
-                      styles.pushDown
-                    )}
+                    className={clsx(styles.primaryButton, styles.pushDown)}
                     disabled={isBusy}
                     isLoading={busy === "passkey"}
                     onClick={() => passSecondFactor({ kind: "passkey" })}
@@ -773,7 +765,6 @@ export function ConnectWalletModal({
             <RButton
               className={clsx(
                 styles.primaryButton,
-                styles.phoneLarge,
                 styles.footer,
                 styles.pushDown
               )}
@@ -818,11 +809,7 @@ export function ConnectWalletModal({
             </div>
             <div className={clsx(styles.actions, styles.splitActions)}>
               <RButton
-                className={clsx(
-                  styles.primaryButton,
-                  styles.phoneLarge,
-                  styles.footer
-                )}
+                className={clsx(styles.primaryButton, styles.footer)}
                 disabled={code.length < CODE_LENGTH || isBusy}
                 isLoading={busy === "code"}
                 size="medium"
