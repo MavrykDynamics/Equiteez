@@ -420,7 +420,7 @@
   color: var(--r-color-neutral-700);
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-sm);
-  font-weight: var(--r-font-weight-medium);
+  font-weight: var(--r-font-weight-regular);
   line-height: var(--r-line-height-body-sm);
   text-align: center;
 }

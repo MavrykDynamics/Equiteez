@@ -10,7 +10,7 @@
  * "Creating Your Account" and then "Your Account Is Ready", an existing one
  * "Restoring Your Account" until the sign-in is done. "Continue with Google" leaves for Google; on return the
  * modal reopens and finishes the sign-in. A password-protected wallet that
- * comes locked asks for the password ("Unlock Your Account On This Device").
+ * comes locked asks for the password ("Unlock Your Account").
  * An account with an authenticator app (or passkey) confirms the sign-in with
  * it first ("Confirm Your Sign-In", no Figma yet).
  * Closing the modal never deletes a wallet.
@@ -742,8 +742,8 @@ export function ConnectWalletModal({
             <RPopupHeader
               {...nav}
               icon="lock"
-              title="Unlock Your Account On This Device"
-              description="This is your first time signing in on this device. Enter your account password to restore your account here."
+              title="Unlock Your Account"
+              description="Enter your account password to unlock your wallet."
             />
             <AccountCard wallet={step.wallet} />
             <div className={styles.field}>
