@@ -61,12 +61,18 @@ export function AuthenticatorModal({
   );
 }
 
-const toMessage = (error: unknown, fallback: string) =>
-  error instanceof DynamicWrongCodeError ||
-  error instanceof DynamicSessionExpiredError ||
-  error instanceof IdentityCheckUnavailableError
+/** Figma 8559:81834 "Code Wrong" */
+const WRONG_CODE_MESSAGE =
+  "The code doesn't match. Check your authenticator app and try again.";
+
+const toMessage = (error: unknown, fallback: string) => {
+  if (error instanceof DynamicWrongCodeError) return WRONG_CODE_MESSAGE;
+
+  return error instanceof DynamicSessionExpiredError ||
+    error instanceof IdentityCheckUnavailableError
     ? error.message
     : fallback;
+};
 
 type Step =
   | { name: "starting" }

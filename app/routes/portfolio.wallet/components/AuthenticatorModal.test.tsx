@@ -174,7 +174,7 @@ describe("AuthenticatorModal", () => {
     await typeCode("000000");
     await act(async () => button("Verify And Enable").click());
 
-    expect(text()).toContain("That code didn't work");
+    expect(text()).toContain("The code doesn't match");
     expect(text()).not.toContain("The code refreshes every 30 seconds");
 
     await act(async () =>
