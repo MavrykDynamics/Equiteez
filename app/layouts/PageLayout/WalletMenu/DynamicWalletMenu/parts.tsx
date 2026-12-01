@@ -18,10 +18,7 @@ import {
   TRADE_MVRK_LINK,
 } from "~/consts/links.const";
 
-import type {
-  WalletPanelAsset,
-  WalletPanelAssetKind,
-} from "./useWalletPanelAssets";
+import type { WalletPanelAsset } from "./useWalletPanelAssets";
 import styles from "./DynamicWalletPanel.module.css";
 
 /** The network the app signs on (RPC_NODE_CHAIN_IDS: Basenet only) */
@@ -107,16 +104,24 @@ export function AddressWithActions({
   );
 }
 
-const BADGES: Partial<Record<WalletPanelAssetKind, string>> = {
-  eqtz: "EQTZ asset",
-  stablecoin: "MRC-30",
-};
-
-export function AssetBadge({ kind }: { kind: WalletPanelAssetKind }) {
-  const label = BADGES[kind];
+/**
+ * "EQTZ asset" on an RWA; a listed token's standard ("MRC-20") from the API;
+ * none on MVRK and other assets
+ */
+export function AssetBadge({
+  asset,
+}: {
+  asset: Pick<WalletPanelAsset, "kind" | "standardLabel">;
+}) {
+  const label =
+    asset.kind === "eqtz"
+      ? "EQTZ asset"
+      : asset.kind === "listed"
+        ? asset.standardLabel
+        : null;
 
   return label ? (
-    <span className={styles.badge} data-kind={kind}>
+    <span className={styles.badge} data-kind={asset.kind}>
       {label}
     </span>
   ) : null;

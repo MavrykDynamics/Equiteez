@@ -429,13 +429,77 @@
   background: rgba(164, 192, 186, 0.25);
 }
 
-.badge[data-kind="stablecoin"] {
+.badge[data-kind="listed"] {
   color: var(--r-color-blue-700);
   background: rgba(137, 180, 250, 0.25);
 }
 
 .empty {
   padding: var(--r-space-4) 0;
+}
+
+/* An "other asset" (API listed: false) does not open */
+.assetRowStatic {
+  cursor: default;
+}
+
+.assetRowStatic:hover .assetTitle > :first-child {
+  text-decoration: none;
+}
+
+/* Figma "asset row / unknown": a grey circle with "?" for the icon */
+.unknownIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-xs);
+  font-weight: var(--r-font-weight-medium);
+  line-height: var(--r-line-height-body-xs);
+  background: var(--r-color-neutral-100);
+}
+
+/* "Other assets (N)" under the last listed row, Show more / Show less */
+.otherAssets {
+  border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+}
+
+.otherAssets:first-child {
+  border-top: 0;
+}
+
+.otherHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--r-space-2) 0;
+}
+
+.otherToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  color: var(--r-color-neutral-black);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  font-weight: var(--r-font-weight-medium);
+  line-height: var(--r-line-height-body-s);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-radius-xs);
+  cursor: pointer;
+}
+
+.otherToggle:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
+}
+
+/* Figma "message/warn": the info box on the yellow warning surface */
+.infoMessage.warningMessage {
+  background: var(--r-surface-warning);
 }
 
 /* Home: footer */

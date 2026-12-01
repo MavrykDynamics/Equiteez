@@ -48,6 +48,13 @@ export const WalletPortfolioAssetSchema = z.object({
   profit_pct: z.number().nullable(),
   yield_pct: z.number().nullable(),
   price_change_30d_pct: z.number().nullable(),
+  /**
+   * v0.26.0: "mrc-10" | "mrc-20" | "mrc-30", null for none. A string, so a
+   * new standard does not fail the response; optional for older backends.
+   */
+  token_standard: z.string().nullable().optional(),
+  /** v0.26.0: false for a token the platform does not vouch for */
+  listed: z.boolean().optional(),
 });
 
 export const WalletPortfolioSchema = z.object({
