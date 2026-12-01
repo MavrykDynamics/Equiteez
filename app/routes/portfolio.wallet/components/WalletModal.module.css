@@ -369,3 +369,10 @@
     margin-top: auto;
   }
 }
+
+/* Figma's line breaks are desktop-only: phones wrap the text naturally */
+@media (--media-phone-max) {
+  .desktopBreak {
+    display: none;
+  }
+}

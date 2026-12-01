@@ -208,7 +208,14 @@ function AuthenticatorContent({
   if (step.name === "enabled") {
     return (
       <WalletModalSuccess
-        description="Your account is now protected with two-factor authentication. You'll need a verification code from your authenticator app when signing in."
+        description={
+          <>
+            Your account is now protected with two-factor authentication.{" "}
+            <br className={styles.desktopBreak} />
+            You&apos;ll need a verification code from your authenticator app
+            when signing in.
+          </>
+        }
         onClose={onClose}
         title="Authenticator Enabled"
       />
