@@ -1,22 +1,23 @@
 import { useState } from "react";
-import type { OrderHistoryItemType } from "~/lib/apis/rwa/orders/orders.types";
+import type { TransactionHistoryItemType } from "~/lib/apis/rwa/orders/orders.types";
 import Money from "~/lib/atoms/Money";
 import { RText } from "~/lib/atoms/RTypography/RText";
-import {
-  formatOrderDate,
-  getOrderDetails,
-} from "~/routes/trade.$address/components/AssetTabs/OpenOrdersTab/OrderItem";
+import { formatOrderDate } from "~/routes/trade.$address/components/AssetTabs/OpenOrdersTab/OrderItem";
 import { ROrderStatusBadge } from "~/routes/trade.$address/components/AssetTabs/OrderHistoryTab/ROrderStatusBadge";
 
 import { OperationHash } from "./OperationHash";
 import { TransactionDetailsModal } from "./TransactionDetailsModal";
 import styles from "./styles.module.css";
+import {
+  getTransactionInteraction,
+  getTransactionSide,
+} from "./transactionView";
 import { toTokenSlug } from "~/lib/assets";
 import { AssetIcon } from "~/templates/AssetIcon";
 import { useAssetMetadata } from "~/lib/metadata";
 
 type TransactionHistoryTableRowProps = {
-  transaction: OrderHistoryItemType;
+  transaction: TransactionHistoryItemType;
 };
 
 export function TransactionHistoryTableRow({
@@ -32,9 +33,8 @@ export function TransactionHistoryTableRow({
 
   const assetSymbol = metadata.symbol;
   const assetName = metadata.name;
-  const orderDetails = getOrderDetails(transaction.type);
-  const isBuyOrder = orderDetails.side.toLowerCase() === "buy";
-  const interaction = `${assetSymbol}/USDT`;
+  const { side, isBuy: isBuyOrder } = getTransactionSide(transaction);
+  const interaction = getTransactionInteraction(transaction, assetSymbol);
 
   return (
     <>
@@ -71,17 +71,24 @@ export function TransactionHistoryTableRow({
           <span className={isBuyOrder ? styles.buy : styles.sell}>
             {isBuyOrder ? "+" : "-"}
             <RText className={styles.typeLabel} size="body-sm">
-              {orderDetails.side}
+              {side}
             </RText>
           </span>
         </div>
         <div className={styles.cell} role="cell">
           <div className={styles.amount}>
             <RText size="body-sm" weight="medium">
-              $
-              <Money fiat tooltip={false}>
-                {transaction.total}
-              </Money>
+              {/* A launchpad buy whose payment could not be attributed */}
+              {transaction.total === null ? (
+                "—"
+              ) : (
+                <>
+                  $
+                  <Money fiat tooltip={false}>
+                    {transaction.total}
+                  </Money>
+                </>
+              )}
             </RText>
             <RText color="neutral-700" size="body-s">
               <Money tooltip={false}>{transaction.amount}</Money> {assetSymbol}
@@ -92,7 +99,11 @@ export function TransactionHistoryTableRow({
           <RText size="body-sm">{interaction}</RText>
         </div>
         <div className={styles.cell} role="cell">
-          <OperationHash operationHash={transaction.operation_hash} />
+          {transaction.operation_hash ? (
+            <OperationHash operationHash={transaction.operation_hash} />
+          ) : (
+            "—"
+          )}
         </div>
         <div className={styles.cell} role="cell">
           <ROrderStatusBadge status={transaction.status} />

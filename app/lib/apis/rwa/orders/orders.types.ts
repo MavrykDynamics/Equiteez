@@ -4,6 +4,8 @@ import {
   OpenOrdersSchema,
   OrderHistoryItemSchema,
   OrderHistorySchema,
+  LaunchpadBuyItemSchema,
+  TransactionHistorySchema,
   TransferHistoryItemSchema,
   TransferHistorySchema,
 } from "~/lib/apis/rwa/orders/orders.schema";
@@ -14,6 +16,13 @@ export type OrderHistoryItemType = z.infer<typeof OrderHistoryItemSchema>;
 export type OrderHistoryResponseType = z.infer<typeof OrderHistorySchema>;
 export type TransferHistoryItemType = z.infer<typeof TransferHistoryItemSchema>;
 export type TransferHistoryResponseType = z.infer<typeof TransferHistorySchema>;
+export type LaunchpadBuyItemType = z.infer<typeof LaunchpadBuyItemSchema>;
+export type TransactionHistoryItemType =
+  | OrderHistoryItemType
+  | LaunchpadBuyItemType;
+export type TransactionHistoryResponseType = z.infer<
+  typeof TransactionHistorySchema
+>;
 
 /**
  * Transfer rows of `/transactions`. `primary_buy` / `primary_payment` are
