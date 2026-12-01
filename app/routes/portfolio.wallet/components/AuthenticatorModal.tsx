@@ -253,7 +253,7 @@ function AuthenticatorContent({
                 value={step.setup.uri}
               />
               <div className={styles.keyBlock}>
-                <RText size="body-sm">
+                <RText color="neutral-700" size="body-sm">
                   Can&apos;t scan? Enter the key in the app
                 </RText>
                 <CopyButton
