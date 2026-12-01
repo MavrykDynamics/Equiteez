@@ -15,8 +15,19 @@ export type OrderHistoryResponseType = z.infer<typeof OrderHistorySchema>;
 export type TransferHistoryItemType = z.infer<typeof TransferHistoryItemSchema>;
 export type TransferHistoryResponseType = z.infer<typeof TransferHistorySchema>;
 
+/**
+ * Transfer rows of `/transactions`. `primary_buy` / `primary_payment` are
+ * launchpad purchases, typed only where the backend enables it (otherwise the
+ * same rows are `deposit` / `withdrawal`); the filter accepts them everywhere.
+ */
+export type TransferHistoryType =
+  | "deposit"
+  | "withdrawal"
+  | "primary_buy"
+  | "primary_payment";
+
 export type WalletTransferHistoryParams = {
-  types?: ("deposit" | "withdrawal")[];
+  types?: TransferHistoryType[];
   walletAddress: string;
   page?: number;
   perPage?: number;
