@@ -276,6 +276,12 @@
     line-height: var(--r-line-height-body-s);
   }
 
+  /* The periods in Body/XS */
+  .periodTabs span {
+    font-size: var(--r-font-size-body-xs);
+    line-height: var(--r-line-height-body-xs);
+  }
+
   .valueDetails {
     min-width: 0;
   }
