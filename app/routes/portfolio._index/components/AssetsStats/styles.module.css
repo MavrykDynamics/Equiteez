@@ -449,6 +449,12 @@
     border-radius: var(--r-radius-md);
   }
 
+  /* Figma "mobile landing": the ticker in Body/S-M Regular. Two classes:
+     beat RText's medium weight */
+  .assetText .assetSymbol {
+    font-weight: var(--r-font-weight-regular);
+  }
+
   .tableToolbar {
     align-items: stretch;
     flex-direction: column;
