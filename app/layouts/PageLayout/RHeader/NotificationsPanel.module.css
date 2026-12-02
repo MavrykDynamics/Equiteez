@@ -1,3 +1,5 @@
+@import "../../../styles/breakpoints.css";
+
 .panel {
   position: absolute;
   z-index: 20;
@@ -104,4 +106,30 @@
   place-items: center;
   color: var(--r-color-neutral-700);
   background: rgb(255 255 255 / 75%);
+}
+
+/* Phones (Figma "mobile – Top bar · Notifications dropdown" 8786:12354): the
+   full width right under the top bar, 16px bottom corners, no border or
+   shadow, the page under it dimmed (rgb(1 1 1 / 20%), a spread shadow
+   clipped to below the panel); 12 / 16px header, 8 / 16px rows. Placed in
+   RHeader's row (positioned on phones), below its 1px bottom border */
+@media (--media-phone-max) {
+  .panel {
+    top: calc(100% + var(--r-border-width-sm));
+    right: 0;
+    left: 0;
+    width: auto;
+    border: 0;
+    border-radius: 0 0 var(--r-radius-md) var(--r-radius-md);
+    box-shadow: 0 0 0 100vmax rgb(1 1 1 / 20%);
+    clip-path: inset(0 0 -100vmax 0);
+  }
+
+  .header {
+    padding: var(--r-space-3) var(--r-space-4);
+  }
+
+  .notification {
+    padding: var(--r-space-2) var(--r-space-4);
+  }
 }
