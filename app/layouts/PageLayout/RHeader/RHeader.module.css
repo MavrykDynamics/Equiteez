@@ -146,18 +146,6 @@
   }
 }
 
-/* Phones: the notifications dropdown hangs from the whole header row, not
-   from the bell, so it spans the screen's width */
-@media (--media-phone-max) {
-  .inner {
-    position: relative;
-  }
-
-  .notifications {
-    position: static;
-  }
-}
-
 /* RLogo "compact" sizes at the useIsMobileViewport breakpoint (820px) */
 @media (--media-tablet-min) {
   .inner .logo {
