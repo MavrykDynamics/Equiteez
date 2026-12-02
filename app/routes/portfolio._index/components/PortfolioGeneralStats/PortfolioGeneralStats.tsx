@@ -72,6 +72,7 @@ export function PortfolioGeneralStats({ stats }: PortfolioGeneralStatsProps) {
             </Money>
           </RHeading>
           <RPriceChange
+            className={styles.dayChange}
             size="body-sm"
             showPeriodLabel={true}
             amount={pnl24h}
