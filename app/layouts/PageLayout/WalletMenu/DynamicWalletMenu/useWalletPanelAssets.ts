@@ -1,7 +1,8 @@
 /**
  * The assets the email wallet panel lists: the same ones the Portfolio page
- * shows (the RWA portfolio endpoint), grouped as MVRK, EQTZ assets, listed
- * tokens and, apart under a warning, other assets (API v0.26.0 `listed`).
+ * shows (the RWA portfolio endpoint): MVRK and wUSDT first (pinned), then EQTZ
+ * assets, listed tokens and, apart under a warning, other assets (API v0.26.0
+ * `listed`).
  */
 import { useMemo } from "react";
 import BigNumber from "bignumber.js";
@@ -42,6 +43,22 @@ const STABLECOIN_ADDRESSES = new Set([
   stablecoinContract,
   USDT_BRIDGE.destinationToken.address,
 ]);
+
+/**
+ * Our own assets, always at the top of the list in this order, whatever
+ * their group or value: MVRK, then wUSDT. Mocked addresses for now (wUSDT is
+ * the bridge's wrapped USDT); swap in the real ones when they are final.
+ */
+export const PINNED_ASSET_ADDRESSES = [
+  MVRK_CONTRACT_ADDRESS,
+  USDT_BRIDGE.destinationToken.address,
+] as const;
+
+const getPinnedRank = (address: string) => {
+  const index = (PINNED_ASSET_ADDRESSES as readonly string[]).indexOf(address);
+
+  return index === -1 ? PINNED_ASSET_ADDRESSES.length : index;
+};
 
 const KNOWN_STANDARDS = new Set(["mrc-10", "mrc-20", "mrc-30"]);
 
@@ -95,7 +112,13 @@ export function useWalletPanelAssets() {
 
     return (portfolio?.assets ?? [])
       .reduce<WalletPanelAsset[]>((result, asset) => {
-        const kind = getKind(asset);
+        const apiKind = getKind(asset);
+        // A pinned asset never folds under "Other assets"
+        const kind =
+          apiKind === "other" &&
+          getPinnedRank(asset.token_address) < PINNED_ASSET_ADDRESSES.length
+            ? "listed"
+            : apiKind;
         const metadata =
           kind === "native"
             ? MVRK_METADATA
@@ -126,6 +149,8 @@ export function useWalletPanelAssets() {
       }, [])
       .sort(
         (left, right) =>
+          getPinnedRank(left.metadata.address) -
+            getPinnedRank(right.metadata.address) ||
           KIND_ORDER[left.kind] - KIND_ORDER[right.kind] ||
           (right.valueUsd ?? new BigNumber(0)).comparedTo(
             left.valueUsd ?? new BigNumber(0)
