@@ -115,6 +115,7 @@ export function PortfolioGeneralStats({ stats }: PortfolioGeneralStatsProps) {
           label="Est. Net Yield"
           color="accent-green-500"
           isLoading={isPortfolioLoading}
+          isValueLarge
           value={
             <>
               <Money fiat tooltip={false}>

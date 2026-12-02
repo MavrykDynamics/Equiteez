@@ -65,7 +65,8 @@
 }
 
 /* Phones (Figma "mobile – Activity" 8631:11058): cards 16px apart with a
-   16px radius; the three counts stacked, 20 / 16px padding, values 24 / 32px;
+   16px radius; the three counts stacked, 20 / 16px padding, values 20 / 30px
+   (Body/L Medium);
    History 20 / 16px padding, its tabs scrolling sideways to the card's
    edges, the search under them */
 @media (--media-phone-max) {
@@ -92,15 +93,15 @@
 
   /* Two classes: the 44px default comes later in this file */
   .statsItem .statValueSkeleton {
-    height: var(--r-line-height-heading-h5);
+    height: var(--r-line-height-body-l);
   }
 
   /* Two classes: beat RHeading's own size */
   .statsItem .statValue {
     font-family: var(--r-font-body);
-    font-size: var(--r-font-size-heading-h5);
-    line-height: var(--r-line-height-heading-h5);
-    letter-spacing: 0.24px;
+    font-size: var(--r-font-size-body-l);
+    line-height: var(--r-line-height-body-l);
+    letter-spacing: 0;
   }
 
   .history {

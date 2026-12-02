@@ -251,8 +251,10 @@
 }
 
 /* Phones (Figma "mobile landing" 6210:29088): a 16px-radius card; value
-   (32 / 44px), then the periods, the change chip under them and the chart;
-   the three metrics stacked, 20 / 16px padding, values 24 / 32px */
+   (32 / 44px) and its 12px 24h change, a divider 16px from each, then the
+   10px periods, the medium change chip under them on the right and the
+   chart; the three metrics stacked, 20 / 16px padding, values 20 / 30px
+   (Est. Net Yield 24 / 32px) */
 @media (--media-phone-max) {
   .stats {
     border-radius: var(--r-radius-md);
@@ -314,6 +316,12 @@
   }
 
   .metric .value {
+    font-size: var(--r-font-size-body-l);
+    line-height: var(--r-line-height-body-l);
+    letter-spacing: 0;
+  }
+
+  .metric .valueLarge {
     font-size: var(--r-font-size-heading-h5);
     line-height: var(--r-line-height-heading-h5);
     letter-spacing: 0.24px;
