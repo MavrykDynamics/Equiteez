@@ -1,3 +1,5 @@
+@import "../../styles/breakpoints.css";
+
 .dropdown {
   min-width: 164px;
 }
@@ -42,6 +44,25 @@
 
 .signInLabel[data-hidden] {
   visibility: hidden;
+}
+
+/* Phones (Figma "mobile – top bar states" 8633:12463): Sign In 10 / 16px
+   around its 12px label (9 / 15px inside the 1px border), as wide as
+   "Sign In" alone (the hidden "Signing in" leaves the layout); the wallet
+   pill 8px on both sides */
+@media (--media-phone-max) {
+  .connectWalletBtn {
+    padding: 9px 15px !important;
+  }
+
+  .signInLabel[data-hidden] {
+    display: none;
+  }
+
+  /* Doubled: RCustomDropdown's own .trigger padding loads later */
+  .trigger.trigger {
+    padding: 0 var(--r-space-2);
+  }
 }
 
 .address {
