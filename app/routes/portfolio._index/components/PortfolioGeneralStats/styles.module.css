@@ -282,6 +282,12 @@
     line-height: var(--r-line-height-body-xs);
   }
 
+  /* The chip's text is Body/S Medium */
+  .change span,
+  .changeRed span {
+    font-weight: var(--r-font-weight-medium);
+  }
+
   .valueDetails {
     min-width: 0;
   }
@@ -313,10 +319,15 @@
     letter-spacing: 0.24px;
   }
 
+  /* The tabs across the card, the chip on the right under them */
   .header {
-    align-items: flex-start;
+    align-items: flex-end;
     flex-direction: column;
     gap: var(--r-space-2);
+  }
+
+  .periodTabs {
+    align-self: stretch;
   }
 
   .metrics {
