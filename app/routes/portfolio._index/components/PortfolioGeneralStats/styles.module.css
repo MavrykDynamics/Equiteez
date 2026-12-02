@@ -260,8 +260,13 @@
 
   .portfolioValueSection {
     min-height: 0;
-    gap: var(--r-space-6);
+    gap: var(--r-space-4);
     padding: var(--r-space-5) var(--r-space-4);
+  }
+
+  .chartSection {
+    padding-top: var(--r-space-4);
+    border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
   }
 
   /* The 24h change in Body/S: an element on top of the class beats RText's
