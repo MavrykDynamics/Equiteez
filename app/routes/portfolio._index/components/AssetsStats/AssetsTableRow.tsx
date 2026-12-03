@@ -30,7 +30,7 @@ export function AssetsTableRow({ asset }: AllAssetsTableRowProps) {
               size="body-sm"
               weight="medium"
             >
-              {asset.symbol.toUpperCase()}
+              {asset.symbol}
             </RText>
             <RText
               className={styles.assetName}
