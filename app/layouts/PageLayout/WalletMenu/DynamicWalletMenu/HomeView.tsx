@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import { Link } from "@remix-run/react";
 import clsx from "clsx";
 
@@ -10,6 +11,7 @@ import { RTooltip } from "~/lib/atoms/RTooltip";
 import { RText } from "~/lib/atoms/RTypography/RText";
 import { toFiatPrice } from "~/lib/formaters/formaters";
 import { formatTime } from "~/lib/utils/date";
+import { getTrimmedHash } from "~/lib/utils/hash";
 import { usePortfolioContext } from "~/providers/PortfolioProvider/portfolio.provider";
 import { AssetIcon } from "~/templates/AssetIcon";
 
@@ -29,6 +31,9 @@ import {
 import styles from "./DynamicWalletPanel.module.css";
 
 const SKELETON_ROWS = 3;
+
+const OTHER_ASSETS_WARNING =
+  "Not EQTZ assets or listed stablecoins. Anyone can create an asset with any name, so check the contract before trusting one.";
 
 const ASSETS_HINT =
   "All assets shown are strictly those held in your on-chain wallet. It does not include assets and stables held in orders.";
@@ -53,6 +58,8 @@ export function HomeView({
   const { portfolio, wallet, isPortfolioLoading, portfolioUpdatedAt } =
     usePortfolioContext();
   const { assets, isLoading } = useWalletPanelAssets();
+  const mainAssets = assets.filter((asset) => asset.kind !== "other");
+  const otherAssets = assets.filter((asset) => asset.kind === "other");
   const totalValue = portfolio?.total_value ?? wallet?.account_value ?? 0;
   const home: WalletPanelView = { name: "home" };
 
@@ -179,19 +186,29 @@ export function HomeView({
             ))}
           </div>
         ) : assets.length ? (
-          <ul className={clsx(styles.assetList, styles.assetScroll)}>
-            {assets.map((asset) => (
-              <li key={asset.tokenSlug}>
-                <AssetRow
-                  asset={asset}
-                  isValueHidden={isValueHidden}
-                  onOpen={() =>
-                    onNavigate({ name: "asset", tokenSlug: asset.tokenSlug })
-                  }
-                />
-              </li>
-            ))}
-          </ul>
+          <div className={styles.assetScroll}>
+            {mainAssets.length ? (
+              <ul className={styles.assetList}>
+                {mainAssets.map((asset) => (
+                  <li key={asset.tokenSlug}>
+                    <AssetRow
+                      asset={asset}
+                      isValueHidden={isValueHidden}
+                      onOpen={() =>
+                        onNavigate({
+                          name: "asset",
+                          tokenSlug: asset.tokenSlug,
+                        })
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {otherAssets.length ? (
+              <OtherAssets assets={otherAssets} isValueHidden={isValueHidden} />
+            ) : null}
+          </div>
         ) : (
           <RText className={styles.empty} color="neutral-700" size="body-sm">
             No assets yet. Deposit to get started.
@@ -217,6 +234,60 @@ export function HomeView({
   );
 }
 
+/**
+ * Tokens the platform does not vouch for (API `listed: false`), folded under
+ * "Other assets (N)"; opened, a warning, then their rows (Figma 8136:729)
+ */
+function OtherAssets({
+  assets,
+  isValueHidden,
+}: {
+  assets: WalletPanelAsset[];
+  isValueHidden: boolean;
+}) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const bodyId = useId();
+
+  return (
+    <section aria-label="Other assets" className={styles.otherAssets}>
+      <div className={styles.otherHeader}>
+        <RText size="body-sm" weight="medium">
+          Other assets ({assets.length})
+        </RText>
+        <button
+          aria-controls={bodyId}
+          aria-expanded={isExpanded}
+          className={styles.otherToggle}
+          onClick={() => setIsExpanded((value) => !value)}
+          type="button"
+        >
+          {isExpanded ? "Show less" : "Show more"}
+          <RIcon
+            aria-hidden="true"
+            name={isExpanded ? "arrow-short-up" : "arrow-short-down"}
+            size="small"
+          />
+        </button>
+      </div>
+      {isExpanded ? (
+        <div id={bodyId}>
+          <div className={clsx(styles.infoMessage, styles.warningMessage)}>
+            <RIcon aria-hidden="true" name="info-circle" size="small" />
+            <RText size="body-sm">{OTHER_ASSETS_WARNING}</RText>
+          </div>
+          <ul className={styles.assetList}>
+            {assets.map((asset) => (
+              <li key={asset.tokenSlug}>
+                <AssetRow asset={asset} isValueHidden={isValueHidden} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 function AssetRow({
   asset,
   isValueHidden,
@@ -224,31 +295,53 @@ function AssetRow({
 }: {
   asset: WalletPanelAsset;
   isValueHidden: boolean;
-  onOpen: () => void;
+  /** Without it the row does not open (other assets) */
+  onOpen?: () => void;
 }) {
   const { metadata } = asset;
+  const isOther = asset.kind === "other";
 
   return (
     // A div, so the Buy link is not inside a button: the symbol's button
     // stretches over the whole row (DynamicWalletPanel.module.css)
-    <div className={styles.assetRow}>
-      <AssetIcon
-        assetSlug={asset.iconSlug}
-        className={styles.assetIcon}
-        size={32}
-      />
+    <div className={clsx(styles.assetRow, !onOpen && styles.assetRowStatic)}>
+      {isOther ? (
+        // Its name and image are whatever the minter wrote: no icon
+        <span
+          aria-hidden="true"
+          className={clsx(styles.assetIcon, styles.unknownIcon)}
+        >
+          ?
+        </span>
+      ) : (
+        <AssetIcon
+          assetSlug={asset.iconSlug}
+          className={styles.assetIcon}
+          size={32}
+        />
+      )}
       <span className={styles.assetMain}>
         <span className={styles.assetTitle}>
-          <button className={styles.assetOpen} onClick={onOpen} type="button">
+          {onOpen ? (
+            <button className={styles.assetOpen} onClick={onOpen} type="button">
+              <RText size="body-sm" weight="medium">
+                {metadata.symbol}
+              </RText>
+            </button>
+          ) : (
             <RText size="body-sm" weight="medium">
               {metadata.symbol}
             </RText>
-          </button>
-          <AssetBadge kind={asset.kind} />
+          )}
+          <AssetBadge asset={asset} />
           {asset.kind === "native" ? <BuyMvrkLink /> : null}
         </span>
         <RText color="neutral-700" size="body-s">
-          {metadata.name}
+          {isOther
+            ? `${metadata.name} · ${getTrimmedHash(metadata.address, {
+                firstCharsCount: 6,
+              })}`
+            : metadata.name}
         </RText>
       </span>
       <span className={styles.assetAmounts}>

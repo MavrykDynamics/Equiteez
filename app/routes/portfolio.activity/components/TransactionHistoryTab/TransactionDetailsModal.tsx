@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import type { ReactNode } from "react";
 import type { TransactionHistoryItemType } from "~/lib/apis/rwa/orders/orders.types";
 import Money from "~/lib/atoms/Money";
@@ -95,9 +96,21 @@ export function TransactionDetailsModal({
             )}
           </Detail>
           <Detail label="Network Commission">—</Detail>
-          <Detail label="TxID">
+          {/* Phones (Figma 8650:85387): the label above the whole hash,
+              wrapped, instead of the shortened one beside it */}
+          <Detail isStacked label="TxID">
             {transaction.operation_hash ? (
-              <OperationHash operationHash={transaction.operation_hash} />
+              <>
+                <OperationHash
+                  className={styles.hashShort}
+                  operationHash={transaction.operation_hash}
+                />
+                <OperationHash
+                  className={styles.hashFull}
+                  display="wrap"
+                  operationHash={transaction.operation_hash}
+                />
+              </>
             ) : (
               "—"
             )}
@@ -117,9 +130,16 @@ export function TransactionDetailsModal({
   );
 }
 
-function Detail({ children, label }: { children: ReactNode; label: string }) {
+type DetailProps = {
+  children: ReactNode;
+  /** Phones: the label above the value, which takes the full width */
+  isStacked?: boolean;
+  label: string;
+};
+
+function Detail({ children, isStacked = false, label }: DetailProps) {
   return (
-    <div className={styles.detail}>
+    <div className={clsx(styles.detail, isStacked && styles.detailStacked)}>
       <dt>
         <RText color="neutral-700" size="body-sm">
           {label}

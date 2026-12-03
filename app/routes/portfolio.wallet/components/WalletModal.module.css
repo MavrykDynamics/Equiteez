@@ -101,7 +101,7 @@
 }
 
 .error {
-  color: var(--r-color-red-700);
+  color: var(--r-color-red-500);
 }
 
 .actions {
@@ -328,6 +328,13 @@
 @media (--media-phone-max) {
   .keyFrame {
     height: calc(3 * 20px + 2 * var(--r-space-3));
+  }
+
+  /* Figma (8669:1652): the set-up key field is as wide as "Can't scan?",
+     the key wraps onto two lines, the copy icon stays top right */
+  .secret {
+    align-items: flex-start;
+    width: min(239px, 100%);
   }
 }
 

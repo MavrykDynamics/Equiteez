@@ -208,6 +208,11 @@
   text-transform: capitalize;
 }
 
+/* A token symbol keeps its own case (e.g. wUSDT), unlike .blockText */
+.legendSymbol {
+  display: block;
+}
+
 .chartPanel {
   position: relative;
   min-width: 0;
@@ -447,6 +452,12 @@
   .stats {
     padding: var(--r-space-5) var(--r-space-4);
     border-radius: var(--r-radius-md);
+  }
+
+  /* Figma "mobile landing": the ticker in Body/S-M Regular. Two classes:
+     beat RText's medium weight */
+  .assetText .assetSymbol {
+    font-weight: var(--r-font-weight-regular);
   }
 
   .tableToolbar {

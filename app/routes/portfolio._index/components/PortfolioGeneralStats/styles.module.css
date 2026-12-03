@@ -251,8 +251,10 @@
 }
 
 /* Phones (Figma "mobile landing" 6210:29088): a 16px-radius card; value
-   (32 / 44px), then the periods, the change chip under them and the chart;
-   the three metrics stacked, 20 / 16px padding, values 24 / 32px */
+   (32 / 44px) and its 12px 24h change, a divider 16px from each, then the
+   10px periods, the medium change chip under them on the right and the
+   chart; the three metrics stacked, 20 / 16px padding, values 20 / 30px
+   (Est. Net Yield 24 / 32px) */
 @media (--media-phone-max) {
   .stats {
     border-radius: var(--r-radius-md);
@@ -260,8 +262,32 @@
 
   .portfolioValueSection {
     min-height: 0;
-    gap: var(--r-space-6);
+    gap: var(--r-space-4);
     padding: var(--r-space-5) var(--r-space-4);
+  }
+
+  .chartSection {
+    padding-top: var(--r-space-4);
+    border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  }
+
+  /* The 24h change in Body/S: an element on top of the class beats RText's
+     own size */
+  .dayChange span {
+    font-size: var(--r-font-size-body-s);
+    line-height: var(--r-line-height-body-s);
+  }
+
+  /* The periods in Body/XS */
+  .periodTabs span {
+    font-size: var(--r-font-size-body-xs);
+    line-height: var(--r-line-height-body-xs);
+  }
+
+  /* The chip's text is Body/S Medium */
+  .change span,
+  .changeRed span {
+    font-weight: var(--r-font-weight-medium);
   }
 
   .valueDetails {
@@ -290,15 +316,26 @@
   }
 
   .metric .value {
+    font-size: var(--r-font-size-body-l);
+    line-height: var(--r-line-height-body-l);
+    letter-spacing: 0;
+  }
+
+  .metric .valueLarge {
     font-size: var(--r-font-size-heading-h5);
     line-height: var(--r-line-height-heading-h5);
     letter-spacing: 0.24px;
   }
 
+  /* The tabs across the card, the chip on the right under them */
   .header {
-    align-items: flex-start;
+    align-items: flex-end;
     flex-direction: column;
     gap: var(--r-space-2);
+  }
+
+  .periodTabs {
+    align-self: stretch;
   }
 
   .metrics {

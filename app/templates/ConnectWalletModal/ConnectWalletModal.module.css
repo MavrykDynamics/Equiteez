@@ -226,7 +226,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  color: var(--r-color-red-700);
+  color: var(--r-color-red-500);
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-sm);
   line-height: var(--r-line-height-body-sm);
@@ -292,18 +292,6 @@
   /* Code step: the resend row stays under the cells, Verify goes down */
   .splitActions {
     display: contents;
-  }
-
-  /* Form steps' buttons are Figma's large 52px ones on phones */
-  .form .phoneLarge {
-    min-height: 52px;
-    padding: 14px 32px;
-    font-size: var(--r-font-size-body-m);
-    line-height: var(--r-line-height-body-m);
-  }
-
-  .form .phoneLarge.withIcon {
-    padding-left: var(--r-space-6);
   }
 
   .desktopBreak {
@@ -432,7 +420,7 @@
   color: var(--r-color-neutral-700);
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-sm);
-  font-weight: var(--r-font-weight-medium);
+  font-weight: var(--r-font-weight-regular);
   line-height: var(--r-line-height-body-sm);
   text-align: center;
 }

@@ -65,7 +65,7 @@ export function AssetView({
             <RText size="body-l" weight="medium">
               {metadata.symbol}
             </RText>
-            <AssetBadge kind={asset.kind} />
+            <AssetBadge asset={asset} />
             {isNative ? <BuyMvrkLink className={styles.buyLinkLarge} /> : null}
           </span>
           <RText color="neutral-700" size="body-s">

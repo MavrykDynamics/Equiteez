@@ -96,8 +96,9 @@ function ExportKeyContent({
           <RPopupHeader
             description={
               <>
-                Your private key is ready. Copy it and store it somewhere safe.
-                <br />
+                Your private key is ready. Copy it and store it somewhere safe.{" "}
+                {/* Phones wrap the text centred, as in the mobile Figma */}
+                <br className={styles.desktopBreak} />
                 Never share it with anyone.
               </>
             }

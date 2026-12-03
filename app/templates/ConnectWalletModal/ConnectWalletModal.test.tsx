@@ -525,7 +525,7 @@ describe("ConnectWalletModal", () => {
     );
     await render("email");
 
-    expect(text()).toContain("Unlock Your Account On This Device");
+    expect(text()).toContain("Unlock Your Account");
     expect(text()).toContain("mv1KSq");
     expect(text()).toContain("Last used 9 Nov 2026");
     expect(button("Restore Account").disabled).toBe(true);
@@ -586,7 +586,7 @@ describe("ConnectWalletModal", () => {
     await submit();
 
     expect(text()).toContain("That password didn't work");
-    expect(text()).toContain("Unlock Your Account On This Device");
+    expect(text()).toContain("Unlock Your Account");
     expect(mocks.login).not.toHaveBeenCalled();
 
     await click("Use a different email");

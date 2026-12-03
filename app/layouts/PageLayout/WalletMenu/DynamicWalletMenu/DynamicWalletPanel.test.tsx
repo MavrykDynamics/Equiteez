@@ -7,6 +7,7 @@ import { stablecoinContract } from "~/consts/contracts";
 import { MVRK_CONTRACT_ADDRESS } from "~/lib/metadata";
 
 const RWA_ADDRESS = "KT1VgrtVgrtVgrtVgrtVgrtVgrtVgrtVgrt1";
+const AIRDROP_ADDRESS = "KT1Lm8AirdropAirdropAirdropAirdQ2rT";
 
 const asset = (overrides: Record<string, unknown>) => ({
   symbol: "",
@@ -124,6 +125,9 @@ beforeEach(() => {
         token_address: stablecoinContract,
         symbol: "USDT",
         name: "Tether",
+        category: "token",
+        token_standard: "mrc-20",
+        listed: true,
         balance: 2450,
         value: 2450,
         price: 1,
@@ -132,6 +136,9 @@ beforeEach(() => {
         token_address: RWA_ADDRESS,
         symbol: "VGRT",
         name: "Vanguard REIT",
+        category: "rwa",
+        token_standard: "mrc-30",
+        listed: true,
         balance: 1000,
         value: 10000,
         price: 10,
@@ -140,6 +147,9 @@ beforeEach(() => {
         token_address: MVRK_CONTRACT_ADDRESS,
         symbol: "MVRK",
         name: "Mavryk",
+        category: "native",
+        token_standard: null,
+        listed: true,
         balance: 1204.55,
       }),
     ],
@@ -156,7 +166,7 @@ afterEach(() => {
 });
 
 describe("DynamicWalletPanel", () => {
-  it("lists MVRK, then EQTZ assets, then stablecoins with their badges", async () => {
+  it("lists MVRK, then EQTZ assets, then listed tokens with their badges", async () => {
     await render();
 
     const rows = Array.from(container.querySelectorAll("li")).map(
@@ -167,7 +177,61 @@ describe("DynamicWalletPanel", () => {
     expect(rows[0]).toMatch(/^MVRK/);
     expect(rows[0]).toContain("No price");
     expect(rows[1]).toMatch(/^VGRTEQTZ asset/);
-    expect(rows[2]).toMatch(/^USDTMRC-30/);
+    expect(rows[2]).toMatch(/^USDTMRC-20/);
+    // No unlisted tokens: no "Other assets" block
+    expect(text()).not.toContain("Other assets");
+  });
+
+  it("folds unlisted tokens under Other assets, with a warning", async () => {
+    (mocks.portfolio as { assets: unknown[] }).assets.push(
+      asset({
+        token_address: AIRDROP_ADDRESS,
+        symbol: "GLD",
+        name: "Gold",
+        category: "token",
+        token_standard: "mrc-20",
+        listed: false,
+        balance: 25000,
+      })
+    );
+    await render();
+
+    expect(container.querySelectorAll("li")).toHaveLength(3);
+    expect(text()).toContain("Other assets (1)");
+    expect(text()).not.toContain("GLD");
+
+    await click("Show more");
+
+    expect(text()).toContain("check the contract before trusting one");
+    const rows = Array.from(container.querySelectorAll("li")).map(
+      (row) => row.textContent ?? ""
+    );
+    expect(rows).toHaveLength(4);
+    // No badge, the contract next to the name, and it does not open
+    expect(rows[3]).toMatch(/^\?GLDGold · KT1Lm8\.\.\.Q2rT/);
+    expect(rows[3]).toContain("No price");
+
+    await click("Show less");
+    expect(text()).not.toContain("GLD");
+  });
+
+  it("groups by contract address and shows no standard on a pre-v0.26 backend", async () => {
+    mocks.portfolio = {
+      ...(mocks.portfolio as object),
+      assets: (mocks.portfolio as { assets: object[] }).assets.map((row) => ({
+        ...row,
+        token_standard: undefined,
+        listed: undefined,
+      })),
+    };
+    await render();
+
+    const rows = Array.from(container.querySelectorAll("li")).map(
+      (row) => row.textContent ?? ""
+    );
+
+    expect(rows[1]).toMatch(/^VGRTEQTZ asset/);
+    expect(rows[2]).toMatch(/^USDTTether/);
   });
 
   it("hides and shows the portfolio value", async () => {
