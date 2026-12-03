@@ -128,7 +128,7 @@ export function WalletChartView({
               %
             </RText>
             <div className={styles.assetBlockWrapper}>
-              <RText className={styles.blockText} size="body-s">
+              <RText className={styles.legendSymbol} size="body-s">
                 {asset.symbol}
               </RText>
               <RText color="neutral-700" size="body-s">
@@ -153,7 +153,7 @@ export function WalletChartView({
                         %
                       </RText>
                       <div className={styles.otherTooltipRowContent}>
-                        <RText className={styles.blockText} size="body-xs">
+                        <RText className={styles.legendSymbol} size="body-xs">
                           {member.symbol}
                         </RText>
                         <RText color="neutral-700" size="body-xs">

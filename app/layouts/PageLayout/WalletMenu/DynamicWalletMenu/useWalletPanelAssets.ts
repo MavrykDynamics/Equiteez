@@ -13,10 +13,13 @@ import { toTokenSlug } from "~/lib/assets";
 import {
   MVRK_ASSET_SLUG,
   MVRK_CONTRACT_ADDRESS,
-  MVRK_METADATA,
   type TokenMetadata,
 } from "~/lib/metadata";
-import { createFallbackTokenMetadata } from "~/lib/metadata/defaults";
+import {
+  createMetadataByAddress,
+  getPortfolioAssetMetadata,
+  isNativePortfolioAsset,
+} from "~/lib/metadata/portfolioAssetMetadata";
 import type { WalletPortfolioAssetType } from "~/lib/apis/rwa/wallet/wallet.types";
 import { usePortfolioContext } from "~/providers/PortfolioProvider/portfolio.provider";
 import { useTokensContext } from "~/providers/TokensProvider/tokens.provider";
@@ -74,15 +77,12 @@ const KIND_ORDER: Record<WalletPanelAssetKind, number> = {
  * older backend) it falls back to the known contract addresses.
  */
 const getKind = (asset: WalletPortfolioAssetType): WalletPanelAssetKind => {
+  if (isNativePortfolioAsset(asset)) return "native";
+
   if (asset.listed === undefined) {
-    return asset.token_address === MVRK_CONTRACT_ADDRESS
-      ? "native"
-      : STABLECOIN_ADDRESSES.has(asset.token_address)
-        ? "listed"
-        : "eqtz";
+    return STABLECOIN_ADDRESSES.has(asset.token_address) ? "listed" : "eqtz";
   }
 
-  if (asset.category === "native") return "native";
   if (asset.category === "rwa") return "eqtz";
 
   return asset.listed ? "listed" : "other";
@@ -102,12 +102,7 @@ export function useWalletPanelAssets() {
   const { tokensMetadata } = useTokensContext();
 
   const assets = useMemo<WalletPanelAsset[]>(() => {
-    const metadataByAddress = new Map(
-      Object.values(tokensMetadata).map((metadata) => [
-        metadata.address,
-        metadata,
-      ])
-    );
+    const metadataByAddress = createMetadataByAddress(tokensMetadata);
     const seen = new Set<string>();
 
     return (portfolio?.assets ?? [])
@@ -119,16 +114,7 @@ export function useWalletPanelAssets() {
           getPinnedRank(asset.token_address) < PINNED_ASSET_ADDRESSES.length
             ? "listed"
             : apiKind;
-        const metadata =
-          kind === "native"
-            ? MVRK_METADATA
-            : (metadataByAddress.get(asset.token_address) ??
-              createFallbackTokenMetadata({
-                address: asset.token_address,
-                name: asset.name,
-                symbol: asset.symbol,
-                thumbnailUri: asset.icon ?? undefined,
-              }));
+        const metadata = getPortfolioAssetMetadata(asset, metadataByAddress);
         const tokenSlug = toTokenSlug(metadata.address, metadata.id);
 
         if (seen.has(tokenSlug)) return result;

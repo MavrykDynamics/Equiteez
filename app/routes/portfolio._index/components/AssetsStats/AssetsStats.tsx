@@ -4,7 +4,10 @@ import { AssetsChart } from "./AssetsChart";
 import { AssetsTable } from "./AssetsTable";
 import styles from "./styles.module.css";
 import type { WalletPortfolioAssetType } from "~/lib/apis/rwa/wallet/wallet.types";
-import { toTokenSlug } from "~/lib/assets";
+import {
+  createMetadataByAddress,
+  getPortfolioAssetMetadata,
+} from "~/lib/metadata/portfolioAssetMetadata";
 import { useTokensContext } from "~/providers/TokensProvider/tokens.provider";
 
 type AssetsStatsProps = {
@@ -15,21 +18,16 @@ type AssetsStatsProps = {
 export function AssetsStats({ assets, portfolioTotal }: AssetsStatsProps) {
   const { tokensMetadata } = useTokensContext();
 
-  // The portfolio API's symbol may differ in case from the token's own
-  // (e.g. "wusdt" for wUSDT): show the token metadata symbol, as the wallet
-  // widget does, and the API's only for tokens without metadata
-  const assetsWithSymbols = useMemo(
-    () =>
-      assets.map((asset) => {
-        const metadataSymbol = (
-          tokensMetadata[toTokenSlug(asset.token_address)] ??
-          tokensMetadata[asset.token_address]
-        )?.symbol;
+  // The token's own symbol, as the wallet widget shows it: the API's may
+  // differ in case (e.g. "wusdt" for wUSDT)
+  const assetsWithSymbols = useMemo(() => {
+    const metadataByAddress = createMetadataByAddress(tokensMetadata);
 
-        return metadataSymbol ? { ...asset, symbol: metadataSymbol } : asset;
-      }),
-    [assets, tokensMetadata]
-  );
+    return assets.map((asset) => ({
+      ...asset,
+      symbol: getPortfolioAssetMetadata(asset, metadataByAddress).symbol,
+    }));
+  }, [assets, tokensMetadata]);
 
   return (
     <section className={styles.stats} aria-label="Portfolio assets">

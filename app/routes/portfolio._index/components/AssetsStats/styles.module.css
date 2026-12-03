@@ -208,6 +208,11 @@
   text-transform: capitalize;
 }
 
+/* A token symbol keeps its own case (e.g. wUSDT), unlike .blockText */
+.legendSymbol {
+  display: block;
+}
+
 .chartPanel {
   position: relative;
   min-width: 0;
