@@ -1,7 +1,8 @@
 /**
  * Sign-in modal: Mavryk Wallet (extension) or an email wallet (Dynamic).
- * The choice between them shows only with WALLET_CHOICE_ENABLED; otherwise
- * the modal opens on the email wallet. Email and code steps follow the
+ * The choice between them shows when both are offered (backend
+ * `walletProviders`, else WALLET_CHOICE_ENABLED); otherwise the modal opens
+ * on the email wallet. Email and code steps follow the
  * Figma "Sign-in, restore, expired" designs.
  *
  * Email flow: email → code → wallet set-up → RWA sign-in, each step with a
@@ -37,12 +38,12 @@ import CustomPopup from "~/lib/organisms/CustomPopup/CustomPopup";
 import { formatDayMonthYear } from "~/lib/utils/date";
 import { useIsMobileViewport } from "~/lib/organisms/OrderBookPopup/OrderBookPopup";
 import { useUserContext } from "~/providers/UserProvider/user.provider";
-import { isWalletChoiceEnabled } from "~/providers/WalletProvider/dynamic/dynamic.config";
 import type { DynamicWalletOption } from "~/providers/WalletProvider/dynamic/dynamic.errors";
 import type { SecondFactor } from "~/providers/WalletProvider/dynamic/dynamicClient.client";
 import { useWalletContext } from "~/providers/WalletProvider/wallet.provider";
 import type { WalletSetupListener } from "~/providers/WalletProvider/wallet.types";
 
+import { useSignInOptions } from "./useSignInOptions";
 import {
   describeConnectError,
   isValidEmail,
@@ -129,7 +130,7 @@ export function ConnectWalletModal({
   const { dynamic } = useWalletContext();
   const { connect, connectWithWallet } = useUserContext();
   const isMobile = useIsMobileViewport();
-  const canChooseWallet = isWalletChoiceEnabled();
+  const { canChooseWallet } = useSignInOptions();
   const emailInputId = useId();
   const passwordInputId = useId();
 

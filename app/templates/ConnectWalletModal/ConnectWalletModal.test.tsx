@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   connect: vi.fn(),
   login: vi.fn(),
   onClose: vi.fn(),
+  appConfig: undefined as { walletProviders?: string[] } | undefined,
 }));
 
 vi.mock("~/providers/WalletProvider/wallet.provider", () => ({
@@ -39,6 +40,9 @@ vi.mock("~/providers/UserProvider/user.provider", () => ({
       await mocks.login();
     },
   }),
+}));
+vi.mock("~/lib/apis/rwa/appConfig", () => ({
+  useAppConfig: () => mocks.appConfig,
 }));
 vi.mock("~/lib/organisms/OrderBookPopup/OrderBookPopup", () => ({
   useIsMobileViewport: () => false,
@@ -106,6 +110,7 @@ beforeEach(() => {
     globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
   vi.clearAllMocks();
+  mocks.appConfig = undefined;
   mocks.dynamic.start.mockResolvedValue("needs-email");
   mocks.dynamic.sendOtp.mockResolvedValue("sent");
   mocks.dynamic.verifyOtp.mockResolvedValue(undefined);
@@ -410,6 +415,23 @@ describe("ConnectWalletModal", () => {
     expect(text()).not.toContain("Mavryk Wallet");
     // Nothing to go back to
     expect(container.querySelector('button[aria-label="Back"]')).toBeNull();
+  });
+
+  it("shows the wallet choice when the backend offers both providers", async () => {
+    mocks.appConfig = { walletProviders: ["mavryk_extension", "dynamic"] };
+    await render("email");
+
+    expect(mocks.dynamic.start).not.toHaveBeenCalled();
+    expect(text()).toContain("Mavryk Wallet");
+    expect(text()).toContain("Continue with email");
+  });
+
+  it("opens on the email wallet when the backend offers only it", async () => {
+    mocks.appConfig = { walletProviders: ["dynamic"] };
+    await render("choice");
+
+    expect(mocks.dynamic.start).toHaveBeenCalledOnce();
+    expect(text()).not.toContain("Mavryk Wallet");
   });
 
   it("goes back from the email step to the wallet choice", async () => {

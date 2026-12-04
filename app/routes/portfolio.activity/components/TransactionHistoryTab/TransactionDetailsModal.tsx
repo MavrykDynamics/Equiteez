@@ -1,20 +1,18 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
-import type { OrderHistoryItemType } from "~/lib/apis/rwa/orders/orders.types";
+import type { TransactionHistoryItemType } from "~/lib/apis/rwa/orders/orders.types";
 import Money from "~/lib/atoms/Money";
 import { RButton } from "~/lib/atoms/RButton";
 import { RIcon } from "~/lib/atoms/RIcon";
 import { RHeading } from "~/lib/atoms/RTypography/RHeading";
 import { RText } from "~/lib/atoms/RTypography/RText";
 import CustomPopup from "~/lib/organisms/CustomPopup/CustomPopup";
-import {
-  formatOrderDate,
-  getOrderDetails,
-} from "~/routes/trade.$address/components/AssetTabs/OpenOrdersTab/OrderItem";
+import { formatOrderDate } from "~/routes/trade.$address/components/AssetTabs/OpenOrdersTab/OrderItem";
 import { ROrderStatusBadge } from "~/routes/trade.$address/components/AssetTabs/OrderHistoryTab/ROrderStatusBadge";
 
 import { OperationHash } from "./OperationHash";
 import styles from "./TransactionDetailsModal.module.css";
+import { getTransactionSide } from "./transactionView";
 import { toTokenSlug } from "~/lib/assets";
 import { AssetIcon } from "~/templates/AssetIcon";
 import { useAssetMetadata } from "~/lib/metadata";
@@ -22,7 +20,7 @@ import { useAssetMetadata } from "~/lib/metadata";
 type TransactionDetailsModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  transaction: OrderHistoryItemType;
+  transaction: TransactionHistoryItemType;
 };
 
 export function TransactionDetailsModal({
@@ -30,12 +28,11 @@ export function TransactionDetailsModal({
   onClose,
   transaction,
 }: TransactionDetailsModalProps) {
-  const orderDetails = getOrderDetails(transaction.type);
+  const { side, isBuy: isBuyOrder } = getTransactionSide(transaction);
   const assetSlug = toTokenSlug(transaction.token_address);
   const metadata = useAssetMetadata(assetSlug);
 
   const assetSymbol = metadata.symbol;
-  const isBuyOrder = orderDetails.side.toLowerCase() === "buy";
 
   return (
     <CustomPopup
@@ -73,7 +70,7 @@ export function TransactionDetailsModal({
           <Detail label="Action">
             <span className={isBuyOrder ? styles.buy : styles.sell}>
               {isBuyOrder ? "+" : "-"}
-              {orderDetails.side}
+              {side}
             </span>
           </Detail>
           <Detail label="Assets">
@@ -87,24 +84,36 @@ export function TransactionDetailsModal({
             </span>
           </Detail>
           <Detail label="Amount">
-            $
-            <Money fiat tooltip={false}>
-              {transaction.total}
-            </Money>
+            {transaction.total === null ? (
+              "—"
+            ) : (
+              <>
+                $
+                <Money fiat tooltip={false}>
+                  {transaction.total}
+                </Money>
+              </>
+            )}
           </Detail>
           <Detail label="Network Commission">—</Detail>
           {/* Phones (Figma 8650:85387): the label above the whole hash,
               wrapped, instead of the shortened one beside it */}
           <Detail isStacked label="TxID">
-            <OperationHash
-              className={styles.hashShort}
-              operationHash={transaction.operation_hash}
-            />
-            <OperationHash
-              className={styles.hashFull}
-              display="wrap"
-              operationHash={transaction.operation_hash}
-            />
+            {transaction.operation_hash ? (
+              <>
+                <OperationHash
+                  className={styles.hashShort}
+                  operationHash={transaction.operation_hash}
+                />
+                <OperationHash
+                  className={styles.hashFull}
+                  display="wrap"
+                  operationHash={transaction.operation_hash}
+                />
+              </>
+            ) : (
+              "—"
+            )}
           </Detail>
         </dl>
 
