@@ -35,6 +35,10 @@ export const usePortfolioActivityNotifierInvalidation = () => {
       invalidateFreshQueries("fetchWalletTransferHistory", {
         source: FreshnessSource.Chain,
       }),
+      // Transaction History lists launchpad purchases, which arrive as transfers
+      invalidateFreshQueries("fetchWalletOrderHistory", {
+        source: FreshnessSource.Chain,
+      }),
     ]);
   }, [invalidateFreshQueries]);
 

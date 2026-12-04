@@ -2,10 +2,10 @@ import { RSkeletonReveal } from "~/lib/atoms/RSkeleton";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 
-import { fetchWalletOrderHistory } from "~/lib/apis/rwa/orders/orders";
+import { fetchWalletTransactionHistory } from "~/lib/apis/rwa/orders/orders";
 import { useFreshQuery } from "~/lib/apis/rwa/freshness";
 import { Spinner } from "~/lib/atoms/Spinner";
-import { RPagination } from "~/lib/molecules/RPagination";
+import { RPagination, RPaginationSummary } from "~/lib/molecules/RPagination";
 import {
   getNextSortState,
   TableHeader,
@@ -77,13 +77,14 @@ export function TransactionHistoryTab({
   const transactionHistoryQuery = useFreshQuery({
     queryKey: [
       "fetchWalletOrderHistory",
+      "transactions",
       userAddress,
       searchValueDebounced,
       serverSort,
       page,
     ],
     queryFn: () =>
-      fetchWalletOrderHistory({
+      fetchWalletTransactionHistory({
         page,
         perPage: TRANSACTION_HISTORY_PER_PAGE,
         search: searchValueDebounced || undefined,
@@ -151,10 +152,8 @@ export function TransactionHistoryTab({
     setPage(1);
   };
 
-  const {
-    total,
-    total_pages: totalPages = 0,
-  } = transactionHistoryQuery.data ?? {};
+  const { total, total_pages: totalPages = 0 } =
+    transactionHistoryQuery.data ?? {};
 
   return reveal(
     <div className={styles.content}>
@@ -203,6 +202,13 @@ export function TransactionHistoryTab({
       </div>
       {total && totalPages > 0 ? (
         <div className={styles.paginationFooter}>
+          <RPaginationSummary
+            currentPage={page}
+            noun="transactions"
+            pageItemCount={transactionHistoryQuery.data?.items.length ?? 0}
+            pageSize={transactionHistoryQuery.data?.per_page ?? 0}
+            totalItems={total}
+          />
           <RPagination
             ariaLabel="Transaction history pagination"
             currentPage={page}

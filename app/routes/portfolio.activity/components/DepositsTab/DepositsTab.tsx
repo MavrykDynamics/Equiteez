@@ -5,7 +5,7 @@ import { useDebounce } from "use-debounce";
 import { fetchWalletTransferHistory } from "~/lib/apis/rwa";
 import { useFreshQuery } from "~/lib/apis/rwa/freshness";
 import { Spinner } from "~/lib/atoms/Spinner";
-import { RPagination } from "~/lib/molecules/RPagination";
+import { RPagination, RPaginationSummary } from "~/lib/molecules/RPagination";
 import {
   getNextSortState,
   TableHeader,
@@ -186,6 +186,13 @@ export function DepositsTab({ searchValue }: DepositsTabProps) {
       </div>
       {total && totalPages > 0 ? (
         <div className={styles.paginationFooter}>
+          <RPaginationSummary
+            currentPage={page}
+            noun="transfers"
+            pageItemCount={depositsQuery.data?.items.length ?? 0}
+            pageSize={depositsQuery.data?.per_page ?? 0}
+            totalItems={total}
+          />
           <RPagination
             ariaLabel="Deposits pagination"
             currentPage={page}

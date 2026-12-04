@@ -1,13 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Link } from "@remix-run/react";
 
 import { ROUTES } from "~/consts";
 import { RIcon } from "~/lib/atoms/RIcon";
 import { RText } from "~/lib/atoms/RTypography/RText";
+import CustomPopup from "~/lib/organisms/CustomPopup/CustomPopup";
+import { useIsMobileViewport } from "~/lib/organisms/OrderBookPopup/OrderBookPopup";
 import { useNotificationsContext } from "~/providers/NotificationsProvider/NotificationsProvider";
 
 import styles from "./NotificationsPanel.module.css";
+
+/** --media-phone-max: the panel is a modal under the top bar */
+const PHONE_BREAKPOINT = 670;
 
 type NotificationsPanelProps = {
   isOpen: boolean;
@@ -35,6 +40,25 @@ export function NotificationsPanel({
 }: NotificationsPanelProps) {
   const { isNotificationsLoading, notifications } = useNotificationsContext();
   const panelRef = useRef<HTMLElement | null>(null);
+  // In the header, so the modal can start under it
+  const anchorRef = useRef<HTMLSpanElement | null>(null);
+  const isPhone = useIsMobileViewport(PHONE_BREAKPOINT);
+  const [modalTop, setModalTop] = useState(0);
+
+  useEffect(() => {
+    if (!isOpen || !isPhone) {
+      return;
+    }
+
+    const header = anchorRef.current?.closest("header");
+
+    if (!header) {
+      console.error("NotificationsPanel: no header above the panel");
+      return;
+    }
+
+    setModalTop(Math.max(0, header.getBoundingClientRect().bottom));
+  }, [isOpen, isPhone]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -52,7 +76,7 @@ export function NotificationsPanel({
   }, [isOpen, onClose]);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || isPhone) {
       return;
     }
 
@@ -69,19 +93,10 @@ export function NotificationsPanel({
     document.addEventListener("pointerdown", handlePointerDown, true);
     return () =>
       document.removeEventListener("pointerdown", handlePointerDown, true);
-  }, [isOpen, onClose]);
+  }, [isOpen, isPhone, onClose]);
 
-  if (!isOpen) {
-    return null;
-  }
-
-  return (
-    <section
-      aria-label="Notifications"
-      className={styles.panel}
-      ref={panelRef}
-      role="dialog"
-    >
+  const content = (
+    <>
       <div className={styles.header}>
         <RText size="body-sm" weight="medium">
           Notifications
@@ -151,6 +166,41 @@ export function NotificationsPanel({
           </div>
         ) : null}
       </div>
+    </>
+  );
+
+  // Phones (Figma 8786:12354): a modal under the top bar, the page and the
+  // bottom navigation dimmed, page scroll locked, focus kept inside
+  if (isPhone) {
+    return (
+      <>
+        <span hidden ref={anchorRef} />
+        <CustomPopup
+          className={styles.modal}
+          contentLabel="Notifications"
+          isOpen={isOpen}
+          onRequestClose={onClose}
+          overlayClassName={styles.overlay}
+          style={{ overlay: { top: modalTop } }}
+        >
+          {content}
+        </CustomPopup>
+      </>
+    );
+  }
+
+  if (!isOpen) {
+    return null;
+  }
+
+  return (
+    <section
+      aria-label="Notifications"
+      className={styles.panel}
+      ref={panelRef}
+      role="dialog"
+    >
+      {content}
     </section>
   );
 }

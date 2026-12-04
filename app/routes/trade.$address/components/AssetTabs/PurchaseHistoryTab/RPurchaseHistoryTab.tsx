@@ -174,7 +174,7 @@ export function RPurchaseHistoryTab({ asset }: { asset: AssetType }) {
               </div>
               <div className={styles.cell} role="cell">
                 <RText className={styles.buy} size="body-sm">
-                  + Deposit
+                  {item.type === "primary_buy" ? "+ Buy" : "+ Deposit"}
                 </RText>
               </div>
               <div className={styles.cell} role="cell">

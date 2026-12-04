@@ -1,3 +1,5 @@
+@import "../../../../styles/breakpoints.css";
+
 .stats {
   display: grid;
   grid-template-columns: minmax(0, 881px) minmax(263px, 1fr);
@@ -58,6 +60,13 @@
 
 /* Right-aligned 16px under the table; RPagination renders nothing for a
    single page, so no empty gap is left */
+.tableFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--r-space-3);
+}
+
 .tableSection .pagination {
   display: flex;
   justify-content: flex-end;
@@ -197,6 +206,11 @@
 .blockText {
   display: block;
   text-transform: capitalize;
+}
+
+/* A token symbol keeps its own case (e.g. wUSDT), unlike .blockText */
+.legendSymbol {
+  display: block;
 }
 
 .chartPanel {
@@ -429,18 +443,92 @@
   flex-direction: column;
 }
 
+/* Phones (Figma "mobile landing" 6211:29154): a 16px-radius card, 20 / 16px
+   padding; "Portfolio" then the search 12px under it, the table 16px lower.
+   The table scrolls sideways (the asset column 178px, 760px in all) over a
+   4px grey scrollbar 12px under it; "Showing …" and the pages 16px lower.
+   No allocation chart. */
 @media (--media-phone-max) {
   .stats {
-    padding: var(--r-space-4);
+    padding: var(--r-space-5) var(--r-space-4);
+    border-radius: var(--r-radius-md);
+  }
+
+  /* Figma "mobile landing": the ticker in Body/S-M Regular. Two classes:
+     beat RText's medium weight */
+  .assetText .assetSymbol {
+    font-weight: var(--r-font-weight-regular);
   }
 
   .tableToolbar {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
+    gap: var(--r-space-3);
+    margin-bottom: var(--r-space-4);
   }
 
   .search {
     width: 100%;
+  }
+
+  .tableViewport {
+    min-height: 0;
+    padding-bottom: var(--r-space-3);
+    scrollbar-color: var(--r-color-neutral-500) var(--r-color-neutral-100);
+    scrollbar-width: thin;
+  }
+
+  .tableViewport::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .tableViewport::-webkit-scrollbar-track {
+    background: var(--r-color-neutral-100);
+    border-radius: 4px;
+  }
+
+  .tableViewport::-webkit-scrollbar-thumb {
+    background: var(--r-color-neutral-500);
+    border-radius: 4px;
+  }
+
+  .table {
+    min-width: 760px;
+  }
+
+  .table th,
+  .table td,
+  .table th:first-child,
+  .table td:first-child {
+    padding: 0 var(--r-space-3);
+  }
+
+  .table th:first-child,
+  .table td:first-child {
+    width: 178px;
+  }
+
+  /* The other columns share the rest equally */
+  .table th:not(:first-child),
+  .table td:not(:first-child) {
+    width: auto;
+  }
+
+  .table th {
+    font-weight: var(--r-font-weight-medium);
+  }
+
+  .tableFooter {
+    justify-content: space-between;
+    margin-top: var(--r-space-4);
+  }
+
+  .tableSection .pagination {
+    margin-top: 0;
+  }
+
+  .chartPanel {
+    display: none;
   }
 
   .chartPanel {
@@ -460,5 +548,12 @@
     right: auto;
     left: 0;
     transform: none;
+  }
+}
+
+/* Touch screens: 16px, or iOS zooms the page in when the field takes focus */
+@media (pointer: coarse) {
+  .search input {
+    font-size: 16px;
   }
 }
