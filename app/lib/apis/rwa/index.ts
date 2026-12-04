@@ -17,8 +17,6 @@ export {
 } from "~/lib/apis/rwa/notifications/notifications";
 export {
   fetchWalletActivitySummary,
-  fetchPublicWalletPortfolio,
-  fetchPublicWalletPortfolioHistory,
   fetchWallet,
   fetchWalletPortfolio,
   fetchWalletPortfolioHistory,

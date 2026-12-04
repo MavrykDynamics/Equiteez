@@ -115,19 +115,61 @@
   flex: 1;
 }
 
+/* Phones: a bottom sheet like "Transaction Details" (Figma 8631:12570):
+   16px top corners, 24 / 16px padding, the H7 title in a 24px bar with the
+   close at its right, 16px between blocks; the buttons stacked, the action
+   on top. Classes doubled to beat CustomPopup's own overlay, padding and
+   radius. */
 @media (--media-phone-max) {
-  .popupWrapper {
+  .overlay.overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .popupWrapper.popupWrapper {
+    position: relative;
     width: 100%;
     max-width: none;
-    min-height: 100%;
-    border-radius: 0;
+    max-height: 92vh;
+    padding: var(--r-space-6) var(--r-space-4);
+    overflow: auto;
+    border-radius: var(--r-radius-md) var(--r-radius-md) 0 0;
+    box-shadow: none;
+  }
+
+  .closeRow {
+    position: absolute;
+    top: var(--r-space-6);
+    right: var(--r-space-4);
+    height: auto;
+    padding: 0;
+  }
+
+  .contentWrapper,
+  .mainContent {
+    gap: var(--r-space-4);
   }
 
   .contentWrapper {
-    padding: 0 var(--r-space-4) var(--r-space-6);
+    padding: 0;
+  }
+
+  .heading {
+    gap: var(--r-space-3);
+  }
+
+  .heading .title {
+    padding: 0 var(--r-space-8);
+    font-size: var(--r-font-size-heading-h7);
+    line-height: var(--r-line-height-heading-h7);
+    letter-spacing: 0.16px;
   }
 
   .btnWrapper {
-    flex-direction: column;
+    flex-direction: column-reverse;
+  }
+
+  .actionButton.actionButton {
+    width: 100%;
   }
 }

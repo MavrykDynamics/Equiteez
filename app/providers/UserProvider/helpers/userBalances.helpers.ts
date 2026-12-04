@@ -109,8 +109,7 @@ export const fetchTzktUserBalances = async ({
 
     const isUserEmptyOnTzkt = emptyUserTzktAccountSchema.safeParse(accountData);
 
-    if (isUserEmptyOnTzkt.success || Object.keys(tokensMetadata).length === 0)
-      return {};
+    if (isUserEmptyOnTzkt.success) return {};
 
     const parsedUserTzktTokensData =
       userTzktTokenBalancesSchema.safeParse(tokensData);
@@ -129,9 +128,9 @@ export const fetchTzktUserBalances = async ({
       "Error occured while loading your balances, try to reload the page, or change user"
     );
   } catch (e) {
-    // const convertedError = unknownToError(e);
-    // throw new ApiError(convertedError);
+    // undefined tells the caller the load failed (unlike {} for an empty account)
     console.error(e);
+    return undefined;
   }
 };
 
@@ -147,6 +146,9 @@ export const openTzktWebSocket = async (): Promise<signalR.HubConnection> => {
         skipNegotiation: true,
         transport: signalR.HttpTransportType.WebSockets,
       })
+      // without it a dropped connection (sleep, network blip) never comes
+      // back and onreconnected never fires
+      .withAutomaticReconnect()
       .build();
 
     // open connection
@@ -212,17 +214,26 @@ export const attachTzktSocketsEventHandlers = ({
     }
   });
 
-  // subscribe to account's tokens
-  tzktSocket.invoke("SubscribeToTokenBalances", {
-    account: userAddress,
-  });
+  const subscribe = () =>
+    Promise.all([
+      // subscribe to account's tokens
+      tzktSocket.invoke("SubscribeToTokenBalances", {
+        account: userAddress,
+      }),
+      // subscribe to account data to get xtz balance ):
+      tzktSocket.invoke("SubscribeToAccounts", {
+        addresses: [userAddress],
+      }),
+    ]).catch((e) => console.error("tzkt subscribe error: ", e));
 
-  // subscribe to account data to get xtz balance ):
-  tzktSocket.invoke("SubscribeToAccounts", {
-    addresses: [userAddress],
-  });
+  void subscribe();
 
   tzktSocket.onclose(handleDisconnect);
   tzktSocket.onreconnecting(handleDisconnect);
-  tzktSocket.onreconnected(() => handleOnReconnected(userAddress));
+  // TzKT drops subscriptions with the connection: subscribe again, then
+  // reload the full balances, since updates were missed meanwhile
+  tzktSocket.onreconnected(() => {
+    void subscribe();
+    handleOnReconnected(userAddress);
+  });
 };

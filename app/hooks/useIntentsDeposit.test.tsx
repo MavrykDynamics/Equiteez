@@ -50,6 +50,9 @@ const mocks = vi.hoisted(() => ({
   fund: vi.fn(),
   previewCalls: 0,
   intentWallets: null as unknown as IntentWalletsContext,
+  depositAvailability: { isAllowed: true } as
+    | { isAllowed: true }
+    | { isAllowed: false; reason: string },
 }));
 type IntentsMockApi = IntentsApi & {
   simulateDeposit(capability: string, operationId: string): void;
@@ -110,6 +113,9 @@ vi.mock("~/providers/IntentWalletsProvider/IntentWalletsProvider", () => ({
 }));
 vi.mock("~/providers/TransactionsProvider/TransactionsProvider", () => ({
   useTransactionsContext: () => mocks.ctx,
+}));
+vi.mock("~/providers/WalletProvider/useActionAvailability", () => ({
+  useActionAvailability: () => mocks.depositAvailability,
 }));
 
 function Harness() {
@@ -192,6 +198,7 @@ beforeEach(() => {
   scenario = null;
   mocks.previewCalls = 0;
   mocks.intentWallets = fakeIntentWalletsContext();
+  mocks.depositAvailability = { isAllowed: true };
   hasSelected = false;
   mocks.fund.mockReset();
   // A non-mock env: wallet sends are disabled against the "mock" env.
@@ -334,6 +341,20 @@ describe("form and local review", () => {
     await act(async () => mocks.result.setAmount(new BigNumber(2)));
     expect(mocks.result.canReview).toBe(false);
     expect(mocks.result.sessionError).toMatch(/only go to mv1/);
+  });
+
+  it("blocks review when the wallet may not receive deposits", async () => {
+    mocks.depositAvailability = {
+      isAllowed: false,
+      reason: "Not available for email wallets yet.",
+    };
+    signIn(accountA);
+    await render();
+    await act(async () => mocks.result.setAmount(new BigNumber(2)));
+    expect(mocks.result.canReview).toBe(false);
+    expect(mocks.result.sessionError).toBe(
+      "Not available for email wallets yet."
+    );
   });
 
   it("blocks review without an authenticated tracking session", async () => {

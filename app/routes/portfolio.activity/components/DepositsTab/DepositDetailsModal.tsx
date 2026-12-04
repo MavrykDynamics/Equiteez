@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import type { ReactNode } from "react";
 
 import type { TransferHistoryItemType } from "~/lib/apis/rwa/orders/orders.types";
@@ -15,7 +16,7 @@ import { AssetIcon } from "~/templates/AssetIcon";
 
 import { RTransferTypeIcon } from "./RTransferTypeIcon";
 import styles from "./DepositDetailsModal.module.css";
-import { getTypeLabel } from "~/routes/portfolio.activity/components/DepositsTab/DepositsTableRow";
+import { getTypeLabel } from "./depositTypeLabel";
 
 type DepositDetailsModalProps = {
   deposit: TransferHistoryItemType;
@@ -41,6 +42,8 @@ export function DepositDetailsModal({
       isOpen={isOpen}
       onRequestClose={onClose}
       overlayClassName={styles.overlay}
+      // Phones: slides up from the bottom (CustomPopup/animations.css)
+      portalClassName="sheetOnPhone"
     >
       <div className={styles.closeRow}>
         <button
@@ -104,10 +107,24 @@ export function DepositDetailsModal({
           </Detail>
           <Detail label="Network Commission">-</Detail>
           <Detail label="Sender">
-            {deposit.from ? <OperationHash operationHash={deposit.from} /> : "-"}
+            {deposit.from ? (
+              <OperationHash operationHash={deposit.from} />
+            ) : (
+              "-"
+            )}
           </Detail>
-          <Detail label="TxID">
-            <OperationHash operationHash={deposit.operation_hash} />
+          {/* Phones (Figma 8650:85387): the label above the whole hash,
+              wrapped, instead of the shortened one beside it */}
+          <Detail isStacked label="TxID">
+            <OperationHash
+              className={styles.hashShort}
+              operationHash={deposit.operation_hash}
+            />
+            <OperationHash
+              className={styles.hashFull}
+              display="wrap"
+              operationHash={deposit.operation_hash}
+            />
           </Detail>
         </dl>
         <RButton
@@ -123,9 +140,16 @@ export function DepositDetailsModal({
   );
 }
 
-function Detail({ children, label }: { children: ReactNode; label: string }) {
+type DetailProps = {
+  children: ReactNode;
+  /** Phones: the label above the value, which takes the full width */
+  isStacked?: boolean;
+  label: string;
+};
+
+function Detail({ children, isStacked = false, label }: DetailProps) {
   return (
-    <div className={styles.detail}>
+    <div className={clsx(styles.detail, isStacked && styles.detailStacked)}>
       <dt>
         <RText color="neutral-700" size="body-sm">
           {label}

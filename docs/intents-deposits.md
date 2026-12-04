@@ -109,6 +109,11 @@ Wallet transfers are disabled in mock mode (the networks are mainnets).
 
 ## Access
 
+- The recipient's wallet type must allow `bridge.deposit` in the wallet
+  capability registry (`app/providers/WalletProvider/capabilities.ts`). Email
+  (Dynamic) wallets are gated: unless `DYNAMIC_DIRECT_ENABLED` lists it, the
+  form shows "Not available for email wallets yet." and review stays off
+  (`sessionError` in `useIntentsDeposit`).
 - Metadata and previews are public. Operation calls send
   `Authorization: Bearer <capability>`: 32 random bytes, base64url without
   padding, generated for every operation. The RWA token and cookies are never

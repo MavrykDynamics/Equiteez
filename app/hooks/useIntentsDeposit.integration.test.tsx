@@ -92,6 +92,9 @@ vi.mock("~/providers/EthereumProvider/hooks/useIntentSourceBalance", () => ({
     refetch: vi.fn(),
   }),
 }));
+vi.mock("~/providers/WalletProvider/useActionAvailability", () => ({
+  useActionAvailability: () => ({ isAllowed: true }),
+}));
 vi.mock("~/providers/TokensProvider/tokens.provider", () => ({
   useTokensContext: () => ({ tokensMetadata: {} }),
 }));
