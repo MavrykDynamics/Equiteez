@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { RIcon } from "~/lib/atoms/RIcon";
-import { RPagination } from "~/lib/molecules/RPagination";
+import { RPagination, RPaginationSummary } from "~/lib/molecules/RPagination";
 import {
   getNextSortState,
   TableHeader,
@@ -135,13 +135,22 @@ export function AssetsTable({ assets }: AllAssetsTableProps) {
             </tbody>
           </table>
         </div>
-        <RPagination
-          ariaLabel="Portfolio assets pagination"
-          className={styles.pagination}
-          currentPage={currentPage}
-          onPageChange={setPage}
-          totalPages={totalPages}
-        />
+        <div className={styles.tableFooter}>
+          <RPaginationSummary
+            currentPage={currentPage}
+            noun="assets"
+            pageItemCount={pageAssets.length}
+            pageSize={ASSETS_PER_PAGE}
+            totalItems={filteredAssets.length}
+          />
+          <RPagination
+            ariaLabel="Portfolio assets pagination"
+            className={styles.pagination}
+            currentPage={currentPage}
+            onPageChange={setPage}
+            totalPages={totalPages}
+          />
+        </div>
       </RSkeletonReveal>
     </div>
   );

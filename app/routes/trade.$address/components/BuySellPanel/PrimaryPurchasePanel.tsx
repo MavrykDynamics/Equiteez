@@ -7,7 +7,7 @@ import {
 } from "react";
 import { BigNumber } from "bignumber.js";
 import type { AssetType } from "~/lib/apis/rwa/assets/assets.types";
-import { USDT_BRIDGE } from "~/consts/usdtBridge";
+import { PRIMARY_PURCHASE_QUOTE_TOKEN } from "~/consts/usdtBridge";
 import { toTokenSlug } from "~/lib/assets";
 import { createFallbackTokenMetadata } from "~/lib/metadata";
 import { BuySellScreen } from "~/lib/organisms/PriceSection/screens/BuySellScreen";
@@ -21,6 +21,7 @@ import {
 } from "~/contracts/primaryPurchase.quote";
 import type { PrimaryPurchaseConfig } from "~/contracts/primaryPurchase.types";
 import { useUserContext } from "~/providers/UserProvider/user.provider";
+import { useConnectWallet } from "~/templates/ConnectWalletModal/connectWalletModal.context";
 import { useAssetsContext } from "~/providers/AssetsProvider/assets.provider";
 import { STATUS_IDLE } from "~/lib/ui/use-status-flag";
 import { RButton } from "~/lib/atoms/RButton";
@@ -62,7 +63,7 @@ export function PrimaryPurchasePanel({
 function PrimaryPurchasePreview({ asset }: { asset: AssetType }) {
   const { prices } = useAssetsContext();
   const [amount, setAmount] = useState<BigNumber>();
-  const quoteToken = USDT_BRIDGE.destinationToken;
+  const quoteToken = PRIMARY_PURCHASE_QUOTE_TOKEN;
   const metadata = {
     baseTokenSlug: asset.address,
     baseTokenMetadata: createFallbackTokenMetadata({
@@ -108,7 +109,8 @@ function PrimaryPurchasePreview({ asset }: { asset: AssetType }) {
 
 function ConnectedPrimaryPurchasePanel({ asset }: { asset: AssetType }) {
   const query = usePrimaryPurchase(asset.address);
-  const { connect, isKyced } = useUserContext();
+  const openConnectWallet = useConnectWallet();
+  const { isKyced } = useUserContext();
   const config = query.data;
   const countdown = config?.countdown;
   const retry = () => {
@@ -134,7 +136,7 @@ function ConnectedPrimaryPurchasePanel({ asset }: { asset: AssetType }) {
               config?.unavailableReason ??
               "Primary purchases are temporarily unavailable."}
             {config && !config.wallet ? (
-              <button type="button" onClick={connect}>
+              <button type="button" onClick={() => openConnectWallet()}>
                 Connect wallet
               </button>
             ) : (
@@ -209,12 +211,12 @@ function PrimaryPurchaseForm({
       }),
       quoteTokenSlug: toTokenSlug(option.tokenAddress, option.tokenId),
       quoteTokenMetadata: {
-        ...USDT_BRIDGE.destinationToken,
+        ...PRIMARY_PURCHASE_QUOTE_TOKEN,
         address: option.tokenAddress,
         id: option.tokenId,
       },
       baseTokenDecimals: asset.metadata.decimals,
-      quoteTokenDecimals: USDT_BRIDGE.destinationToken.decimals,
+      quoteTokenDecimals: PRIMARY_PURCHASE_QUOTE_TOKEN.decimals,
       isMetadataLoaded: true,
     }),
     [asset, config.assetTokenId, option.tokenAddress, option.tokenId]
@@ -322,6 +324,7 @@ function PrimaryPurchaseForm({
       },
     },
     {
+      action: "primary.purchase",
       onSuccess: (metadata) => {
         setAmount(undefined);
         setActionError(undefined);
@@ -348,6 +351,7 @@ function PrimaryPurchaseForm({
         tokenAddress={asset.address}
         actionType={BUY}
         actionCb={invokeAction}
+        capabilityAction="primary.purchase"
         amount={paymentAmount}
         setAmount={setBudget}
         total={paymentAmount}

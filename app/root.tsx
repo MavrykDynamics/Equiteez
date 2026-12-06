@@ -23,9 +23,11 @@ import { TransactionsProvider } from "./providers/TransactionsProvider/Transacti
 import { RTransactionWidgetHost } from "./providers/TransactionsProvider/components/RTransactionWidget/RTransactionWidgetHost";
 import { TransactionWidgetProvider } from "./providers/TransactionsProvider/TransactionWidgetProvider";
 import { EthereumProvider } from "./providers/EthereumProvider/ethereum.provider";
+import { IntentWalletsProvider } from "./providers/IntentWalletsProvider/IntentWalletsProvider";
 import { AuthProvider } from "./providers/AuthProvider/auth.provider";
 import { TokensProvider } from "./providers/TokensProvider/tokens.provider";
 import { PopupProvider } from "./providers/PopupProvider/popup.provider";
+import { ConnectWalletModalProvider } from "./templates/ConnectWalletModal/connectWalletModal.context";
 import { CurrencyProvider } from "./providers/CurrencyProvider/currency.provider";
 import {
   fetchTokensData,
@@ -155,14 +157,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
                                 <NotificationsProviderListeners />
                                 <TransactionsProvider>
                                   <EthereumProvider>
-                                    <TransactionWidgetProvider>
-                                      <RTransactionWidgetHost />
-                                      <PopupProvider>
-                                        <PageLayout includeContainer={false}>
-                                          {children}
-                                        </PageLayout>
-                                      </PopupProvider>
-                                    </TransactionWidgetProvider>
+                                    <IntentWalletsProvider>
+                                      <TransactionWidgetProvider>
+                                        <RTransactionWidgetHost />
+                                        <PopupProvider>
+                                          <ConnectWalletModalProvider>
+                                            <PageLayout
+                                              includeContainer={false}
+                                            >
+                                              {children}
+                                            </PageLayout>
+                                          </ConnectWalletModalProvider>
+                                        </PopupProvider>
+                                      </TransactionWidgetProvider>
+                                    </IntentWalletsProvider>
                                   </EthereumProvider>
                                 </TransactionsProvider>
                               </NotificationsProvider>

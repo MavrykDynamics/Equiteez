@@ -2,11 +2,10 @@ import type { ComponentType } from "react";
 
 import { RSkeleton } from "~/lib/atoms/RSkeleton";
 
-import mobileStyles from "../MobilePortfolio/styles.module.css";
 import welcomeStyles from "../WelcomeBlock/styles.module.css";
 import styles from "./PortfolioPageSkeleton.module.css";
 
-// Overview, Activity, Notifications
+// Overview, Activity, Notifications, Wallet
 const TAB_WIDTHS = [97, 84, 118, 77];
 const METRICS_COUNT = 3;
 const TABLE_COLUMNS_COUNT = 6;
@@ -39,6 +38,7 @@ export type PortfolioPageSkeletonVariant =
   | "overview"
   | "activity"
   | "notifications"
+  | "wallet"
   | "none";
 
 const range = (length: number) => Array.from({ length }, (_, index) => index);
@@ -212,35 +212,45 @@ function NotificationsSkeleton() {
   );
 }
 
+// Wallet: the "Signing key" card (title and its six rows) over "KYC Info"
+function WalletSkeleton() {
+  return (
+    <div className={styles.content}>
+      <RSkeleton className={styles.walletCard} radius="md" variant="surface">
+        <RSkeleton radius="none" className={styles.walletTitle} />
+        <div className={styles.walletRows}>
+          {range(6).map((index) => (
+            <RSkeleton key={index} radius="none" className={styles.walletRow} />
+          ))}
+        </div>
+        {/* Sign Out under its divider */}
+        <div className={styles.walletFooter}>
+          <RSkeleton
+            className={styles.walletButton}
+            radius="pill"
+            variant="surface"
+          />
+        </div>
+      </RSkeleton>
+      <RSkeleton className={styles.profileCard} radius="md" variant="surface">
+        <RSkeleton radius="none" className={styles.profileTitle} />
+        <RSkeleton radius="12" className={styles.profileMessage} />
+      </RSkeleton>
+    </div>
+  );
+}
+
 const BODY_SKELETONS: Record<PortfolioPageSkeletonVariant, ComponentType> = {
   overview: OverviewSkeleton,
   activity: ActivitySkeleton,
   notifications: NotificationsSkeleton,
+  wallet: WalletSkeleton,
   none: () => null,
 };
 
 // Shown while the stored auth session is being restored, so the page doesn't
 // flash the "Log Into Your Account" state with a spinner. Every tab gets the
 // shared header plus a body that mirrors that tab's layout.
-// MobilePortfolio's first screen: the wallet address lookup form. Reuses its
-// layout classes so the skeleton lines up with the form it crossfades into.
-function MobileSkeleton() {
-  return (
-    <div className={mobileStyles.page}>
-      <div className={mobileStyles.walletSearch}>
-        <RSkeleton className={styles.mobileIntro} />
-        <div className={mobileStyles.addressControls}>
-          <div className={mobileStyles.addressField}>
-            <RSkeleton className={styles.mobileLabel} />
-            <RSkeleton className={styles.mobileInput} />
-          </div>
-          <RSkeleton className={styles.mobileButton} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function PortfolioPageSkeleton({
   variant,
 }: {
@@ -248,21 +258,24 @@ export function PortfolioPageSkeleton({
 }) {
   const BodySkeleton = BODY_SKELETONS[variant];
 
-  // The server can't tell a phone from a desktop, so both variants render and
-  // CSS shows the one matching the viewport (same 820px as useIsMobileViewport)
   return (
     <div aria-busy="true" role="status">
-      <div className={styles.mobileOnly}>
-        <MobileSkeleton />
-      </div>
-      <div className={styles.desktopOnly}>
+      <div>
         <div className={welcomeStyles.wrapper}>
           <div className={welcomeStyles.welcome}>
-            <RSkeleton
-              radius="none"
-              className={styles.welcomeTitle}
-              variant="surface"
-            />
+            <div className={welcomeStyles.identity}>
+              <RSkeleton
+                radius="none"
+                className={styles.welcomeTitle}
+                variant="surface"
+              />
+              {/* VERIFIED / NOT VERIFIED badge */}
+              <RSkeleton
+                className={styles.kycBadge}
+                radius="pill"
+                variant="surface"
+              />
+            </div>
             <div className={welcomeStyles.actions}>
               <RSkeleton
                 height={45}
