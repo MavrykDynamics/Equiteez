@@ -1,0 +1,13 @@
+.screen {
+  composes: screen from "./DepositScreen.module.css";
+  min-height: 420px;
+}
+
+/* Balance scan state above the list. */
+.hint {
+  composes: caption from "./DepositScreen.module.css";
+}
+
+.screen .toggle {
+  align-self: center;
+}

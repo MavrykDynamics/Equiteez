@@ -10,15 +10,15 @@ import { RButton } from "~/lib/atoms/RButton";
 import { useAssetsContext } from "~/providers/AssetsProvider/assets.provider";
 import { getRHeaderNavigationItems } from "./navigationItems";
 import { RDepositFundsModal } from "~/routes/_index/components/DepositFunds/RDepositFundsModal";
-import { useState } from "react";
-import { useIsMobileViewport } from "~/lib/organisms/OrderBookPopup/OrderBookPopup";
+import { useEffect, useState } from "react";
 import { useAuthContext } from "~/providers/AuthProvider/auth.provider";
 import { useNotificationsContext } from "~/providers/NotificationsProvider/NotificationsProvider";
 import BellIcon from "app/icons/notification-bell.svg?react";
 import BellIconEmpty from "app/icons/notification-bell-empty.svg?react";
 import { NotificationsPanel } from "./NotificationsPanel";
-import { ROUTES } from "~/consts/routes";
-import { INTENTS_DEPOSIT_ENABLED } from "~/consts/intents";
+import { RSkeletonReveal } from "~/lib/atoms/RSkeleton";
+import { useUserContext } from "~/providers/UserProvider/user.provider";
+import { RHeaderWalletSkeleton } from "./RHeaderWalletSkeleton";
 
 /** Desktop application header from the Equiteez 2.0 design system. */
 export function RHeader() {
@@ -26,21 +26,30 @@ export function RHeader() {
   const navigationItems = getRHeaderNavigationItems(assets[0]?.address);
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  const isMobileViewport = useIsMobileViewport();
-  const { isAuthenticated } = useAuthContext();
+  const { isAuthenticated, isAuthLoading } = useAuthContext();
+  const { isLoading: isUserLoading, userAddress } = useUserContext();
   const { isNotificationsEnabled, unreadNotificationsCount } =
     useNotificationsContext();
   const shouldShowNotifications = isAuthenticated && isNotificationsEnabled;
   const hasUnreadNotifications = unreadNotificationsCount > 0;
 
+  // Skeleton only while the stored session first restores (on the server too,
+  // so the "Sign In" button never flashes). Later refetches of the user
+  // data keep the loaded widget instead of dropping back to the skeleton.
+  const isSessionRestoring =
+    isAuthLoading || isUserLoading || (isAuthenticated && !userAddress);
+  const [hasRestoredSession, setHasRestoredSession] = useState(false);
+  useEffect(() => {
+    if (!isSessionRestoring) setHasRestoredSession(true);
+  }, [isSessionRestoring]);
+  const isWalletLoading = isSessionRestoring && !hasRestoredSession;
+
   return (
     <header className={styles.header}>
       <Container className={styles.inner}>
-        <RLogo
-          className={styles.logo}
-          size={isMobileViewport ? "compact" : "medium"}
-          tone="black"
-        />
+        {/* Compact on phones via CSS (see .logo), so the server HTML and the
+            first client render match and the header doesn't resize */}
+        <RLogo className={styles.logo} size="medium" tone="black" />
 
         <nav aria-label="Primary navigation" className={styles.navigation}>
           {navigationItems.map(({ desktopLabel, to }) => (
@@ -58,7 +67,11 @@ export function RHeader() {
           ))}
         </nav>
 
-        <div className={styles.wallet}>
+        <RSkeletonReveal
+          className={styles.wallet}
+          isLoading={isWalletLoading}
+          skeleton={<RHeaderWalletSkeleton />}
+        >
           {isAuthenticated && (
             <RButton
               className={styles.depositButton}
@@ -67,19 +80,6 @@ export function RHeader() {
               onClick={() => setIsDepositModalOpen(true)}
             >
               Deposit
-            </RButton>
-          )}
-
-          {isAuthenticated && INTENTS_DEPOSIT_ENABLED && (
-            <RButton
-              as="link"
-              className={styles.depositButton}
-              size="medium"
-              to={ROUTES.universalSend}
-              tone="black"
-              variant="secondary"
-            >
-              Universal Send
             </RButton>
           )}
 
@@ -103,7 +103,7 @@ export function RHeader() {
               />
             </div>
           ) : null}
-        </div>
+        </RSkeletonReveal>
 
         <RDepositFundsModal
           isOpen={isDepositModalOpen}
