@@ -12,6 +12,13 @@ export type RTooltipProps = PropsWithChildren<{
   allowHTML?: boolean;
   maxWidth?: UseTippyOptions["maxWidth"];
   theme?: string;
+  /**
+   * Hides on a click of the trigger: for buttons that open a popup, so the
+   * tooltip doesn't stay over it
+   */
+  hideOnClick?: boolean;
+  /** False: no tooltip on touch screens, where a tap would leave it open */
+  isTouchEnabled?: boolean;
 }>;
 
 /**
@@ -26,6 +33,8 @@ export function RTooltip({
   allowHTML = false,
   maxWidth,
   theme = "r-tooltip",
+  hideOnClick = false,
+  isTouchEnabled = true,
 }: RTooltipProps) {
   const tippyProps = useMemo(
     () => ({
@@ -33,14 +42,23 @@ export function RTooltip({
       animation: "shift-away-subtle",
       arrow: true,
       content,
-      hideOnClick: false,
+      hideOnClick,
       placement,
       role: "tooltip" as const,
       theme,
       maxWidth,
+      touch: isTouchEnabled,
       trigger: "mouseenter focus",
     }),
-    [allowHTML, content, maxWidth, placement, theme]
+    [
+      allowHTML,
+      content,
+      hideOnClick,
+      isTouchEnabled,
+      maxWidth,
+      placement,
+      theme,
+    ]
   );
   const tooltipRef = useTippy<HTMLSpanElement>({
     ...tippyProps,

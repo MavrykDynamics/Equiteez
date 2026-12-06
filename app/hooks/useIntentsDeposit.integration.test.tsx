@@ -56,6 +56,8 @@ const mocks = vi.hoisted(() => ({
   actions: {
     getAccount: vi.fn(),
     getBalance: vi.fn(),
+    // The wallet holdings scan (one multicall per configured chain).
+    multicall: vi.fn(),
     readContract: vi.fn(),
     sendTransaction: vi.fn(),
     switchChain: vi.fn(),
@@ -91,6 +93,9 @@ vi.mock("~/providers/EthereumProvider/hooks/useIntentSourceBalance", () => ({
     status: "ready",
     refetch: vi.fn(),
   }),
+}));
+vi.mock("~/providers/WalletProvider/useActionAvailability", () => ({
+  useActionAvailability: () => ({ isAllowed: true }),
 }));
 vi.mock("~/providers/TokensProvider/tokens.provider", () => ({
   useTokensContext: () => ({ tokensMetadata: {} }),
@@ -195,6 +200,10 @@ beforeEach(() => {
     chainId: base.id,
   });
   mocks.actions.readContract.mockResolvedValue(10n ** 21n);
+  mocks.actions.multicall.mockImplementation(
+    async (_config: unknown, { contracts }: { contracts: unknown[] }) =>
+      contracts.map(() => ({ status: "success", result: 10n ** 21n }))
+  );
   // The transfer reaches 1Click, which the mock then observes.
   mocks.actions.writeContract.mockImplementation(async () => {
     const record = deposit$.activeRecord!;

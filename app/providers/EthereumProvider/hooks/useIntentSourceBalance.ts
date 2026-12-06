@@ -45,6 +45,8 @@ export function useIntentSourceBalance(
   const query = useQuery({
     queryKey: ["intents", "balance", option?.assetId, owner],
     enabled,
+    // The wallet holdings scan seeds this key; reuse it instead of a new read.
+    staleTime: 15_000,
     refetchInterval: 15_000,
     retry: 1,
     queryFn: async () => {

@@ -1,4 +1,13 @@
+import { useMemo } from "react";
+
 import type { IntentsDepositController } from "~/hooks/useIntentsDeposit";
+import { groupIntentNetworks } from "~/lib/intents/intentGroups";
+import {
+  hasFundedResult,
+  isHoldingsScanEmpty,
+  type IntentHoldings,
+} from "~/lib/intents/intentHoldings";
+import type { IntentSourceOption } from "~/lib/intents/intentCatalog";
 import type { EthereumContext } from "~/providers/EthereumProvider/ethereum.provider.types";
 
 import { IntentsDetailsStep } from "./IntentsDetailsStep";
@@ -27,6 +36,21 @@ const stepLabels: Record<IntentsFormStep, string> = {
   details: "Deposit details",
 };
 
+/** What the connected EVM wallet holds, for the wallets step; null while unknown. */
+function getEvmHoldingsHint(
+  options: readonly IntentSourceOption[],
+  holdings: IntentHoldings
+) {
+  const evm = options.filter((option) => option.network.family === "evm");
+  const names = groupIntentNetworks(evm)
+    .filter((group) => hasFundedResult(holdings, group.options))
+    .map((group) => group.network.name);
+  if (names.length) return `Found balances on ${names.join(", ")}.`;
+  return isHoldingsScanEmpty(holdings, evm)
+    ? "No supported assets found in this wallet. You can still pay from any wallet or exchange."
+    : null;
+}
+
 /** "Send From Any Network": wallets, then deposit details. */
 export function IntentsView({
   deposit,
@@ -40,6 +64,10 @@ export function IntentsView({
   onStepChange,
   onOpenPicker,
 }: IntentsViewProps) {
+  const holdingsHint = useMemo(
+    () => getEvmHoldingsHint(deposit.catalog.options, deposit.holdings),
+    [deposit.catalog.options, deposit.holdings]
+  );
   return (
     <div
       aria-label="Send from any network"
@@ -63,6 +91,7 @@ export function IntentsView({
       {step === "wallets" ? (
         <IntentsWalletsStep
           ethereumWallet={ethereumWallet}
+          holdingsHint={holdingsHint}
           isMavrykBusy={isMavrykBusy}
           onConnectMavryk={onConnectMavryk}
           onContinue={() => onStepChange("details")}

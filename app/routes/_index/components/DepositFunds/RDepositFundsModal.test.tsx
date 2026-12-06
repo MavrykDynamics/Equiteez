@@ -72,6 +72,9 @@ vi.mock("wagmi", () => ({
 vi.mock("~/providers/UserProvider/user.provider", () => ({
   useUserContext: () => ({}),
 }));
+vi.mock("~/templates/ConnectWalletModal/connectWalletModal.context", () => ({
+  useConnectWallet: () => vi.fn(),
+}));
 vi.mock("~/providers/EthereumProvider/ethereum.provider", () => ({
   useEthereumContext: () => ({
     userAddress: null,

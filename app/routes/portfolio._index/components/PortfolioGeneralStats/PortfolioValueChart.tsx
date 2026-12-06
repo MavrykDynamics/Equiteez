@@ -1,12 +1,8 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import clsx from "clsx";
 
-import {
-  fetchPublicWalletPortfolioHistory,
-  fetchWalletPortfolioHistory,
-} from "~/lib/apis/rwa";
-import { Spinner } from "~/lib/atoms/Spinner";
+import { fetchWalletPortfolioHistory } from "~/lib/apis/rwa";
+import { RSkeleton, RSkeletonReveal } from "~/lib/atoms/RSkeleton";
 import { RText } from "~/lib/atoms/RTypography/RText";
 import { useAuthContext } from "~/providers/AuthProvider/auth.provider";
 import { useUserContext } from "~/providers/UserProvider/user.provider";
@@ -40,23 +36,10 @@ function formatTooltipDate(date: Date) {
   }).format(date);
 }
 
-type PortfolioValueChartProps = {
-  /** Lets the public mobile portfolio look up an address without a session. */
-  allowUnauthenticated?: boolean;
-  /** Uses the stacked chart controls from the mobile Portfolio design. */
-  mobile?: boolean;
-  /** Overrides the connected wallet address for public portfolio lookups. */
-  walletAddress?: string;
-};
-
-export function PortfolioValueChart({
-  allowUnauthenticated = false,
-  mobile = false,
-  walletAddress,
-}: PortfolioValueChartProps) {
+export function PortfolioValueChart() {
   const { isAuthenticated } = useAuthContext();
   const { userAddress } = useUserContext();
-  const address = walletAddress ?? userAddress;
+  const address = userAddress;
   const [period, setPeriod] = useState<PortfolioChartPeriod>("7d");
   const [hoveredPoint, setHoveredPoint] = useState<AssetPriceChartHover | null>(
     null
@@ -66,24 +49,13 @@ export function PortfolioValueChart({
   const [tooltipSize, setTooltipSize] = useState({ height: 0, width: 0 });
 
   const portfolioHistoryQuery = useQuery({
-    queryKey: [
-      allowUnauthenticated
-        ? "rwa-public-wallet-portfolio-history"
-        : "rwa-wallet-portfolio-history",
-      address,
-      period,
-    ],
-    queryFn: () => {
-      const fetchPortfolioHistory = allowUnauthenticated
-        ? fetchPublicWalletPortfolioHistory
-        : fetchWalletPortfolioHistory;
-
-      return fetchPortfolioHistory({
+    queryKey: ["rwa-wallet-portfolio-history", address, period],
+    queryFn: () =>
+      fetchWalletPortfolioHistory({
         walletAddress: address || "",
         range: period,
-      });
-    },
-    enabled: (allowUnauthenticated || isAuthenticated) && Boolean(address),
+      }),
+    enabled: isAuthenticated && Boolean(address),
   });
 
   const points = useMemo<AssetPriceChartPoint[]>(
@@ -145,10 +117,10 @@ export function PortfolioValueChart({
 
   return (
     <section
-      className={clsx(styles.chartSection, mobile && styles.mobileChartSection)}
+      className={styles.chartSection}
       aria-label="Portfolio value chart"
     >
-      <div className={clsx(styles.header, mobile && styles.mobileChartHeader)}>
+      <div className={styles.header}>
         <div
           aria-label="Portfolio chart range"
           className={styles.periodTabs}
@@ -168,7 +140,15 @@ export function PortfolioValueChart({
           ))}
         </div>
 
-        {portfolioHistoryQuery.data?.change_abs ? (
+        {/* Holds the chip's place while loading: on phones it has its own
+            line, which would push the chart down when it arrives */}
+        {portfolioHistoryQuery.isPending ? (
+          <RSkeleton
+            className={styles.changeSkeleton}
+            radius="pill"
+            variant="surface"
+          />
+        ) : portfolioHistoryQuery.data?.change_abs ? (
           <div className={isPositiveChange ? styles.change : styles.changeRed}>
             <RPriceChange
               amount={portfolioHistoryQuery.data?.change_abs ?? 0}
@@ -179,33 +159,36 @@ export function PortfolioValueChart({
         ) : null}
       </div>
       <div className={styles.chartCanvas} ref={chartCanvasRef}>
-        {portfolioHistoryQuery.isLoading ||
-        portfolioHistoryQuery.isFetching ||
-        portfolioHistoryQuery.isPending ? (
-          <div
-            className={styles.chartLoader}
-            role="status"
-            aria-label="Loading chart"
-          >
-            <Spinner size={32} />
-          </div>
-        ) : !hasChartData ? (
-          <div className={styles.chartEmpty} role="status">
-            <RText color="neutral-700" size="body-sm">
-              No chart data available
-            </RText>
-          </div>
-        ) : (
-          <AssetPriceChart
-            className={styles.chart}
-            onHover={handleChartHover}
-            points={points}
-            priceDecimals={2}
-            showPriceScale={false}
-            showTimeScale={false}
-            tone={isPositiveChange ? "positive" : "negative"}
-          />
-        )}
+        <RSkeletonReveal
+          className={styles.chartFill}
+          isLoading={portfolioHistoryQuery.isPending}
+          skeleton={
+            <RSkeleton
+              aria-label="Loading chart"
+              className={styles.chartSkeleton}
+              role="status"
+              variant="surface"
+            />
+          }
+        >
+          {!hasChartData ? (
+            <div className={styles.chartEmpty} role="status">
+              <RText color="neutral-700" size="body-sm">
+                No chart data available
+              </RText>
+            </div>
+          ) : (
+            <AssetPriceChart
+              className={styles.chart}
+              onHover={handleChartHover}
+              points={points}
+              priceDecimals={2}
+              showPriceScale={false}
+              showTimeScale={false}
+              tone={isPositiveChange ? "positive" : "negative"}
+            />
+          )}
+        </RSkeletonReveal>
         {hasChartData && hoveredPoint ? (
           <>
             <span

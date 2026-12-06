@@ -12,6 +12,8 @@ import { useConfig, useSwitchChain } from "wagmi";
 import { INTENTS_DEFAULT_SLIPPAGE_BPS } from "~/consts/intents";
 import { useIntentsCatalog } from "~/hooks/useIntentsCatalog";
 import { useIntentsPreview } from "~/hooks/useIntentsPreview";
+import { useIntentWalletHoldings } from "~/hooks/useIntentWalletHoldings";
+import { useActionAvailability } from "~/providers/WalletProvider/useActionAvailability";
 import {
   getIntentsApi,
   IntentsApiError,
@@ -38,6 +40,10 @@ import {
   newIdempotencyKey,
   newOperationCapability,
 } from "~/lib/intents/intentCapability";
+import {
+  getAssetHoldingStatus,
+  pickFirstFundedOption,
+} from "~/lib/intents/intentHoldings";
 import {
   getRefundAddressError,
   normalizeRefundAddress,
@@ -72,6 +78,11 @@ type Params = {
   /** Active Equiteez Mavryk account: the only recipient this flow supports. */
   recipient: string | null;
   ethereumWallet: EthereumContext;
+  /**
+   * Whether Deposit Funds is open: the connected wallets' balances are
+   * scanned only then. Defaults to true.
+   */
+  isOpen?: boolean;
 };
 
 type ReviewBase = {
@@ -157,10 +168,15 @@ export function getIntentsOperationView(
 }
 
 /** Orchestrates the 1Click deposit inside Deposit Funds. */
-export function useIntentsDeposit({ recipient, ethereumWallet }: Params) {
+export function useIntentsDeposit({
+  recipient,
+  ethereumWallet,
+  isOpen = true,
+}: Params) {
   const catalogState = useIntentsCatalog();
   const { catalog } = catalogState;
   const { account, intentSession, refreshIntent } = useTransactionsContext();
+  const depositAvailability = useActionAvailability("bridge.deposit");
   const { chains } = useConfig();
   const api = getIntentsApi();
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
@@ -249,6 +265,34 @@ export function useIntentsDeposit({ recipient, ethereumWallet }: Params) {
       ? nativeAccount?.walletName
       : undefined;
   const sourceBalance = useIntentSourceBalance(selected, sourceWallet ?? null);
+  // What the connected wallets hold, to list only networks and assets the
+  // user can pay with. Read-only, so it also runs against the mock backend.
+  const holdings = useIntentWalletHoldings({
+    options,
+    evmOwner:
+      ethereumWallet.isConnected && walletAddress
+        ? walletAddress.toLowerCase()
+        : null,
+    nativeAccounts: intentWallets.accounts,
+    enabled: isOpen && isCatalogAvailable,
+  });
+  // Until the user picks an asset, start from one they hold. Never after a
+  // pick, during a review, or once an amount or refund address was entered.
+  const firstFunded = pickFirstFundedOption(options, holdings);
+  const shouldPickFunded = Boolean(
+    firstFunded &&
+      selectedAssetId === null &&
+      review.phase === "form" &&
+      amount === undefined &&
+      !refundInput &&
+      selected &&
+      getAssetHoldingStatus(holdings, selected.assetId) !== "funded"
+  );
+  useEffect(() => {
+    if (shouldPickFunded && firstFunded)
+      setSelectedAssetId(firstFunded.assetId);
+  }, [firstFunded, shouldPickFunded]);
+
   const isWrongNetwork = Boolean(
     canWalletSend &&
       canEvmSend &&
@@ -283,13 +327,16 @@ export function useIntentsDeposit({ recipient, ethereumWallet }: Params) {
       )
     : null;
   const slippageError = getIntentSlippageError(slippageBps);
-  // The connected Mavryk wallet must be the authenticated tracking account.
+  // The connected Mavryk wallet must be the authenticated tracking account,
+  // and its wallet type allowed to receive deposits (email wallets are gated).
   const sessionError =
-    recipient && (!intentSession || account !== recipient)
-      ? "Your Equiteez session is not ready. Reconnect your Mavryk wallet to continue."
-      : recipient && !isIntentRecipient(recipient)
-        ? "Cross-chain deposits can only go to mv1 Mavryk accounts. Use Receive On Mavryk instead."
-        : null;
+    recipient && !depositAvailability.isAllowed
+      ? depositAvailability.reason
+      : recipient && (!intentSession || account !== recipient)
+        ? "Your Equiteez session is not ready. Reconnect your Mavryk wallet to continue."
+        : recipient && !isIntentRecipient(recipient)
+          ? "Cross-chain deposits can only go to mv1 Mavryk accounts. Use Receive On Mavryk instead."
+          : null;
 
   // The refund address is validated before any price (backend.md §6.2).
   const previewRequest = useMemo<IntentPreviewRequest | null>(
@@ -764,6 +811,7 @@ export function useIntentsDeposit({ recipient, ethereumWallet }: Params) {
     sourceWallet,
     sendingWalletName,
     sourceBalance,
+    holdings,
     amount,
     setAmount,
     amountError,

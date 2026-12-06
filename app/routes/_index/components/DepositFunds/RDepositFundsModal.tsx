@@ -4,6 +4,7 @@ import { useAccount } from "wagmi";
 import { useIntentsDeposit } from "~/hooks/useIntentsDeposit";
 import CustomPopup from "~/lib/organisms/CustomPopup/CustomPopup";
 import { useUserContext } from "~/providers/UserProvider/user.provider";
+import { useConnectWallet } from "~/templates/ConnectWalletModal/connectWalletModal.context";
 import { useEthereumContext } from "~/providers/EthereumProvider/ethereum.provider";
 import { useTransactionWidget } from "~/providers/TransactionsProvider/TransactionWidgetProvider";
 import { getIntentWidgetId } from "~/providers/TransactionsProvider/intentWidget";
@@ -40,11 +41,13 @@ export function RDepositFundsModal({
   const [intentsStep, setIntentsStep] = useState<IntentsFormStep>("wallets");
   const [picker, setPicker] = useState<IntentsPickerKind | null>(null);
   const { connector } = useAccount();
-  const { userAddress, connect, isLoading } = useUserContext();
+  const openConnectWallet = useConnectWallet();
+  const { userAddress, isLoading } = useUserContext();
   const ethereumWallet = useEthereumContext();
   const intents = useIntentsDeposit({
     recipient: userAddress,
     ethereumWallet,
+    isOpen,
   });
   const { holdDeposit } = useTransactionWidget();
   const mavrykAddress = userAddress ?? "";
@@ -192,7 +195,7 @@ export function RDepositFundsModal({
               deposit={intents}
               ethereumWallet={ethereumWallet}
               isMavrykBusy={isLoading}
-              onConnectMavryk={connect}
+              onConnectMavryk={() => openConnectWallet()}
               onOpenPicker={setPicker}
               onReview={intents.startReview}
               onStepChange={setIntentsStep}

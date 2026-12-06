@@ -6,11 +6,8 @@ import {
   fixtureOption,
   fixtureSolanaOption,
 } from "~/lib/intents/intents.fixtures";
-import {
-  getIntentTokenSubtitle,
-  getIntentTokenTitle,
-  groupIntentNetworks,
-} from "./intentPickers";
+import { groupIntentNetworks } from "~/lib/intents/intentGroups";
+import { getIntentTokenSubtitle, getIntentTokenTitle } from "./intentPickers";
 
 describe("groupIntentNetworks", () => {
   it("groups assets by network in the static table order, EVM first", () => {

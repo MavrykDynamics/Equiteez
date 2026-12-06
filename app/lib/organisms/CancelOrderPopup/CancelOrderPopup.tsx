@@ -54,6 +54,10 @@ export function CancelOrderPopup({
       isOpen={isOpen}
       contentPosition="center"
       className={styles.popupWrapper}
+      onRequestClose={onClose}
+      overlayClassName={styles.overlay}
+      // Phones: slides up from the bottom (CustomPopup/animations.css)
+      portalClassName="sheetOnPhone"
     >
       <div className={styles.closeRow}>
         <button
@@ -68,7 +72,7 @@ export function CancelOrderPopup({
       <div className={styles.contentWrapper}>
         <div className={styles.mainContent}>
           <div className={styles.heading}>
-            <RHeading size="h6" weight="medium">
+            <RHeading className={styles.title} size="h6" weight="medium">
               {title}
             </RHeading>
             <RText color="neutral-700" size="body-sm">
