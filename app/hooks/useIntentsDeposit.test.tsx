@@ -17,6 +17,10 @@ import {
 } from "~/lib/apis/intents/intents.mock";
 import { isOperationCapability } from "~/lib/intents/intentCapability";
 import {
+  emptyIntentHoldings,
+  type IntentHoldings,
+} from "~/lib/intents/intentHoldings";
+import {
   fixtureOption,
   fixtureSolanaOption,
   fixtureSolanaRefund,
@@ -50,6 +54,11 @@ const mocks = vi.hoisted(() => ({
   fund: vi.fn(),
   previewCalls: 0,
   intentWallets: null as unknown as IntentWalletsContext,
+  holdings: null as unknown as IntentHoldings,
+  holdingsParams: null as unknown as {
+    evmOwner: string | null;
+    enabled: boolean;
+  },
   depositAvailability: { isAllowed: true } as
     | { isAllowed: true }
     | { isAllowed: false; reason: string },
@@ -107,6 +116,15 @@ vi.mock("~/providers/EthereumProvider/hooks/useIntentsFunding", () => ({
 vi.mock("wagmi", () => ({
   useSwitchChain: () => ({ switchChainAsync: vi.fn(), isPending: false }),
   useConfig: () => ({ chains: [{ id: 1 }, { id: 8453 }, { id: 42161 }] }),
+}));
+vi.mock("~/hooks/useIntentWalletHoldings", () => ({
+  useIntentWalletHoldings: (params: {
+    evmOwner: string | null;
+    enabled: boolean;
+  }) => {
+    mocks.holdingsParams = params;
+    return mocks.holdings;
+  },
 }));
 vi.mock("~/providers/IntentWalletsProvider/IntentWalletsProvider", () => ({
   useIntentWalletsContext: () => mocks.intentWallets,
@@ -198,6 +216,7 @@ beforeEach(() => {
   scenario = null;
   mocks.previewCalls = 0;
   mocks.intentWallets = fakeIntentWalletsContext();
+  mocks.holdings = emptyIntentHoldings;
   mocks.depositAvailability = { isAllowed: true };
   hasSelected = false;
   mocks.fund.mockReset();
@@ -217,6 +236,55 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   vi.unstubAllGlobals();
+});
+
+const holdingsOf = (balances: Record<string, bigint | null>) => ({
+  ...emptyIntentHoldings,
+  balances: new Map(Object.entries(balances)),
+});
+
+describe("wallet holdings", () => {
+  /** Renders without the default pick, as a user who has not chosen yet. */
+  const renderUnpicked = async () => {
+    hasSelected = true;
+    await render();
+  };
+
+  it("scans the lower-cased EVM wallet while the catalog is available", async () => {
+    mocks.wallet = {
+      ...mocks.wallet,
+      userAddress: "0xAbCd000000000000000000000000000000000001",
+    } as EthereumContext;
+    await renderUnpicked();
+    expect(mocks.holdingsParams).toMatchObject({
+      evmOwner: "0xabcd000000000000000000000000000000000001",
+      enabled: true,
+    });
+  });
+
+  it("starts from the first held asset until the user picks one", async () => {
+    mocks.holdings = holdingsOf({ [fixtureOption.assetId]: 5n });
+    await renderUnpicked();
+    expect(mocks.result.selected?.assetId).toBe(fixtureOption.assetId);
+  });
+
+  it("never overrides an explicit pick", async () => {
+    await renderUnpicked();
+    await act(async () =>
+      mocks.result.selectAsset(fixtureSolanaOption.assetId)
+    );
+    mocks.holdings = holdingsOf({ [fixtureOption.assetId]: 5n });
+    await render();
+    expect(mocks.result.selected?.assetId).toBe(fixtureSolanaOption.assetId);
+  });
+
+  it("keeps the default when nothing is held", async () => {
+    await renderUnpicked();
+    const initial = mocks.result.selected?.assetId;
+    mocks.holdings = holdingsOf({ [fixtureOption.assetId]: 0n });
+    await render();
+    expect(mocks.result.selected?.assetId).toBe(initial);
+  });
 });
 
 describe("form and local review", () => {

@@ -17,6 +17,8 @@ type IntentsWalletsStepProps = {
   /** Connector name of the external wallet, e.g. "MetaMask". */
   walletName: string | undefined;
   recipient: string | null;
+  /** What the connected EVM wallet holds ("Found balances on Base."). */
+  holdingsHint?: string | null;
   isMavrykBusy: boolean;
   onConnectMavryk: () => Promise<void> | void;
   onContinue: () => void;
@@ -60,6 +62,7 @@ export function IntentsWalletsStep({
   ethereumWallet,
   walletName,
   recipient,
+  holdingsHint,
   isMavrykBusy,
   onConnectMavryk,
   onContinue,
@@ -70,7 +73,7 @@ export function IntentsWalletsStep({
   const hint = !recipient
     ? "Connect your Equiteez wallet to receive the deposit."
     : userAddress
-      ? "Ready. Next, choose what to send."
+      ? `Ready. ${holdingsHint ? `${holdingsHint} ` : ""}Next, choose what to send.`
       : "Optional: connect an EVM wallet to send in one click. Paying with SOL, BTC, NEAR or APT? Connect that wallet in the next step, or pay from any wallet or exchange.";
 
   return (

@@ -47,6 +47,7 @@ export function RDepositFundsModal({
   const intents = useIntentsDeposit({
     recipient: userAddress,
     ethereumWallet,
+    isOpen,
   });
   const { holdDeposit } = useTransactionWidget();
   const mavrykAddress = userAddress ?? "";

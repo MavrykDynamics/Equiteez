@@ -35,6 +35,12 @@ unchanged by this feature.
 | `INTENTS_APTOS_API_URL` | `https://api.mainnet.aptoslabs.com/v1` | Aptos balances (view API). |
 | `INTENTS_BITCOIN_API_URL` | `https://mempool.space/api` | Bitcoin balances (Esplora). |
 
+While Deposit Funds is open, the connected wallets' balances of every source
+asset are scanned (see *Wallet holdings*): about two public RPC calls per EVM
+chain (one ERC-20 multicall, one native balance), cached for 30s, plus one
+read per asset of a connected Solana, NEAR, Aptos or Bitcoin wallet (at most
+four at a time).
+
 The EVM source chains (`INTENTS_EVM_CHAINS`: Ethereum, Arbitrum One, Base, OP,
 Polygon, BNB, Avalanche, Gnosis) are registered in wagmi on public RPCs so a
 connected wallet can read balances and send. The direct bridge chain
@@ -95,17 +101,53 @@ Wallet transfers are disabled in mock mode (the networks are mainnets).
 | Modal orchestration | `app/hooks/useIntentsDeposit.ts` |
 | Modal shell, step and picker state | `DepositFunds/RDepositFundsModal.tsx` |
 | Views | `DepositFunds/components/Intents{View,WalletsStep,DetailsStep,SourceWalletField,PickerView,QuoteView,FundingPanel,StatusView}.tsx` |
-| Network/token grouping for the pickers | `DepositFunds/components/intentPickers.ts` |
+| Network grouping | `app/lib/intents/intentGroups.ts` |
+| Wallet holdings: scan plan, held/empty/unknown, picker filtering | `app/lib/intents/intentHoldings.ts` |
+| Wallet holdings scan (EVM multicall, non-EVM adapters, cache seeding) | `app/hooks/useIntentWalletHoldings.ts` |
+| Token titles for the pickers | `DepositFunds/components/intentPickers.ts` |
 
 ## Screens
 
 | Screen | Shows |
 | --- | --- |
-| Wallets (step 1) | Equiteez account (required) and an optional EVM wallet (`REthereumWalletDropdown`). Continue needs only the Equiteez account. |
+| Wallets (step 1) | Equiteez account (required) and an optional EVM wallet (`REthereumWalletDropdown`). Continue needs only the Equiteez account. With an EVM wallet, the hint names the networks where it holds source assets, or says it holds none. |
 | Deposit details (step 2) | From → To, "Token to receive" (display only), Network, "Send from" (non-EVM networks: connect that network's wallet, optional), amount, refund address, live preview (You receive ≈, Minimum received, fee included, swap time, slippage chips). |
-| Network / token / wallet pickers | Networks grouped EVM / other, in table order, with their symbols; tokens of the selected network, with balances from the sending wallet; wallets of the network (detected first, others link to their install page). |
+| Network / token / wallet pickers | Networks grouped EVM / other, in table order, with their symbols; tokens of the selected network, with balances from the sending wallet; wallets of the network (detected first, others link to their install page). With a connected wallet that holds source assets, only held networks and tokens are listed (see *Wallet holdings*). |
 | Review / deposit | Review: fresh preview, accepted minimum, refund address, Confirm. Then "Preparing your deposit address…", then the deposit screen: QR code, network, exact amount (copy), deposit address (copy), memo when required, "Send within" countdown, refund address, exchange-fee warning, operation ID. Actions: Send from <wallet> (the reviewed wallet, any network), I've sent the deposit, Simulate Deposit (mock). |
 | Status | The four widget steps, alerts for warning/error states, identifiers, explorer link, New deposit or Done. |
+
+## Wallet holdings
+
+Once a wallet is connected, the pickers list only what it can pay with
+(`useIntentWalletHoldings`, `intentHoldings.ts`). Reads go to the networks,
+not the wallet, so MetaMask, Rabby, WalletConnect and the others behave the
+same.
+
+- **EVM** (connected in step 1): every EVM source asset on every configured
+  chain, as one `multicall` of ERC-20 `balanceOf` and one native
+  `getBalance` per chain. The network picker's EVM section then lists only
+  networks with a held asset.
+- **Solana, NEAR, Aptos, Bitcoin**: their wallets connect after the network
+  is picked, so these networks are **always listed**. Once a wallet is
+  connected (for the page session), its network's assets are scanned through
+  the adapter's `getBalance`; the token picker then lists only held tokens,
+  and the network row names what it holds.
+- Held means a balance `> 0`. An asset whose read failed, or a network whose
+  scan failed, stays listed: nothing unchecked is hidden.
+- Filtering starts only when something in the list is held. While scanning,
+  the picker shows "Checking your balances…"; if nothing is held, everything
+  is listed with a note that another wallet or an exchange can pay.
+- "Show all networks" / "Show all tokens" lift the filter, so paying from
+  another wallet or an exchange stays possible.
+- Picking a network selects its first held asset. Until the user picks an
+  asset (and before an amount or refund address is entered), the form starts
+  from the first held asset in network order. An explicit pick is never
+  overridden.
+- Scanned balances seed the per-asset balance query
+  (`["intents", "balance", assetId, owner]`), so the token picker and amount
+  field show them without another read.
+- The scan runs only while the modal is open and the catalog is available;
+  it also runs against the mock backend (reads only).
 
 ## Access
 

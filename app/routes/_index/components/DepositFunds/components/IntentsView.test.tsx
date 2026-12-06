@@ -15,6 +15,7 @@ import {
   createFakeWalletAdapter,
   fakeIntentWalletsContext,
 } from "~/lib/intents/wallets/intentWallet.fixtures";
+import { emptyIntentHoldings } from "~/lib/intents/intentHoldings";
 import { IntentsView, type IntentsFormStep } from "./IntentsView";
 
 vi.mock("~/lib/organisms/REthereumWalletDropdown", () => ({
@@ -80,6 +81,7 @@ function controller(
     selectAsset: vi.fn(),
     switchToSource: vi.fn(),
     resetForm: vi.fn(),
+    holdings: emptyIntentHoldings,
     ...overrides,
   } as unknown as IntentsDepositController;
 }

@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BigNumber } from "bignumber.js";
 
+import { RButton } from "~/lib/atoms/RButton";
 import { RTokenIcon } from "~/lib/atoms/RTokenIcon";
 import {
   RSelectList,
@@ -12,17 +13,25 @@ import {
   getIntentTokenIcon,
 } from "~/lib/intents/intentAssetIcon";
 import type { IntentSourceOption } from "~/lib/intents/intentCatalog";
+import {
+  groupIntentNetworks,
+  type IntentNetworkGroup,
+} from "~/lib/intents/intentGroups";
+import {
+  filterFundedGroups,
+  filterHeldOptions,
+  getFundedSymbols,
+  getPreferredOption,
+  hasFundedResult,
+  isHoldingsScanEmpty,
+  isScanningHoldings,
+} from "~/lib/intents/intentHoldings";
 import { useIntentSourceBalance } from "~/providers/EthereumProvider/hooks/useIntentSourceBalance";
 import { useIntentWalletsContext } from "~/providers/IntentWalletsProvider/IntentWalletsProvider";
 import { RAlert } from "~/templates/Alert/RAlert";
 
-import { DepositModalHeader } from "./DepositParts";
-import {
-  getIntentTokenSubtitle,
-  getIntentTokenTitle,
-  groupIntentNetworks,
-  type IntentNetworkGroup,
-} from "./intentPickers";
+import { DepositModalHeader, shortenHash } from "./DepositParts";
+import { getIntentTokenSubtitle, getIntentTokenTitle } from "./intentPickers";
 import styles from "./IntentsPickerView.module.css";
 
 export type IntentsPickerKind = "network" | "token" | "wallet";
@@ -164,64 +173,108 @@ export function IntentsPickerView(props: IntentsPickerViewProps) {
   );
 }
 
+/**
+ * Network or token picker. With a connected wallet that holds some of the
+ * assets, only held (or unreadable) networks and tokens are listed until the
+ * user shows them all: paying from another wallet or an exchange stays open.
+ * Networks whose wallet connects later (Solana, NEAR, Aptos, Bitcoin) are
+ * always listed.
+ */
 function IntentsAssetPicker({
   kind,
   deposit,
   onDone,
   onClose,
 }: IntentsPickerViewProps) {
-  const { catalog, selected, sourceWallet, selectAsset } = deposit;
+  const { catalog, selected, sourceWallet, selectAsset, holdings } = deposit;
+  const [isShowingAll, setIsShowingAll] = useState(false);
   const groups = useMemo(
     () => groupIntentNetworks(catalog.options),
     [catalog.options]
   );
   const selectedNetwork = selected?.network.key;
+  const isNetworkPicker = kind === "network";
+  // Assets the filter decides on: EVM ones for networks (the EVM wallet is
+  // connected up front), the selected network's for tokens.
+  const scope = useMemo(
+    () =>
+      catalog.options.filter((option) =>
+        isNetworkPicker
+          ? option.network.family === "evm"
+          : option.network.key === selectedNetwork
+      ),
+    [catalog.options, isNetworkPicker, selectedNetwork]
+  );
+  const canFilter = hasFundedResult(holdings, scope);
+  const isFiltering = canFilter && !isShowingAll;
+  const isScanning = isScanningHoldings(holdings, scope);
+  const isScanEmpty = isHoldingsScanEmpty(holdings, scope);
+  const walletLabel = deposit.walletAddress
+    ? shortenHash(deposit.walletAddress)
+    : "your wallet";
 
   const sections = useMemo<RSelectListSection[]>(() => {
     if (kind === "network") {
-      const toItem = ({ network, symbols }: IntentNetworkGroup) => ({
-        id: network.key,
-        icon: (
-          <RTokenIcon
-            label={network.name}
-            size="large"
-            src={getIntentNetworkIcon(network.key)}
-          />
-        ),
-        title: network.name,
-        subtitle: symbols.join(", "),
-        keywords: [...symbols, network.key],
-        isSelected: network.key === selectedNetwork,
-      });
+      const toItem = (
+        { network, symbols, options }: IntentNetworkGroup,
+        isEvm: boolean
+      ) => {
+        // Non-EVM networks are never hidden; a scanned wallet still shows
+        // what it holds there.
+        const funded = isEvm ? [] : getFundedSymbols(options, holdings);
+        const shown = funded.length ? funded : symbols;
+        return {
+          id: network.key,
+          icon: (
+            <RTokenIcon
+              label={network.name}
+              size="large"
+              src={getIntentNetworkIcon(network.key)}
+            />
+          ),
+          title: network.name,
+          subtitle: shown.join(", "),
+          keywords: [...symbols, network.key],
+          isSelected: network.key === selectedNetwork,
+        };
+      };
+      const evmGroups = groups.filter(
+        (group) => group.network.family === "evm"
+      );
       return [
         {
           id: "evm",
-          title: "EVM networks · send from a connected wallet or any wallet",
-          items: groups
-            .filter((group) => group.network.family === "evm")
-            .map(toItem),
+          title: isFiltering
+            ? `EVM networks with balance in ${walletLabel}`
+            : "EVM networks · send from a connected wallet or any wallet",
+          items: (isFiltering
+            ? filterFundedGroups(evmGroups, holdings)
+            : evmGroups
+          ).map((group) => toItem(group, true)),
         },
         {
           id: "other",
           title: "Other networks · send from their wallet or any exchange",
           items: groups
             .filter((group) => group.network.family !== "evm")
-            .map(toItem),
+            .map((group) => toItem(group, false)),
         },
       ];
     }
 
-    const options = catalog.options.filter(
-      (option) => option.network.key === selectedNetwork
-    );
+    const options = isFiltering ? filterHeldOptions(scope, holdings) : scope;
     // Balances of the wallet that sends on this network, when connected.
     const owner = sourceWallet ?? null;
     return [
       {
         id: "tokens",
-        title: selected ? `On ${selected.network.name}` : undefined,
+        title: selected
+          ? isFiltering
+            ? `With balance on ${selected.network.name}`
+            : `On ${selected.network.name}`
+          : undefined,
         items: options.map((option) => {
-          const title = getIntentTokenTitle(option, options);
+          const title = getIntentTokenTitle(option, scope);
           return {
             id: option.assetId,
             icon: (
@@ -245,37 +298,73 @@ function IntentsAssetPicker({
         }),
       },
     ];
-  }, [catalog.options, groups, kind, selected, selectedNetwork, sourceWallet]);
+  }, [
+    groups,
+    holdings,
+    isFiltering,
+    kind,
+    scope,
+    selected,
+    selectedNetwork,
+    sourceWallet,
+    walletLabel,
+  ]);
 
   const handleSelect = (id: string) => {
     if (kind === "network") {
       const group = groups.find((item) => item.network.key === id);
-      const option = group?.options[0];
+      // Start from an asset the wallet holds on that network.
+      const option = group && getPreferredOption(group.options, holdings);
       if (option && id !== selectedNetwork) selectAsset(option.assetId);
     } else if (id !== selected?.assetId) selectAsset(id);
     onDone();
   };
+
+  const subject = isNetworkPicker ? "networks" : "tokens";
+  const hint = isScanning
+    ? "Checking your balances…"
+    : isScanEmpty
+      ? isNetworkPicker
+        ? `No supported assets found in ${walletLabel}. You can still pay from another wallet or an exchange.`
+        : `Your wallet holds none of these tokens on ${selected?.network.name ?? "this network"}. You can still pay from another wallet or an exchange.`
+      : null;
 
   return (
     <div className={styles.screen}>
       <DepositModalHeader
         onBack={onDone}
         onClose={onClose}
-        title={kind === "network" ? "Select network" : "Select token"}
+        title={isNetworkPicker ? "Select network" : "Select token"}
       />
+      {hint && (
+        <p aria-live="polite" className={styles.hint}>
+          {hint}
+        </p>
+      )}
       <RSelectList
         emptyText={
-          kind === "network"
+          isNetworkPicker
             ? "No network matches your search."
             : "No token matches your search."
         }
-        label={kind === "network" ? "Networks" : "Tokens"}
+        label={isNetworkPicker ? "Networks" : "Tokens"}
         onSelect={handleSelect}
-        searchPlaceholder={
-          kind === "network" ? "Search network" : "Search token"
-        }
+        searchPlaceholder={isNetworkPicker ? "Search network" : "Search token"}
         sections={sections}
       />
+      {canFilter && (
+        <RButton
+          className={styles.toggle}
+          onClick={() => setIsShowingAll((current) => !current)}
+          size="small"
+          tone="black"
+          variant="secondary"
+        >
+          {isShowingAll
+            ? `Only ${subject} with balance`
+            : `Show all ${subject}`}
+        </RButton>
+      )}
     </div>
   );
 }
