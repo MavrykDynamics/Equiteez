@@ -86,3 +86,14 @@
     transform: translateY(100%);
   }
 }
+
+/* Full-screen page on phones: a popup that takes the whole screen on phones
+   (sign-in, Wallet page security) opens like a page, fading in with the
+   overlay, not sliding or zooming. Add the global class "pageOnPhone"
+   through the popup's portalClassName. */
+@media (--media-phone-max) {
+  .pageOnPhone .ReactModal__Overlay .ReactModal__Content {
+    transform: none;
+    transition: none;
+  }
+}

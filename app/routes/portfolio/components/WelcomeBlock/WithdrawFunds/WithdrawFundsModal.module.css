@@ -184,6 +184,30 @@
   color: var(--r-color-yellow-900);
   stroke-width: 1px;
 }
+/* Figma "No Funds" (8944:107433): red "message", 16px warning icon 3px
+   down and 8px from the text, medium title 4px over the details */
+.nothingNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--r-space-2);
+  padding: var(--r-space-3);
+  background: #fde3e3;
+  border-radius: var(--r-radius-12);
+}
+
+.nothingNotice svg {
+  flex: none;
+  margin-top: 3px;
+  stroke-width: 1px;
+}
+
+.nothingNoticeText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--r-space-1);
+}
+
 .noticeText strong {
   color: var(--r-color-neutral-black);
   font-weight: var(--r-font-weight-regular);

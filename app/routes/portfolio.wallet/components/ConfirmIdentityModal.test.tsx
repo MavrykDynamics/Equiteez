@@ -53,7 +53,7 @@ const emailMethod = (verify = vi.fn(async () => undefined)) =>
   ({
     kind: "code",
     id: "email:a@b.co",
-    label: "Email me a code",
+    label: "Email Me A Code",
     sentTo: "a@b.co",
     send: vi.fn(async () => "a@b.co"),
     verify,
@@ -159,12 +159,12 @@ describe("ConfirmIdentityModal", () => {
     const run = vi.fn(async () => undefined);
     const email = { ...emailMethod(), sentTo: null };
     await open([
-      { kind: "passkey", id: "passkey", label: "Use a passkey", run },
+      { kind: "passkey", id: "passkey", label: "Use A Passkey", run },
       email,
     ]);
 
-    expect(button("Use a passkey")).toBeDefined();
-    await act(async () => button("Email me a code")!.click());
+    expect(button("Use A Passkey")).toBeDefined();
+    await act(async () => button("Email Me A Code")!.click());
     expect(email.send).not.toHaveBeenCalled();
 
     await act(async () => button("Send Code")!.click());

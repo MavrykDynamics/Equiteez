@@ -101,7 +101,11 @@ export function WithdrawFlow({
   const { bug, warning } = useToasterContext();
   const { userAddress } = usePortfolioContext();
   const { getIdentity, getToolkit, directExecution } = useWalletContext();
-  const { assets, isLoading: isAssetsLoading } = useWithdrawableAssets();
+  const {
+    assets,
+    hasNoAssets: hasNothingToWithdraw,
+    isLoading: isAssetsLoading,
+  } = useWithdrawableAssets();
   // Email wallets may not withdraw yet: the button says so instead
   const withdrawAvailability = useActionAvailability("withdraw");
   const [step, setStep] = useState<WithdrawStep>("form");
@@ -467,6 +471,20 @@ export function WithdrawFlow({
           {header}
 
           <div className={styles.fields}>
+            {hasNothingToWithdraw ? (
+              <div className={styles.nothingNotice} role="status">
+                <RIcon aria-hidden="true" name="warning" size="small" />
+                <div className={styles.nothingNoticeText}>
+                  <RText size="body-sm" weight="medium">
+                    Nothing to Withdraw
+                  </RText>
+                  <RText color="neutral-700" size="body-sm">
+                    You currently have no assets available for withdrawal. Make
+                    your first purchase to enable withdrawals.
+                  </RText>
+                </div>
+              </div>
+            ) : null}
             <Field label="From">
               <div className={styles.staticField}>
                 {userAddress ?? "Not connected"}
@@ -527,19 +545,22 @@ export function WithdrawFlow({
               ) : null}
             </Field>
 
-            <div className={styles.eligibilityNotice}>
-              <RIcon aria-hidden="true" name="info" size="medium" />
-              <RText
-                className={styles.noticeText}
-                color="neutral-700"
-                size="body-sm"
-              >
-                <strong>Send to an Eligible Wallet</strong>
-                <br />
-                Only send funds to a wallet that has completed KYC and supports
-                RWA tokens. Otherwise, the transaction will fail.
-              </RText>
-            </div>
+            {/* Figma "No Funds": the red notice takes this one's place */}
+            {hasNothingToWithdraw ? null : (
+              <div className={styles.eligibilityNotice}>
+                <RIcon aria-hidden="true" name="info" size="medium" />
+                <RText
+                  className={styles.noticeText}
+                  color="neutral-700"
+                  size="body-sm"
+                >
+                  <strong>Send to an Eligible Wallet</strong>
+                  <br />
+                  Only send funds to a wallet that has completed KYC and
+                  supports RWA tokens. Otherwise, the transaction will fail.
+                </RText>
+              </div>
+            )}
 
             <div className={styles.assetAmountRow}>
               <Field className={styles.assetField} label="Asset">
@@ -660,6 +681,7 @@ export function WithdrawFlow({
             className={styles.submitButton}
             disabled={
               !withdrawAvailability.isAllowed ||
+              hasNothingToWithdraw ||
               !selectedAsset ||
               isAssetsLoading ||
               !isRecipientValid ||

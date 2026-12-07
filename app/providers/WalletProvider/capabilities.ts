@@ -122,8 +122,17 @@ export function getActionAvailability(
   };
 }
 
-/** The reason as a button label: "Not available for email wallets yet" */
-export const toUnavailableLabel = (reason: string) => reason.replace(/\.$/, "");
+/**
+ * The reason as a button label, every word capitalised like all button
+ * labels: "Not Available For Email Wallets Yet"
+ */
+export const toUnavailableLabel = (reason: string) =>
+  reason
+    .replace(/\.$/, "")
+    .replace(
+      /(^|\s)(\S)/g,
+      (_, space: string, letter: string) => `${space}${letter.toUpperCase()}`
+    );
 
 /** The action is not available for the connected wallet. */
 export class ActionUnavailableError extends Error {

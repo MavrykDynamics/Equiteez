@@ -125,7 +125,7 @@ export function RPurchaseHistoryTab({ asset }: { asset: AssetType }) {
           tone="black"
           variant="secondary"
         >
-          Try again
+          Try Again
         </RButton>
       </section>
     );

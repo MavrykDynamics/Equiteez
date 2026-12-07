@@ -137,7 +137,7 @@ function ConnectedPrimaryPurchasePanel({ asset }: { asset: AssetType }) {
               "Primary purchases are temporarily unavailable."}
             {config && !config.wallet ? (
               <button type="button" onClick={() => openConnectWallet()}>
-                Connect wallet
+                Connect Wallet
               </button>
             ) : (
               <button type="button" onClick={retry}>
@@ -343,7 +343,7 @@ function PrimaryPurchaseForm({
             void refetch();
           }}
         >
-          Refresh purchase quote
+          Refresh Purchase Quote
         </button>
       )}
       <BuySellScreen

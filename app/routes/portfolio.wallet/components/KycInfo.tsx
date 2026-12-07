@@ -96,7 +96,7 @@ export function KycInfo() {
           and secure.
         </Message>
         <RButton onClick={() => void start()} size="small" tone="black">
-          {state.name === "failed" ? "Try again" : "Start KYC"}
+          {state.name === "failed" ? "Try Again" : "Start KYC"}
         </RButton>
       </div>
       {state.name === "failed" && (

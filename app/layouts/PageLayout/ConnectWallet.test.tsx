@@ -61,19 +61,19 @@ describe("ConnectWallet", () => {
     expect(visible?.textContent).toBe("Sign In");
   });
 
-  it("shows Signing in while the sign-in modal is open", async () => {
+  it("shows Signing In while the sign-in modal is open", async () => {
     mocks.userAddress = null;
     mocks.provider = undefined;
     mocks.isSigningIn = true;
     await render();
 
     const visible = container.querySelector('[aria-hidden="false"]');
-    expect(visible?.textContent).toBe("Signing in");
+    expect(visible?.textContent).toBe("Signing In");
   });
 
   it.each([
-    ["creating", "Setting up account"],
-    ["restoring", "Restoring account"],
+    ["creating", "Setting Up Account"],
+    ["restoring", "Restoring Account"],
   ] as const)(
     "shows a disabled status pill while %s the account",
     async (progress, label) => {

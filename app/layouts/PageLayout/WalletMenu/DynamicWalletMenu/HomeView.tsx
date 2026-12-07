@@ -13,11 +13,11 @@ import { toFiatPrice } from "~/lib/formaters/formaters";
 import { formatTime } from "~/lib/utils/date";
 import { getTrimmedHash } from "~/lib/utils/hash";
 import { usePortfolioContext } from "~/providers/PortfolioProvider/portfolio.provider";
+import { OperationHash } from "~/routes/portfolio.activity/components/TransactionHistoryTab/OperationHash";
 import { AssetIcon } from "~/templates/AssetIcon";
 
 import type { WalletPanelView } from "./DynamicWalletPanel";
 import {
-  AddressWithActions,
   AssetBadge,
   BuyMvrkLink,
   hasPrice,
@@ -124,11 +124,17 @@ export function HomeView({
           </div>
         </div>
         <div className={styles.addressRow}>
-          <AddressWithActions address={address}>
-            <RText className={styles.fullAddress} size="body-s">
-              {address}
-            </RText>
-          </AddressWithActions>
+          {/* Copy and Nexus as everywhere in Portfolio (Figma
+              "wallet/portfolio card": copy · arrow right after the address) */}
+          <OperationHash
+            className={styles.cardAddress}
+            copyIconSize="medium"
+            copyLabel="Copy address"
+            display="full"
+            hasBlackIcons
+            operationHash={address}
+            textSize="body-s"
+          />
         </div>
       </div>
 

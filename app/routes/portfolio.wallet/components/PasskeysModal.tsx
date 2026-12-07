@@ -122,6 +122,7 @@ function PasskeysContent({
           </>
         }
         description="Your passkey has been created. You can now use it to securely sign in to or verify your identity on Equiteez."
+        hasPhoneExit
         onClose={onClose}
         title="Passkey Added"
       >

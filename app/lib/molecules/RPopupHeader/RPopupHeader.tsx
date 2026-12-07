@@ -9,6 +9,12 @@
  *
  * The popup itself owns the 32 / 44px outer padding and the 24px between
  * the header and the first section.
+ *
+ * Phones: the popups are full-screen pages (Figma "Mobile – Sign-in",
+ * "Mobile – Security"), so there is no close cross, only the back arrow:
+ * it goes a step back when the step has one, otherwise it leaves the flow
+ * (`hasPhoneExit`). Status and success screens (header B) have no arrow
+ * unless they go back or set `hasPhoneExit`: their own button ends them.
  */
 import clsx from "clsx";
 import type { ReactNode } from "react";
@@ -16,6 +22,8 @@ import type { ReactNode } from "react";
 import { RIcon, type RIconName } from "~/lib/atoms/RIcon";
 import { RHeading } from "~/lib/atoms/RTypography/RHeading";
 import { RText } from "~/lib/atoms/RTypography/RText";
+import { PHONE_MAX_WIDTH } from "~/hooks/useWindowDimensions";
+import { useIsMobileViewport } from "~/hooks/useIsMobileViewport";
 
 import styles from "./RPopupHeader.module.css";
 
@@ -28,6 +36,11 @@ export type RPopupHeaderProps = {
   onBack?: () => void;
   /** Back and close are off while something runs */
   isDisabled?: boolean;
+  /**
+   * Phones, no step back: the arrow leaves the flow. On by default for
+   * header A, off for header B (Figma shows no arrow on status screens)
+   */
+  hasPhoneExit?: boolean;
   /** Turns the header into type B */
   icon?: RIconName;
   iconTone?: RPopupHeaderIconTone;
@@ -49,16 +62,21 @@ export function RPopupHeader({
   onBack,
   isDisabled = false,
   icon,
+  hasPhoneExit = !icon,
   iconTone = "neutral",
   isIconSpinning = false,
   className,
 }: RPopupHeaderProps) {
-  const backSlot = onBack ? (
+  const isPhone = useIsMobileViewport(PHONE_MAX_WIDTH);
+  // Phones: with no step to go back to, the arrow leaves the flow
+  const handleBack = onBack ?? (isPhone && hasPhoneExit ? onClose : undefined);
+
+  const backSlot = handleBack ? (
     <button
-      aria-label="Back"
+      aria-label={onBack ? "Back" : "Close"}
       className={styles.iconButton}
       disabled={isDisabled}
-      onClick={onBack}
+      onClick={handleBack}
       type="button"
     >
       <RIcon name="arrow-long-left" size="medium" />
@@ -67,7 +85,10 @@ export function RPopupHeader({
     <span aria-hidden="true" className={styles.emptySlot} />
   );
 
-  const closeButton = (
+  const closeButton = isPhone ? (
+    // Keeps the title centred in header A
+    <span aria-hidden="true" className={styles.emptySlot} />
+  ) : (
     <button
       aria-label="Close"
       className={styles.iconButton}

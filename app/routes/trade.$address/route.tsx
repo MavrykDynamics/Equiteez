@@ -79,7 +79,7 @@ export default function TradePage() {
           variant="secondary"
           tone="black"
         >
-          Back to Home page
+          Back To Home Page
         </RButton>
       </Container>
     );

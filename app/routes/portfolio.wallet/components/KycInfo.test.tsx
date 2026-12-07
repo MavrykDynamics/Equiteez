@@ -31,7 +31,7 @@ const render = () => act(async () => root.render(<KycInfo />));
 const text = () => container.textContent ?? "";
 const startButton = () =>
   Array.from(container.querySelectorAll("button")).find((button) =>
-    /Start KYC|Try again/.test(button.textContent ?? "")
+    /Start KYC|Try Again/.test(button.textContent ?? "")
   );
 
 beforeEach(() => {
@@ -100,7 +100,7 @@ describe("KycInfo", () => {
     mocks.registration.state = { name: "failed", message: "Try later." };
     await render();
     expect(text()).toContain("Try later.");
-    expect(startButton()!.textContent).toBe("Try again");
+    expect(startButton()!.textContent).toBe("Try Again");
   });
 
   it("says when the status cannot be loaded", async () => {

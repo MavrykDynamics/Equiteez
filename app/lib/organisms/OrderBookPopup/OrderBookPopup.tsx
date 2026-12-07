@@ -1,10 +1,12 @@
-import { FC, memo, useEffect, useLayoutEffect, useState } from "react";
+import { FC, memo } from "react";
 
 import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
 
 import CloseIcon from "app/icons/cross.svg?react";
 import MenuListIcon from "app/icons/menu-list.svg?react";
+
+import { useIsMobileViewport } from "~/hooks/useIsMobileViewport";
 
 import { OrderBookTable } from "./OrderBookTable";
 import type { OrderBookToggleLabels } from "./orderBook.types";
@@ -16,7 +18,6 @@ const PANEL_TRANSITION = {
 } as const;
 
 const DESKTOP_PANEL_WIDTH = 359;
-const MOBILE_BREAKPOINT = 820;
 
 export const ORDER_BOOK_TOGGLE_LABELS = {
   hide: "Hide Order Book",
@@ -46,36 +47,9 @@ type OrderBookToggleButtonProps = {
   onClick: () => void;
 };
 
-const getIsMobileViewport = (breakpoint: number) =>
-  typeof window !== "undefined" && window.innerWidth <= breakpoint;
-
-// useLayoutEffect warns during SSR (React 18)
-const useIsomorphicLayoutEffect =
-  typeof window === "undefined" ? useEffect : useLayoutEffect;
-
-// Starts as desktop on the server and on the first client render alike, so
-// hydration matches the server HTML (reading innerWidth in the initial state
-// made the header logo and the mobile pages mismatch). The real viewport is
-// read in a layout effect, before the first paint. `breakpoint` is the
-// widest viewport that counts, e.g. 670 for --media-phone-max.
-export const useIsMobileViewport = (breakpoint = MOBILE_BREAKPOINT) => {
-  const [isMobileViewport, setIsMobileViewport] = useState(false);
-
-  useIsomorphicLayoutEffect(() => {
-    const handleResize = () => {
-      setIsMobileViewport(getIsMobileViewport(breakpoint));
-    };
-
-    handleResize();
-    window.addEventListener("resize", handleResize);
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [breakpoint]);
-
-  return isMobileViewport;
-};
+// Moved to ~/hooks so light components can use it without this module's
+// imports; re-exported for the existing callers
+export { useIsMobileViewport };
 
 export const OrderBookToggleButton: FC<OrderBookToggleButtonProps> = ({
   className,

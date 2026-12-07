@@ -194,7 +194,7 @@ export function OrderHistoryTab({ asset }: OrderHistoryTabProps) {
           tone="black"
           variant="secondary"
         >
-          Try again
+          Try Again
         </RButton>
       </section>
     );

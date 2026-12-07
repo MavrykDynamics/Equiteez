@@ -2,7 +2,6 @@ import { FC } from "react";
 
 import clsx from "clsx";
 import { Container } from "~/lib/atoms/Container/Container";
-import { RFooter } from "~/layouts/PageLayout/RFooter";
 import { RHeader } from "~/layouts/PageLayout/RHeader/RHeader";
 import { RBottomNavigation } from "~/layouts/PageLayout/RHeader/RBottomNavigation";
 
@@ -11,7 +10,6 @@ import styles from "./Pagelayout.module.css";
 type PageLayoutProps = {
   bg?: string;
   includeContainer?: boolean;
-  includeFooter?: boolean;
   className?: string;
 } & PropsWithChildren;
 
@@ -25,7 +23,6 @@ type PageLayoutProps = {
 const PageLayout: FC<PageLayoutProps> = ({
   children,
   includeContainer = true,
-  includeFooter = true,
   className,
 }) => {
   return (
@@ -45,7 +42,6 @@ const PageLayout: FC<PageLayoutProps> = ({
         ) : (
           children
         )}
-        {includeFooter && <RFooter />}
         <RBottomNavigation />
       </div>
     </div>

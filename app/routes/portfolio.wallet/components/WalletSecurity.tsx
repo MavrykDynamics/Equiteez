@@ -49,7 +49,7 @@ export function EmailWalletSettings() {
 
 /** A status that failed to load: the row's button asks again */
 const retryAction = (reload: () => Promise<void>) => ({
-  action: "Try again",
+  action: "Try Again",
   onAction: () => void reload(),
 });
 
@@ -73,6 +73,7 @@ function WalletSecurity({
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
   const hasPassword = password.hasPassword === true;
   const hasPasswordFailed = password.hasPassword === null && password.hasError;
+  const hasPasskeys = (passkeys.passkeys?.length ?? 0) > 0;
   const hasAuthenticatorFailed =
     authenticator.authenticator === undefined && authenticator.hasError;
 
@@ -83,7 +84,7 @@ function WalletSecurity({
       ...(hasPasswordFailed
         ? retryAction(password.reload)
         : {
-            action: hasPassword ? "Change" : "Set up",
+            action: hasPassword ? "Change" : "Set Up",
             isPrimary: password.hasPassword === false,
             isDisabled: password.hasPassword === null,
             onAction: () => setIsPasswordOpen(true),
@@ -98,7 +99,7 @@ function WalletSecurity({
       ...(hasAuthenticatorFailed
         ? retryAction(authenticator.reload)
         : {
-            action: authenticator.authenticator ? "Manage" : "Set up",
+            action: authenticator.authenticator ? "Manage" : "Set Up",
             isPrimary: authenticator.authenticator === null,
             isDisabled: authenticator.authenticator === undefined,
             onAction: () => setIsAuthenticatorOpen(true),
@@ -107,7 +108,11 @@ function WalletSecurity({
     {
       title: "Passkeys",
       status: describePasskeys(passkeys.passkeys, Boolean(passkeys.error)),
-      action: "Manage",
+      // Set Up with no passkey yet, Manage once there is one
+      action: hasPasskeys ? "Manage" : "Set Up",
+      isPrimary: passkeys.passkeys?.length === 0,
+      // Not known yet; after a failed load the modal shows the error
+      isDisabled: passkeys.passkeys === null && !passkeys.error,
       onAction: () => setIsPasskeysOpen(true),
     },
   ];
@@ -221,7 +226,7 @@ function WalletBackupAndExport({
           tone="black"
           variant={backup.isBackedUp ? "secondary" : "primary"}
         >
-          {backup.isBackedUp ? "Back up again" : "Back up to Google Drive"}
+          {backup.isBackedUp ? "Back Up Again" : "Back Up To Google Drive"}
         </RButton>
       </section>
 
@@ -240,7 +245,7 @@ function WalletBackupAndExport({
           tone="black"
           variant="secondary"
         >
-          Export private key
+          Export Private Key
         </RButton>
       </section>
 

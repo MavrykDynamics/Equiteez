@@ -95,5 +95,12 @@ export function useWithdrawableAssets() {
   return {
     assets,
     isLoading: isPortfolioLoading || isTokensLoading,
+    /**
+     * The portfolio loaded and holds nothing to withdraw. False while it
+     * loads or after a failed load (that says nothing about the balance),
+     * and kept through background refetches.
+     */
+    hasNoAssets:
+      Boolean(portfolio) && !isTokensLoading && assets.length === 0,
   };
 }

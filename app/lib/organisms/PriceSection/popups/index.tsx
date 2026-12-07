@@ -1122,7 +1122,7 @@ const BuySellForm: FC<
       <div className={styles.buySellRoot}>
         {configError && (
           <button type="button" onClick={onRetryConfig}>
-            Retry configuration
+            Retry Configuration
           </button>
         )}
         <div className={styles.tradeControls}>

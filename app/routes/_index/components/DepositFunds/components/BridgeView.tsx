@@ -332,7 +332,7 @@ export function BridgeView({
             tone="black"
             variant="secondary"
           >
-            Switch to Sepolia
+            Switch To Sepolia
           </RButton>
         </div>
       )}

@@ -57,6 +57,7 @@ export function WalletModal({
       isOpen={isOpen}
       onRequestClose={onRequestClose}
       overlayClassName={clsx(styles.overlay, isHidden && styles.overlayHidden)}
+      portalClassName="pageOnPhone"
     >
       {children}
     </CustomPopup>
@@ -243,10 +244,13 @@ export function WalletModalSuccess({
   onClose,
   children,
   actions,
+  hasPhoneExit = false,
 }: {
   title: string;
   description: ReactNode;
   onClose: () => void;
+  /** Phones: a back arrow that closes (Figma "Passkey · added" only) */
+  hasPhoneExit?: boolean;
   /** Between the text and the buttons, e.g. the added passkey */
   children?: ReactNode;
   /** Defaults to a single OK */
@@ -256,6 +260,7 @@ export function WalletModalSuccess({
     <div className={styles.content}>
       <RPopupHeader
         description={description}
+        hasPhoneExit={hasPhoneExit}
         icon="check"
         iconTone="green"
         onClose={onClose}

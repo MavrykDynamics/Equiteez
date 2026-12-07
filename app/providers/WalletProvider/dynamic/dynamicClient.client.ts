@@ -1019,7 +1019,7 @@ function toIdentityMethods(
         methods.push({
           kind: "passkey",
           id: "passkey",
-          label: "Use a passkey",
+          label: "Use A Passkey",
           run: () => client.confirmWithPasskey(scope),
         });
         break;
@@ -1028,7 +1028,7 @@ function toIdentityMethods(
         methods.push({
           kind: "code",
           id: `totp:${credential.id}`,
-          label: "Use my authenticator app",
+          label: "Use My Authenticator App",
           sentTo: null,
           verify: (code) =>
             checkStepUpCode(client, () =>
@@ -1048,7 +1048,7 @@ function toIdentityMethods(
         methods.push({
           kind: "code",
           id: `email:${email}`,
-          label: "Email me a code",
+          label: "Email Me A Code",
           sentTo: null,
           send: async () => {
             sent = await client.sendStepUpEmailCode(email, scope);

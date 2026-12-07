@@ -244,7 +244,7 @@ export function ConnectWalletModal({
 
   /**
    * Uses a live Dynamic session if there is one, otherwise asks for email.
-   * Runs on the email step (its button loads) or from "Try again".
+   * Runs on the email step (its button loads) or from "Try Again".
    */
   const startEmail = useCallback(() => {
     if (!dynamic) return;
@@ -359,7 +359,7 @@ export function ConnectWalletModal({
 
     // Dynamic accepts a code once. A failure after that (network, wallet,
     // RWA sign-in) must not send the user back to re-enter a used-up code:
-    // "Try again" reopens the wallet from the live session instead.
+    // "Try Again" reopens the wallet from the live session instead.
     let codeAccepted = false;
 
     void connectAndSignIn({
@@ -515,16 +515,22 @@ export function ConnectWalletModal({
   // Figma: only "Unlock on a new device" has a back arrow (to another
   // email); the code step has its own "Use a different email" link. The
   // email step goes back to the wallet choice when that choice is on.
-  const back = isBusy
-    ? undefined
-    : step.name === "unlock"
+  const stepBack =
+    step.name === "unlock"
       ? handleUseDifferentEmail
       : step.name === "email" && canChooseWallet
         ? () => setStep({ name: "choose" })
         : undefined;
+  const back = isBusy ? undefined : stepBack;
 
-  // Back (when the step has one) and close live in every step's header
-  const nav = { onBack: back, onClose: close };
+  // Back (when the step has one) and close live in every step's header.
+  // Phones: while a step with a back is busy its arrow is hidden, as on
+  // desktop, rather than turning into "leave the flow".
+  const nav = {
+    onBack: back,
+    onClose: close,
+    ...(isBusy && stepBack ? { hasPhoneExit: false } : {}),
+  };
 
   return (
     <CustomPopup
@@ -533,6 +539,7 @@ export function ConnectWalletModal({
       contentPosition={isMobile ? "bottom" : "center"}
       isOpen={isOpen}
       onRequestClose={close}
+      portalClassName="pageOnPhone"
     >
       <div aria-busy={isBusy} className={styles.content} ref={contentRef}>
         {step.name === "choose" && (
@@ -637,6 +644,8 @@ export function ConnectWalletModal({
           >
             <RPopupHeader
               {...nav}
+              // A form step: on phones the arrow leaves, as on Sign In
+              hasPhoneExit
               icon="lock"
               title="Confirm Your Sign-In"
               description={
@@ -849,6 +858,8 @@ export function ConnectWalletModal({
             <RPopupHeader
               {...nav}
               description="Your account is being created. This may take a few moments, so please keep this window open."
+              // Figma "mobile – First sign-in: creating account": back arrow
+              hasPhoneExit
               icon="loading-progress"
               iconTone="yellow"
               title="Creating Your Account"
@@ -964,7 +975,7 @@ export function ConnectWalletModal({
               tone="black"
               variant="primary"
             >
-              Try again
+              Try Again
             </RButton>
             {canChooseWallet && (
               <TextButton

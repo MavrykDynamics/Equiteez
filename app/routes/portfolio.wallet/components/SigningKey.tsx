@@ -102,6 +102,7 @@ export function SigningKey() {
 
       <div className={styles.sectionFooter}>
         <RButton
+          className={styles.signOutButton}
           iconLeft={<RIcon aria-hidden="true" name="sign-out" />}
           onClick={() => void signOut()}
           size="medium"

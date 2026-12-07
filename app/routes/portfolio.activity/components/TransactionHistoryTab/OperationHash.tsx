@@ -2,7 +2,7 @@ import { useMemo, type MouseEvent } from "react";
 import clsx from "clsx";
 
 import { RIcon, type RIconSize } from "~/lib/atoms/RIcon";
-import { RText } from "~/lib/atoms/RTypography/RText";
+import { RText, type RTextProps } from "~/lib/atoms/RTypography/RText";
 import { NEXUS_LINK } from "~/consts";
 import useCopyToClipboard from "~/lib/ui/useCopyToClipboard";
 import useTippy from "~/lib/ui/useTippy";
@@ -20,6 +20,11 @@ type OperationHashProps = {
   copyIconSize?: RIconSize;
   /** "wrap": the whole hash, over as many lines as the box needs */
   display?: "full" | "short" | "wrap";
+  /** Black copy and Nexus icons (the wallet panel's portfolio card) in
+   *  place of the grey ones that turn black on hover */
+  hasBlackIcons?: boolean;
+  /** The hash's text size: body S on the wallet panel's portfolio card */
+  textSize?: RTextProps["size"];
   operationHash: string;
   /** False for values Nexus has no page for, such as a public key */
   withNexusLink?: boolean;
@@ -46,13 +51,15 @@ export function OperationHash({
   copyLabel = "Copy hash",
   copyIconSize = "small",
   display = "short",
+  hasBlackIcons = false,
   operationHash,
+  textSize = "body-sm",
   withNexusLink = true,
 }: OperationHashProps) {
   const nexusEntityPath = getNexusEntityPath(operationHash);
   // "Copied!" for 2 seconds after a copy, then the label again
   const { copied, setCopied } = useCopyToClipboard();
-  const copyTooltipRef = useTippy<HTMLDivElement>(
+  const copyTooltipRef = useTippy<HTMLButtonElement>(
     useMemo(
       () => ({
         animation: "shift-away-subtle",
@@ -99,16 +106,26 @@ export function OperationHash({
   };
 
   return (
-    <span className={clsx(styles.operationHash, styles[display], className)}>
-      <div
+    <span
+      className={clsx(
+        styles.operationHash,
+        styles[display],
+        hasBlackIcons && styles.blackIcons,
+        className
+      )}
+    >
+      {/* A button, so the copy also works from the keyboard */}
+      <button
+        aria-label={copyLabel}
         className={styles.operationHashText}
         ref={copyTooltipRef}
         onClick={(event) => {
           handleActionClick(event);
           void handleCopy();
         }}
+        type="button"
       >
-        <RText className={styles.hashText} size="body-sm">
+        <RText className={styles.hashText} size={textSize}>
           {display === "short" ? getShortHash(operationHash) : operationHash}
         </RText>
         <span className={styles.action}>
@@ -118,7 +135,7 @@ export function OperationHash({
             size="small"
           />
         </span>
-      </div>
+      </button>
 
       {withNexusLink && (
         <a

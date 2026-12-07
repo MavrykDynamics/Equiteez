@@ -321,9 +321,9 @@ describe("ConnectWalletModal", () => {
     expect(text()).toContain(CONNECT_ERROR_MESSAGES.network);
     expect(text()).not.toContain(CONNECT_ERROR_MESSAGES.invalidCode);
 
-    // Try again reopens the wallet from the live session, without a code
+    // Try Again reopens the wallet from the live session, without a code
     mocks.dynamic.start.mockResolvedValueOnce("connected");
-    await click("Try again");
+    await click("Try Again");
 
     expect(mocks.dynamic.verifyOtp).toHaveBeenCalledOnce();
     expect(mocks.login).toHaveBeenCalledOnce();
@@ -376,7 +376,7 @@ describe("ConnectWalletModal", () => {
 
     expect(text()).toContain(CONNECT_ERROR_MESSAGES.unavailable);
 
-    await click("Try again");
+    await click("Try Again");
     expect(mocks.dynamic.start).toHaveBeenCalledTimes(2);
     expect(text()).toContain(
       "New here? We’ll create your account automatically."

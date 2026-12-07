@@ -22,6 +22,44 @@
   border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
   border-radius: var(--r-radius-md);
   box-shadow: 0 7px 25.781px rgba(0, 0, 0, 0.08);
+  /* Opens out of the wallet pill (as MetaMask's account menu does) instead
+     of appearing from nowhere */
+  transform-origin: top right;
+  /* "backwards": no transform left once it ends, so the panel never
+     becomes the containing block of fixed children */
+  animation: panelOpen var(--r-motion-duration-fast)
+    var(--r-motion-ease-premium) backwards;
+}
+
+@keyframes panelOpen {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Phones: the full-screen panel slides up into place */
+@keyframes panelOpenPhone {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel.panel {
+    animation: none;
+  }
 }
 
 /* Home's title · close row: phones only, the dropdown closes on outside
@@ -44,6 +82,8 @@
     border: 0;
     border-radius: 0;
     box-shadow: none;
+    animation-name: panelOpenPhone;
+    animation-duration: var(--r-motion-duration-base);
   }
 
   .viewHeader.homeHeader {
@@ -89,9 +129,7 @@
 .iconButton:focus-visible,
 .assetRow:has(.assetOpen:focus-visible),
 .buyLink:focus-visible,
-.footerLink:focus-visible,
-.addressCopy:focus-visible,
-.addressLink:focus-visible {
+.footerLink:focus-visible {
   outline: none;
   box-shadow: var(--r-focus-ring);
 }
@@ -165,69 +203,18 @@
   height: 36px;
 }
 
+/* Figma "wallet/portfolio card": copy · arrow right after the address */
 .addressRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--r-space-2);
   padding-top: var(--r-space-3);
   border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
 }
 
-.fullAddress {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Address · copy · Nexus: the TX HASH hover of the transaction history. The
-   negative margins keep the hover padding from moving anything. */
-/* Figma: the address on the left, copy · link at the right edge */
-.address {
-  display: inline-flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  align-items: center;
-  gap: var(--r-space-2);
-}
-
-.addressCopy,
-.addressLink {
-  display: inline-flex;
-  align-items: center;
-  color: var(--r-color-neutral-black);
-  background: transparent;
-  border: 0;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color var(--r-transition-duration-fast) ease;
-}
-
-.addressCopy {
-  flex: 1 1 auto;
-  justify-content: space-between;
-  min-width: 0;
-  gap: var(--r-space-4);
-  margin: -2px -2px -2px -4px;
-  padding: 2px 2px 2px 4px;
-  font: inherit;
-  text-align: left;
-}
-
-.addressLink {
-  flex-shrink: 0;
-  margin: -2px;
-  padding: 2px;
-}
-
-.addressCopy:hover,
-.addressLink:hover {
-  background: var(--r-color-neutral-100);
-}
-
-.addressCopy svg {
-  flex-shrink: 0;
+/* The address flush with the card's left edge: OperationHash pads its
+   hover background 4px on the left */
+.cardAddress {
+  margin-left: -4px;
 }
 
 /* Deposit · Withdraw, Receive · Send */

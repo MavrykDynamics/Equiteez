@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
     markPasswordSet: vi.fn(),
     reload: vi.fn(),
   },
+  passkeys: {
+    passkeys: [] as DynamicPasskey[] | null,
+    error: null as string | null,
+  },
 }));
 
 vi.mock("~/providers/WalletProvider/wallet.provider", () => ({
@@ -29,7 +33,7 @@ vi.mock("./useAuthenticator", async (importOriginal) => ({
 }));
 vi.mock("./usePasskeys", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./usePasskeys")>()),
-  usePasskeys: () => ({ passkeys: [], error: null }),
+  usePasskeys: () => mocks.passkeys,
 }));
 vi.mock("./useGoogleDriveBackup", () => ({
   useGoogleDriveBackup: () => ({ isBackedUp: false, accessSource: null }),
@@ -42,6 +46,8 @@ vi.mock("./GoogleDriveBackupModal", () => ({
 }));
 vi.mock("./PasskeysModal", () => ({ PasskeysModal: () => null }));
 vi.mock("./WalletPasswordModal", () => ({ WalletPasswordModal: () => null }));
+
+import type { DynamicPasskey } from "~/providers/WalletProvider/dynamic/dynamicClient.client";
 
 import { EmailWalletSettings } from "./WalletSecurity";
 
@@ -61,6 +67,8 @@ beforeEach(() => {
   mocks.password.hasPassword = null;
   mocks.password.hasError = false;
   mocks.password.reload.mockReset().mockResolvedValue(undefined);
+  mocks.passkeys.passkeys = [];
+  mocks.passkeys.error = null;
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -73,17 +81,17 @@ describe("EmailWalletSettings", () => {
   it("keeps Export and Backup off until the password status is known", async () => {
     await render();
 
-    expect(button("Export private key").disabled).toBe(true);
-    expect(button("Back up to Google Drive").disabled).toBe(true);
+    expect(button("Export Private Key").disabled).toBe(true);
+    expect(button("Back Up To Google Drive").disabled).toBe(true);
 
     mocks.password.hasPassword = true;
     await render();
 
-    expect(button("Export private key").disabled).toBe(false);
-    expect(button("Back up to Google Drive").disabled).toBe(false);
+    expect(button("Export Private Key").disabled).toBe(false);
+    expect(button("Back Up To Google Drive").disabled).toBe(false);
   });
 
-  it("offers Try again when the password status failed to load", async () => {
+  it("offers Try Again when the password status failed to load", async () => {
     mocks.password.hasError = true;
     await render();
 
@@ -91,8 +99,29 @@ describe("EmailWalletSettings", () => {
       "Couldn't check your wallet password"
     );
 
-    await act(async () => button("Try again").click());
+    await act(async () => button("Try Again").click());
 
     expect(mocks.password.reload).toHaveBeenCalledOnce();
+  });
+
+  it("offers Set Up with no passkey and Manage once there is one", async () => {
+    // The action of the Security row titled "Passkeys"
+    const passkeysAction = () =>
+      Array.from(container.querySelectorAll("button")).find((element) =>
+        element.parentElement?.textContent?.startsWith("Passkeys")
+      )!;
+
+    await render();
+    expect(passkeysAction().textContent?.trim()).toBe("Set Up");
+
+    mocks.passkeys.passkeys = [
+      {
+        id: "passkey-1",
+        name: "MacBook Pro",
+        createdAt: new Date(2026, 10, 2),
+      },
+    ];
+    await render();
+    expect(passkeysAction().textContent?.trim()).toBe("Manage");
   });
 });
