@@ -168,6 +168,11 @@
   margin-top: var(--r-space-5);
 }
 
+/* Desktop: as if the wrapper weren't there */
+.submitBar {
+  display: contents;
+}
+
 @media (--media-tablet) {
   .balanceCard {
     gap: var(--r-space-2);
@@ -184,5 +189,36 @@
   .content {
     flex: 0 0 auto;
     min-height: auto;
+  }
+
+  /* Mobile ticket (Figma 8813:11735): white cards on a white page, so
+     the inputs and Order Summary get the 1px divider stroke */
+  .balanceCard,
+  .summaryCard {
+    border: var(--r-border-width-sm) solid var(--r-color-neutral-100) !important;
+  }
+
+  .alertBlock {
+    margin-top: var(--r-space-4);
+  }
+
+  /* The action button stays at the bottom of the screen, 24px up, with the
+     form scrolling behind it; when the form is short it still sits at the
+     bottom */
+  .submitBar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: block;
+    margin-top: auto;
+    /* Across the whole screen (over the ticket's 16px sides), so the cards
+       scrolling behind don't show their 1px edges beside it */
+    margin-inline: calc(-1 * var(--r-space-4));
+    padding: var(--r-space-4) var(--r-space-4) var(--r-space-6);
+    background: var(--r-color-neutral-white);
+  }
+
+  .submitBar .submitButton {
+    margin-top: 0;
   }
 }

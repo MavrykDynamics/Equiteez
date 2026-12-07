@@ -47,14 +47,17 @@ type PurchaseQuery = ReturnType<typeof usePrimaryPurchase>;
 export function PrimaryPurchasePanel({
   asset,
   isDisconnected = false,
+  onPurchased,
 }: {
   asset: AssetType;
   isDisconnected?: boolean;
+  /** Mobile: closes the ticket once the purchase goes through */
+  onPurchased?: () => void;
 }) {
   return isDisconnected ? (
     <PrimaryPurchasePreview asset={asset} />
   ) : (
-    <ConnectedPrimaryPurchasePanel asset={asset} />
+    <ConnectedPrimaryPurchasePanel asset={asset} onPurchased={onPurchased} />
   );
 }
 
@@ -107,7 +110,13 @@ function PrimaryPurchasePreview({ asset }: { asset: AssetType }) {
   );
 }
 
-function ConnectedPrimaryPurchasePanel({ asset }: { asset: AssetType }) {
+function ConnectedPrimaryPurchasePanel({
+  asset,
+  onPurchased,
+}: {
+  asset: AssetType;
+  onPurchased?: () => void;
+}) {
   const query = usePrimaryPurchase(asset.address);
   const openConnectWallet = useConnectWallet();
   const { isKyced } = useUserContext();
@@ -150,6 +159,7 @@ function ConnectedPrimaryPurchasePanel({ asset }: { asset: AssetType }) {
             key={`${config.launchName}:${config.wallet}`}
             asset={asset}
             config={config}
+            onPurchased={onPurchased}
             query={query}
           />
         )}
@@ -180,10 +190,12 @@ function ConnectedPrimaryPurchasePanel({ asset }: { asset: AssetType }) {
 function PrimaryPurchaseForm({
   asset,
   config,
+  onPurchased,
   query,
 }: {
   asset: AssetType;
   config: PrimaryPurchaseConfig;
+  onPurchased?: () => void;
   query: PurchaseQuery;
 }) {
   const { isKyced } = useUserContext();
@@ -329,6 +341,7 @@ function PrimaryPurchaseForm({
         setAmount(undefined);
         setActionError(undefined);
         refreshAfterPurchase(metadata);
+        onPurchased?.();
       },
     }
   );

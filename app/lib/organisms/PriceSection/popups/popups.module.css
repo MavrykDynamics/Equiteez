@@ -7,24 +7,82 @@
   min-width: 100%;
 }
 
-.orderBookPopup {
-  max-width: 453px;
-}
-
-.orderBookPopupContent {
+/* Mobile Order Book sheet (Figma "Trade Mobile · Order Book" 8828:96926):
+   16px top radius, 16px padding and gaps; the book scrolls inside while
+   the header and the bottom row stay. Doubled to beat CustomPopup's own
+   padding. */
+.orderBookSheet.orderBookSheet {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: min(592px, calc(100dvh - var(--r-space-16)));
+  padding: 0;
   overflow: hidden;
-  padding: var(--r-space-3);
+  background: var(--r-color-neutral-white);
+  border-radius: var(--r-radius-md) var(--r-radius-md) 0 0;
+  box-shadow: none;
+  outline: none;
 }
 
-.orderBookPopupContent > div:first-child {
-  position: absolute;
-  right: var(--r-space-3);
-  top: var(--r-space-3);
+.orderBookSheetBody {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--r-space-4);
+  min-height: 0;
+  padding: var(--r-space-4);
 }
 
-.orderBookPopupContent > div:first-child svg {
-  height: var(--r-space-4);
-  width: var(--r-space-4);
+/* Empty slot · asset name · close, 24px tall */
+.orderBookSheetHeader {
+  align-items: center;
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+}
+
+.orderBookSheetSlot,
+.orderBookSheetClose {
+  height: var(--r-size-icon-medium);
+  width: var(--r-size-icon-medium);
+}
+
+.orderBookSheetTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+}
+
+.orderBookSheetClose {
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-radius-xs);
+  color: var(--r-color-neutral-black);
+  cursor: pointer;
+  display: grid;
+  padding: 0;
+  place-items: center;
+}
+
+.orderBookSheetClose:focus-visible {
+  box-shadow: var(--r-focus-ring);
+  outline: none;
+}
+
+.orderBookSheetTable {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Opened from the asset page: Buy / Sell, 12px / 16px / 24px around */
+.orderBookSheetFooter {
+  background: var(--r-color-neutral-white);
+  border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  flex: none;
+  padding: var(--r-space-3) var(--r-space-4) var(--r-space-6);
 }
 
 .inlineOrderBookPanel {
@@ -68,10 +126,6 @@
   }
   .tabsWrapper {
     background: var(--color-sand-200);
-  }
-
-  .orderBookPopup {
-    max-width: 100%;
   }
 }
 
@@ -162,10 +216,15 @@
   width: 1px;
 }
 
-/* Mobile card: let the buy/sell card grow with its content */
+/* Mobile ticket: the panel grows with its content; Buy / Sell tabs 44px
+   wide (Figma "Underlined tabs") */
 @media (--media-tablet) {
   .buySellRoot {
     flex: 1 0 auto;
     min-height: auto;
+  }
+
+  .sideTab {
+    min-width: 44px;
   }
 }

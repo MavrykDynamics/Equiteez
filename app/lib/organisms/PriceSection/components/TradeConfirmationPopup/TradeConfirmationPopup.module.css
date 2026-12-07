@@ -1,3 +1,5 @@
+@import "../../../../../styles/breakpoints.css";
+
 .popup {
   background: var(--r-color-neutral-white) !important;
   border: 0 !important;
@@ -153,5 +155,54 @@
 
   .actions {
     flex-direction: column;
+  }
+}
+
+/* Mobile trade page (Figma "Trade Mobile · Before Your First Investment"
+   8828:94180): a bottom sheet, 16px top radius and padding, the title
+   between the sheet's edges and its X, 16px between blocks; X closes it
+   (no Cancel) and Confirm sticks to the bottom over a divider */
+@media (--media-tablet) {
+  .popup {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - var(--r-space-16));
+    border-radius: var(--r-radius-md) var(--r-radius-md) 0 0 !important;
+  }
+
+  .content {
+    padding: var(--r-space-4) var(--r-space-4) 0 !important;
+  }
+
+  .content > div:first-child {
+    top: var(--r-space-4) !important;
+    right: var(--r-space-4) !important;
+  }
+
+  .inner,
+  .headingGroup,
+  .headingCopy {
+    gap: var(--r-space-4);
+  }
+
+  .title {
+    padding-inline: var(--r-space-8);
+    font-size: var(--r-font-size-heading-h7);
+    line-height: var(--r-line-height-heading-h7);
+    letter-spacing: 0.16px;
+  }
+
+  .actions {
+    position: sticky;
+    bottom: 0;
+    width: auto;
+    margin-inline: calc(-1 * var(--r-space-4));
+    padding: var(--r-space-3) var(--r-space-4) var(--r-space-6);
+    background: var(--r-color-neutral-white);
+    border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  }
+
+  .cancelButton {
+    display: none;
   }
 }

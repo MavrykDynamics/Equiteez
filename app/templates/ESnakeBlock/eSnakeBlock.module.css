@@ -1,3 +1,5 @@
+@import "../../styles/breakpoints.css";
+
 .progressBar {
   position: relative;
   height: 2px;
@@ -80,4 +82,63 @@
   font-weight: var(--r-font-weight-regular);
   line-height: var(--r-line-height-body-s);
   letter-spacing: var(--r-letter-spacing-body);
+}
+
+/* Mobile (Figma "Trade Mobile · Ticket" 8813:11735): 25 / 50 / 75 / 100%
+   buttons in place of the slider, 8px apart; the chosen one is black */
+.percentButtons {
+  display: none;
+}
+
+@media (--media-tablet) {
+  .slider {
+    display: none !important;
+  }
+
+  .percentButtons {
+    display: flex;
+    gap: var(--r-space-2);
+    width: 100%;
+  }
+}
+
+.percentButton {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--r-space-2) var(--r-space-4);
+  color: var(--r-color-neutral-black);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  font-weight: var(--r-font-weight-regular);
+  line-height: var(--r-line-height-body-sm);
+  white-space: nowrap;
+  background: var(--r-color-neutral-white);
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: var(--r-radius-pill);
+  cursor: pointer;
+  transition:
+    background-color var(--r-transition-duration-fast) ease,
+    border-color var(--r-transition-duration-fast) ease,
+    color var(--r-transition-duration-fast) ease;
+}
+
+.percentButton:hover:not(:disabled) {
+  border-color: var(--r-color-neutral-300);
+}
+
+.percentButtonSelected,
+.percentButtonSelected:hover:not(:disabled) {
+  color: var(--r-color-neutral-white);
+  background: var(--r-color-neutral-black);
+  border-color: var(--r-color-neutral-black);
+}
+
+.percentButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.percentButton:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
 }

@@ -399,33 +399,36 @@ export const BuySellScreen: FC<BuySellScreenProps> = ({
         </div>
       )}
 
-      <Button
-        className={clsx(
-          styles.submitButton,
-          isDisconnected
-            ? styles.connectSubmitButton
-            : isBuyAction
-              ? styles.buySubmitButton
-              : styles.sellSubmitButton,
-          continueButtonClassName
-        )}
-        onClick={
-          isDisconnected ? () => openConnectWallet() : handleContinueClick
-        }
-        disabled={!isDisconnected && (isContinueDisabled || isEstimatingFee)}
-        isLoading={!isDisconnected && isLoading}
-        size="custom"
-        textVariant="caption"
-        variant="custom"
-      >
-        {isDisconnected ? (
-          "Connect Wallet"
-        ) : isEstimatingFee && !isLoading ? (
-          <EstimatingFeeLabel />
-        ) : (
-          getStatusLabel(status, isBuyAction ? "Buy" : "Sell")
-        )}
-      </Button>
+      {/* Mobile ticket: sticks to the bottom while the form scrolls */}
+      <div className={styles.submitBar}>
+        <Button
+          className={clsx(
+            styles.submitButton,
+            isDisconnected
+              ? styles.connectSubmitButton
+              : isBuyAction
+                ? styles.buySubmitButton
+                : styles.sellSubmitButton,
+            continueButtonClassName
+          )}
+          onClick={
+            isDisconnected ? () => openConnectWallet() : handleContinueClick
+          }
+          disabled={!isDisconnected && (isContinueDisabled || isEstimatingFee)}
+          isLoading={!isDisconnected && isLoading}
+          size="custom"
+          textVariant="caption"
+          variant="custom"
+        >
+          {isDisconnected ? (
+            "Connect Wallet"
+          ) : isEstimatingFee && !isLoading ? (
+            <EstimatingFeeLabel />
+          ) : (
+            getStatusLabel(status, isBuyAction ? "Buy" : "Sell")
+          )}
+        </Button>
+      </div>
     </div>
   );
 };

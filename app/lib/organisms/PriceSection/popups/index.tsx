@@ -75,9 +75,10 @@ import {
   useOrderbookTokenMetadata,
   type OrderbookTokenMetadata,
 } from "../hooks/useOrderbookTokenMetadata";
-import { PopupWithIcon } from "~/templates/PopupWIthIcon/PopupWithIcon";
+import CustomPopup from "~/lib/organisms/CustomPopup/CustomPopup";
 import { OrderBookTable } from "~/lib/organisms/OrderBookPopup/OrderBookTable";
 import { RIcon } from "~/lib/atoms/RIcon/RIcon";
+import { RText } from "~/lib/atoms/RTypography/RText";
 import {
   getOrderExpiryTimestamp,
   type OrderExpiryPeriodId,
@@ -111,6 +112,8 @@ type BuySellContentProps = {
   onRetryConfig: () => void;
   isOrderBookOpen: boolean;
   orderBookContainer?: HTMLElement | null;
+  /** Mobile Order Book sheet: shown under the book (Buy / Sell) */
+  orderBookFooter?: React.ReactNode;
   onSuccessfulTransaction?: (metadata: ContractActionSuccessMetadata) => void;
   onOrderBookVisibilityChange?: (isVisible: boolean) => void;
   orderType: OrderType;
@@ -144,6 +147,7 @@ const BuySellForm: FC<
   onRetryConfig,
   isOrderBookOpen,
   orderBookContainer,
+  orderBookFooter,
   onSuccessfulTransaction,
   onOrderBookVisibilityChange,
   orderType,
@@ -1103,15 +1107,40 @@ const BuySellForm: FC<
           orderBookContainer
         )
       ) : (
-        <PopupWithIcon
+        // Mobile (Figma "Trade Mobile · Order Book" 8828:96926): a bottom
+        // sheet titled with the asset; the book scrolls inside it
+        <CustomPopup
+          className={styles.orderBookSheet}
+          contentLabel={`${asset.metadata.name} Order Book`}
+          contentPosition="bottom"
           isOpen={isOrderBookOpen}
           onRequestClose={closeOrderBook}
-          contentClassName={styles.orderBookPopupContent}
-          contentPosition="right"
-          className={clsx("bg-white", styles.orderBookPopup)}
         >
-          {orderBookTable}
-        </PopupWithIcon>
+          <div className={styles.orderBookSheetBody}>
+            <div className={styles.orderBookSheetHeader}>
+              <span aria-hidden="true" className={styles.orderBookSheetSlot} />
+              <RText
+                className={styles.orderBookSheetTitle}
+                size="body-m"
+                weight="medium"
+              >
+                {asset.metadata.name}
+              </RText>
+              <button
+                aria-label="Hide Order Book"
+                className={styles.orderBookSheetClose}
+                onClick={closeOrderBook}
+                type="button"
+              >
+                <RIcon name="close" size="medium" />
+              </button>
+            </div>
+            <div className={styles.orderBookSheetTable}>{orderBookTable}</div>
+          </div>
+          {orderBookFooter ? (
+            <div className={styles.orderBookSheetFooter}>{orderBookFooter}</div>
+          ) : null}
+        </CustomPopup>
       )}
       <TradeConfirmationPopup
         isOpen={!hasOrders && isTradeConfirmationOpen}

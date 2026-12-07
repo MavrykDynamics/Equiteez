@@ -1,3 +1,5 @@
+@import "../../../styles/breakpoints.css";
+
 .toasterContainer {
   position: fixed;
   top: 12px;
@@ -9,6 +11,18 @@
   width: 400px;
   max-width: calc(100vw - 24px);
   background: transparent;
+}
+
+/* Mobile (Figma "Trade Mobile", Toast Messages at 16 / 62px): under the
+   top bar, full width with 16px sides, over the content */
+@media (--media-tablet) {
+  .toasterContainer {
+    top: 62px;
+    right: var(--r-space-4);
+    left: var(--r-space-4);
+    width: auto;
+    max-width: none;
+  }
 }
 
 @keyframes revealFromRight {
