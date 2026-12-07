@@ -56,8 +56,11 @@ export type RIconName =
   | "upload"
   | "warning"
   | "nav-discovery"
+  | "nav-discovery-filled"
   | "nav-portfolio"
+  | "nav-portfolio-filled"
   | "nav-trade"
+  | "nav-trade-filled"
   | "web";
 
 export type RIconSize = "small" | "medium";
@@ -369,6 +372,8 @@ const rIconPaths: Record<RIconName, ReactNode> = {
       <path d="M12 4a12 12 0 0 0 0 16" />
     </>
   ),
+  // Figma "TabBar" (6053:44870): 1px outlines for the tabs, the selected
+  // tab's "op" icons filled (white lines cut out of the black shape)
   "nav-trade": (
     <>
       <path
@@ -376,8 +381,18 @@ const rIconPaths: Record<RIconName, ReactNode> = {
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
+        strokeWidth={1}
       />
     </>
+  ),
+  "nav-trade-filled": (
+    <path
+      d="M16 19L19 16L16 13M19 16H5M8 5L5 8L8 11M5 8H19"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={1.5}
+    />
   ),
   "nav-portfolio": (
     <>
@@ -386,6 +401,23 @@ const rIconPaths: Record<RIconName, ReactNode> = {
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
+        strokeWidth={1}
+      />
+    </>
+  ),
+  "nav-portfolio-filled": (
+    <>
+      <path
+        d="M12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12C21 16.9706 16.9706 21 12 21Z"
+        fill="currentColor"
+        stroke="none"
+      />
+      <path
+        d="M18 18.5L12 12V3M21 12H12"
+        stroke="#fff"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1}
       />
     </>
   ),
@@ -399,12 +431,31 @@ const rIconPaths: Record<RIconName, ReactNode> = {
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
+        strokeWidth={1}
       />
       <path
         d="M10.5 10.5L16 8L13.5 13.5L8 16L10.5 10.5Z"
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
+        strokeWidth={1}
+      />
+    </>
+  ),
+  "nav-discovery-filled": (
+    <>
+      <path
+        d="M3 12C3 16.9706 7.02944 21 12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12Z"
+        fill="currentColor"
+        stroke="none"
+      />
+      <path
+        d="M10.5 10.5L16 8L13.5 13.5L8 16L10.5 10.5Z"
+        fill="currentColor"
+        stroke="#fff"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1}
       />
     </>
   ),
