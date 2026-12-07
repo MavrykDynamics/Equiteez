@@ -1,3 +1,5 @@
+@import "../../../../../styles/breakpoints.css";
+
 .overlay {
   display: flex;
   align-items: center;
@@ -622,6 +624,24 @@
 .panel .statusContent {
   gap: var(--r-space-4);
   padding: 0;
+}
+
+/* Phones: the wallet panel is a full-screen page, so the form fills it and
+   Withdraw Funds sits at the bottom when the fields leave room */
+@media (--media-phone-max) {
+  .panel {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .panel .content {
+    flex: 1 0 auto;
+  }
+
+  .panel .submitButton {
+    margin-top: auto;
+  }
 }
 
 /* No room below the asset select in the header panel: open the menu upwards */
