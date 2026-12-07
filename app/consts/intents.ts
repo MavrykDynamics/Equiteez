@@ -76,6 +76,105 @@ export const INTENTS_EVM_CHAINS = [
   gnosis,
 ] as const;
 
+export type IntentsEvmChainId = (typeof INTENTS_EVM_CHAINS)[number]["id"];
+
+/**
+ * Public RPCs per EVM source chain, tried in order (viem `fallback`). Each one
+ * answers browser requests from any origin (CORS) and was checked on
+ * 2026-12-07. viem's own defaults are not used for Ethereum (`eth.merkle.io`
+ * rate-limits browsers) and Polygon (`polygon-rpc.com` no longer serves free
+ * traffic). Public endpoints can throttle or close at any time: set
+ * `INTENTS_EVM_RPC_URLS` to a keyed provider for production traffic.
+ */
+const INTENTS_EVM_PUBLIC_RPC_URLS: Record<
+  IntentsEvmChainId,
+  readonly string[]
+> = {
+  1: [
+    "https://ethereum-rpc.publicnode.com",
+    "https://eth.drpc.org",
+    "https://1rpc.io/eth",
+  ],
+  42161: [
+    "https://arb1.arbitrum.io/rpc",
+    "https://arbitrum-one-rpc.publicnode.com",
+    "https://arbitrum.drpc.org",
+  ],
+  8453: [
+    "https://mainnet.base.org",
+    "https://base-rpc.publicnode.com",
+    "https://base.drpc.org",
+  ],
+  10: [
+    "https://mainnet.optimism.io",
+    "https://optimism-rpc.publicnode.com",
+    "https://optimism.drpc.org",
+  ],
+  137: [
+    "https://polygon-bor-rpc.publicnode.com",
+    "https://polygon.drpc.org",
+    "https://1rpc.io/matic",
+  ],
+  56: ["https://56.rpc.thirdweb.com", "https://bsc-rpc.publicnode.com"],
+  43114: [
+    "https://api.avax.network/ext/bc/C/rpc",
+    "https://avalanche-c-chain-rpc.publicnode.com",
+    "https://avalanche.drpc.org",
+  ],
+  100: [
+    "https://rpc.gnosischain.com",
+    "https://gnosis-rpc.publicnode.com",
+    "https://gnosis.drpc.org",
+  ],
+};
+
+const RPC_OVERRIDE_ENTRY = /^(\d+)=(https:\/\/\S+)$/;
+
+/**
+ * `INTENTS_EVM_RPC_URLS`: comma-separated `<chainId>=<https URL>` entries,
+ * e.g. `1=https://eth-mainnet.example/KEY,137=https://polygon.example/KEY`.
+ * A chain may be listed more than once; its URLs are tried in that order,
+ * before the public ones. Invalid entries are skipped (never logged: URLs may
+ * carry API keys).
+ */
+export function parseEvmRpcOverrides(
+  value: string | undefined
+): Record<number, string[]> {
+  const overrides: Record<number, string[]> = {};
+  let skipped = 0;
+  for (const entry of (value ?? "").split(",")) {
+    const item = entry.trim();
+    if (!item) continue;
+    const match = RPC_OVERRIDE_ENTRY.exec(item);
+    if (!match) {
+      skipped += 1;
+      continue;
+    }
+    const chainId = Number(match[1]);
+    (overrides[chainId] ??= []).push(match[2]);
+  }
+  if (skipped)
+    console.warn(
+      `INTENTS_EVM_RPC_URLS: ${skipped} entr${skipped === 1 ? "y is" : "ies are"} not "<chainId>=<https URL>" and ${skipped === 1 ? "was" : "were"} ignored.`
+    );
+  return overrides;
+}
+
+const INTENTS_EVM_RPC_OVERRIDES = parseEvmRpcOverrides(
+  env("INTENTS_EVM_RPC_URLS")
+);
+
+/** RPC URLs of an EVM source chain, in the order they are tried. */
+export const getIntentsEvmRpcUrls = (
+  chainId: IntentsEvmChainId,
+  overrides: Record<number, string[]> = INTENTS_EVM_RPC_OVERRIDES
+): string[] => [
+  ...new Set([
+    ...(overrides[chainId] ?? []),
+    ...INTENTS_EVM_PUBLIC_RPC_URLS[chainId],
+  ]),
+];
+
 /**
  * Network reads for non-EVM wallets (balances, Solana blockhashes). Public
  * endpoints by default; set a dedicated RPC for production traffic.

@@ -30,6 +30,7 @@ unchanged by this feature.
 | `INTENTS_API_PROXY_TARGET` | — | Dev only: Vite proxies `/intents-api/*` here (the Gateway CORS allowlist has no localhost). |
 | `INTENTS_ENV` | origin of the API | Scope of persisted operations; override only if two URLs are the same backend. |
 | `INTENTS_API_MODE` | `http` | `mock` uses the in-browser simulator. |
+| `INTENTS_EVM_RPC_URLS` | — | EVM RPCs tried before the built-in public ones: comma-separated `<chainId>=<https URL>` (a chain may repeat), e.g. `1=https://…,137=https://…`. Use a keyed provider in production. |
 | `INTENTS_SOLANA_RPC_URL` | `https://api.mainnet-beta.solana.com` | Solana balances, mint lookups and blockhashes. Use a dedicated RPC in production. |
 | `INTENTS_NEAR_RPC_URL` | `https://free.rpc.fastnear.com` | NEAR balances and token storage registration. |
 | `INTENTS_APTOS_API_URL` | `https://api.mainnet.aptoslabs.com/v1` | Aptos balances (view API). |
@@ -42,8 +43,13 @@ read per asset of a connected Solana, NEAR, Aptos or Bitcoin wallet (at most
 four at a time).
 
 The EVM source chains (`INTENTS_EVM_CHAINS`: Ethereum, Arbitrum One, Base, OP,
-Polygon, BNB, Avalanche, Gnosis) are registered in wagmi on public RPCs so a
-connected wallet can read balances and send. The direct bridge chain
+Polygon, BNB, Avalanche, Gnosis) are registered in wagmi so a connected wallet
+can read balances and send. Each chain tries its RPCs in order (viem
+`fallback`): `INTENTS_EVM_RPC_URLS` first, then two or three public RPCs that
+accept browser requests (`INTENTS_EVM_PUBLIC_RPC_URLS` in
+`app/consts/intents.ts`). viem's defaults are not used for Ethereum
+(`eth.merkle.io` rate-limits browsers, surfacing as CORS errors) and Polygon
+(`polygon-rpc.com` no longer serves free traffic). The direct bridge chain
 (Arbitrum Sepolia) stays first.
 
 ### Metadata and availability
