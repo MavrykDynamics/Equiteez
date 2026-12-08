@@ -20,6 +20,8 @@ type IntentsWalletsStepProps = {
   recipient: string | null;
   /** What the connected EVM wallet holds ("Found balances on Base."). */
   holdingsHint?: string | null;
+  /** 1Click is off: only the direct bridge, sent from the EVM wallet. */
+  isBridgeOnly?: boolean;
   isMavrykBusy: boolean;
   onConnectMavryk: () => Promise<void> | void;
   onContinue: () => void;
@@ -36,6 +38,7 @@ export function IntentsWalletsStep({
   walletIcon,
   recipient,
   holdingsHint,
+  isBridgeOnly = false,
   isMavrykBusy,
   onConnectMavryk,
   onContinue,
@@ -46,7 +49,9 @@ export function IntentsWalletsStep({
   const hint = !recipient
     ? "Connect your Mavryk wallet to continue."
     : !userAddress
-      ? "Your Mavryk wallet is already connected. Connect the external wallet you'll send from, or continue to pay from any wallet or exchange."
+      ? isBridgeOnly
+        ? "Your Mavryk wallet is already connected. Connect the external wallet you'll send from."
+        : "Your Mavryk wallet is already connected. Connect the external wallet you'll send from, or continue to pay from any wallet or exchange."
       : holdingsHint;
 
   return (

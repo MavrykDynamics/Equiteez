@@ -23,7 +23,12 @@ import styles from "./IntentsTokenMenu.module.css";
 type IntentsTokenMenuProps = {
   deposit: Pick<
     IntentsDepositController,
-    "catalog" | "selected" | "holdings" | "walletAddress" | "selectAsset"
+    | "catalog"
+    | "isBridgeOnly"
+    | "selected"
+    | "holdings"
+    | "walletAddress"
+    | "selectAsset"
   >;
   onDone: () => void;
 };
@@ -35,7 +40,14 @@ type IntentsTokenMenuProps = {
  * keeps paying from another wallet or an exchange possible.
  */
 export function IntentsTokenMenu({ deposit, onDone }: IntentsTokenMenuProps) {
-  const { catalog, selected, holdings, walletAddress, selectAsset } = deposit;
+  const {
+    catalog,
+    isBridgeOnly,
+    selected,
+    holdings,
+    walletAddress,
+    selectAsset,
+  } = deposit;
   const [search, setSearch] = useState("");
   const [symbol, setSymbol] = useState<string | null>(null);
   const [isShowingAll, setIsShowingAll] = useState(false);
@@ -65,11 +77,16 @@ export function IntentsTokenMenu({ deposit, onDone }: IntentsTokenMenuProps) {
   const walletLabel = walletAddress
     ? shortenHash(walletAddress)
     : "your wallet";
-  const hint = listing.isScanning
-    ? "Checking your balances…"
-    : walletAddress && listing.isEvmScanEmpty
-      ? `No supported assets found in ${walletLabel}. You can still pay from another wallet or an exchange.`
-      : null;
+  // Without 1Click only the direct bridge token is listed.
+  const hint = isBridgeOnly
+    ? "Other networks are unavailable right now."
+    : catalog.status === "loading"
+      ? "Loading more networks…"
+      : listing.isScanning
+        ? "Checking your balances…"
+        : walletAddress && listing.isEvmScanEmpty
+          ? `No supported assets found in ${walletLabel}. You can still pay from another wallet or an exchange.`
+          : null;
 
   const handleSelect = (assetId: string) => {
     if (assetId !== selected?.assetId) selectAsset(assetId);

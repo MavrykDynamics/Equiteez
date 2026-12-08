@@ -81,6 +81,7 @@ export function IntentsDetailsStep({
   const {
     catalog,
     catalogError,
+    isBridgeOnly,
     selected,
     network,
     destination,
@@ -115,16 +116,7 @@ export function IntentsDetailsStep({
     switchToSource,
   } = deposit;
 
-  if (catalog.status === "loading")
-    return (
-      <div className={styles.step}>
-        <p className={styles.hint} role="status">
-          Loading supported assets…
-        </p>
-      </div>
-    );
-
-  // The bridge is always offered, so the form stays usable without 1Click.
+  // The bridge is always offered, so the form never waits on 1Click.
   if (!selected || !network)
     return (
       <div className={styles.step}>
@@ -257,6 +249,25 @@ export function IntentsDetailsStep({
         network={network}
         onChooseWallet={() => onOpenPicker("wallet")}
       />
+
+      {isBridgeOnly && (
+        <div className={styles.networkNotice} role="status">
+          <span>
+            Other networks are unavailable right now. You can still deposit{" "}
+            {symbol} from {network.name}.
+          </span>
+          {catalog.status === "error" && (
+            <RButton
+              onClick={() => void catalog.refetch()}
+              size="small"
+              tone="black"
+              variant="secondary"
+            >
+              Try Again
+            </RButton>
+          )}
+        </div>
+      )}
 
       <div className={styles.field}>
         <RCustomDropdown

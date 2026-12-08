@@ -800,6 +800,7 @@ describe("direct bridge (USDT on the bridge chain)", () => {
     const ids = mocks.result.catalog.options.map((option) => option.assetId);
     expect(ids[0]).toBe(INTENT_BRIDGE_OPTION.assetId);
     expect(ids).toContain(fixtureOption.assetId);
+    expect(mocks.result.isBridgeOnly).toBe(false);
   });
 
   it("stays available when the 1Click metadata is not", async () => {
@@ -810,6 +811,7 @@ describe("direct bridge (USDT on the bridge chain)", () => {
       mocks.result.catalog.options.map((option) => option.assetId)
     ).toEqual([INTENT_BRIDGE_OPTION.assetId]);
     expect(mocks.result.isBridge).toBe(true);
+    expect(mocks.result.isBridgeOnly).toBe(true);
   });
 
   it("reviews 1:1 into wUSDT without a 1Click preview or refund address", async () => {

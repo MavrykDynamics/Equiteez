@@ -44,16 +44,19 @@ const stepLabels: Record<IntentsFormStep, string> = {
 /** What the connected EVM wallet holds, for the wallets step; null while unknown. */
 function getEvmHoldingsHint(
   options: readonly IntentSourceOption[],
-  holdings: IntentHoldings
+  holdings: IntentHoldings,
+  isBridgeOnly: boolean
 ) {
   const evm = options.filter((option) => option.network.family === "evm");
   const names = groupIntentNetworks(evm)
     .filter((group) => hasFundedResult(holdings, group.options))
     .map((group) => group.network.name);
   if (names.length) return `Found balances on ${names.join(", ")}.`;
-  return isHoldingsScanEmpty(holdings, evm)
-    ? "No supported assets found in this wallet. You can still pay from any wallet or exchange."
-    : null;
+  if (!isHoldingsScanEmpty(holdings, evm)) return null;
+  // The direct bridge is sent from the connected wallet only.
+  return isBridgeOnly
+    ? "No supported assets found in this wallet."
+    : "No supported assets found in this wallet. You can still pay from any wallet or exchange.";
 }
 
 /** "Any Network": Step 1. Connect, then Step 2. Deposit. */
@@ -72,8 +75,13 @@ export function IntentsView({
   onOpenPicker,
 }: IntentsViewProps) {
   const holdingsHint = useMemo(
-    () => getEvmHoldingsHint(deposit.catalog.options, deposit.holdings),
-    [deposit.catalog.options, deposit.holdings]
+    () =>
+      getEvmHoldingsHint(
+        deposit.catalog.options,
+        deposit.holdings,
+        deposit.isBridgeOnly
+      ),
+    [deposit.catalog.options, deposit.holdings, deposit.isBridgeOnly]
   );
   return (
     <div
@@ -100,6 +108,7 @@ export function IntentsView({
         <IntentsWalletsStep
           ethereumWallet={ethereumWallet}
           holdingsHint={holdingsHint}
+          isBridgeOnly={deposit.isBridgeOnly}
           isMavrykBusy={isMavrykBusy}
           onConnectMavryk={onConnectMavryk}
           onContinue={() => onStepChange("details")}

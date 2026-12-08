@@ -50,6 +50,7 @@ function controller(
       refetch: vi.fn(),
     },
     catalogError: null,
+    isBridgeOnly: false,
     selected: fixtureOption,
     network: fixtureOption.network,
     destination: fixtureCatalog.settlement!.destination,
@@ -296,14 +297,11 @@ describe("IntentsView details step", () => {
     expect(html).not.toContain("Review Deposit");
   });
 
-  it.each([
-    ["loading", "Loading supported assets"],
-    ["error", "unavailable right now. From Mavryk still works."],
-  ] as const)("renders the %s catalog state", (status, text) => {
+  it("renders the error catalog state when nothing is offered", () => {
     const html = render({
       deposit: controller({
         catalog: {
-          status,
+          status: "error",
           error: null,
           options: [],
           refetch: vi.fn(),
@@ -312,8 +310,8 @@ describe("IntentsView details step", () => {
         network: undefined,
       }),
     });
-    expect(html).toContain(text);
-    if (status === "error") expect(html).toContain("Try Again");
+    expect(html).toContain("unavailable right now. From Mavryk still works.");
+    expect(html).toContain("Try Again");
   });
 
   it("keeps the form when 1Click is unavailable but an asset is offered", () => {
@@ -346,6 +344,65 @@ describe("IntentsView details step", () => {
       },
       ...overrides,
     });
+
+  it("keeps the bridge form while 1Click metadata is still loading", () => {
+    const html = render({
+      deposit: bridgeController({
+        catalog: {
+          status: "loading",
+          error: null,
+          options: [INTENT_BRIDGE_OPTION],
+          refetch: vi.fn(),
+        } as never,
+      }),
+    });
+    expect(html).not.toContain("Loading supported assets");
+    expect(html).not.toContain("Other networks are unavailable");
+    expect(html).toContain("Review Deposit");
+  });
+
+  it("goes on with the bridge alone when 1Click is off", () => {
+    const html = render({
+      deposit: bridgeController({
+        catalog: {
+          status: "error",
+          error: null,
+          options: [INTENT_BRIDGE_OPTION],
+          refetch: vi.fn(),
+        } as never,
+        isBridgeOnly: true,
+      }),
+    });
+    expect(html).not.toContain("Deposits are unavailable");
+    expect(html).toContain(
+      "Other networks are unavailable right now. You can still deposit USDT from Arbitrum Sepolia."
+    );
+    expect(html).toContain("Try Again");
+    expect(html).toContain("Review Deposit");
+  });
+
+  it("asks for the sending wallet only when 1Click is off", () => {
+    const disconnected = {
+      ...wallet,
+      userAddress: undefined,
+      isConnected: false,
+    } as unknown as EthereumContext;
+    const bridgeOnly = render({
+      deposit: bridgeController({ isBridgeOnly: true }),
+      ethereumWallet: disconnected,
+      step: "wallets",
+    });
+    expect(bridgeOnly).toContain(
+      "Connect the external wallet you&#x27;ll send from."
+    );
+    expect(bridgeOnly).not.toContain("any wallet or exchange");
+    const withIntents = render({
+      deposit: controller(),
+      ethereumWallet: disconnected,
+      step: "wallets",
+    });
+    expect(withIntents).toContain("any wallet or exchange");
+  });
 
   it("shows the bridge's 1:1 amount, network fee and time instead of a price", () => {
     const html = render({ deposit: bridgeController() });

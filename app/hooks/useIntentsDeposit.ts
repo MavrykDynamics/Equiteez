@@ -248,6 +248,11 @@ export function useIntentsDeposit({
     ],
     [catalog]
   );
+  // 1Click is off (service down, disabled, paused or empty): the deposit
+  // goes on with the direct bridge alone.
+  const isBridgeOnly =
+    catalogState.status !== "loading" &&
+    options.every((option) => isIntentBridgeOption(option));
   const settlement = catalog?.settlement;
   const selected = useMemo(
     () =>
@@ -981,6 +986,7 @@ export function useIntentsDeposit({
       settlement,
     },
     catalogError,
+    isBridgeOnly,
     selected,
     network,
     destination,

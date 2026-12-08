@@ -2,6 +2,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import type { IntentsDepositController } from "~/hooks/useIntentsDeposit";
+import { INTENT_BRIDGE_OPTION } from "~/lib/intents/intentBridge";
 import { fixtureCatalog, fixtureOption } from "~/lib/intents/intents.fixtures";
 import {
   emptyIntentHoldings,
@@ -17,7 +18,10 @@ const byNetwork = (key: string) =>
 const [eth] = byNetwork("eth");
 const arb = byNetwork("arb");
 
-const render = (holdings: IntentHoldings = emptyIntentHoldings) =>
+const render = (
+  holdings: IntentHoldings = emptyIntentHoldings,
+  overrides: Partial<IntentsDepositController> = {}
+) =>
   renderToString(
     <IntentsTokenMenu
       deposit={
@@ -27,10 +31,12 @@ const render = (holdings: IntentHoldings = emptyIntentHoldings) =>
             options: fixtureCatalog.options,
             refetch: vi.fn(),
           },
+          isBridgeOnly: false,
           selected: fixtureOption,
           holdings,
           walletAddress: wallet,
           selectAsset: vi.fn(),
+          ...overrides,
         } as unknown as IntentsDepositController
       }
       onDone={vi.fn()}
@@ -50,6 +56,26 @@ const networks = (html: string) =>
   ].filter((name) => new RegExp(`>${name}( · native)?<`).test(html));
 
 describe("IntentsTokenMenu", () => {
+  it("explains the single bridge token while 1Click is off or loading", () => {
+    const catalog = {
+      status: "error",
+      options: [INTENT_BRIDGE_OPTION],
+      refetch: vi.fn(),
+    } as unknown as IntentsDepositController["catalog"];
+    const off = render(emptyIntentHoldings, {
+      catalog,
+      isBridgeOnly: true,
+      selected: INTENT_BRIDGE_OPTION,
+    });
+    expect(off).toContain("Other networks are unavailable right now.");
+    expect(off).toContain("Arbitrum Sepolia");
+    const loading = render(emptyIntentHoldings, {
+      catalog: { ...catalog, status: "loading" },
+      selected: INTENT_BRIDGE_OPTION,
+    });
+    expect(loading).toContain("Loading more networks…");
+  });
+
   it("lists tokens of every network with symbol chips", () => {
     const html = render();
     expect(html).toContain("Search token or network");

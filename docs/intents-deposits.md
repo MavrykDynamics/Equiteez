@@ -84,8 +84,14 @@ Metadata is cached a minute and refetched when the user starts the review.
 source option built from the bridge allowlist: USDT on Arbitrum Sepolia
 (`INTENT_BRIDGE_NETWORK`, key `arbsep`, not in the 1Click network table) with
 `route: "bridge"`. `useIntentsDeposit` always lists it first; 1Click assets
-follow only while the catalog is `available`. When 1Click metadata fails or is
-paused, the form still works with this option alone.
+follow only while the catalog is `available`. The form never waits on the
+metadata: while it loads the bridge is already usable ("Loading more
+networks…" in the token menu). When 1Click is off (metadata failed, disabled,
+paused or empty) `isBridgeOnly` is set and the deposit goes on with this
+option alone: the details step says other networks are unavailable (with Try
+Again after an error), the token menu lists only the bridge token, and the
+wallets step drops "pay from any wallet or exchange", since the bridge is sent
+from the connected EVM wallet.
 
 | Step    | 1Click asset                                | Bridge option                                                                                                                                                                                                                           |
 | ------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
