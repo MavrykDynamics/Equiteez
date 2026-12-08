@@ -252,7 +252,7 @@
 }
 
 /* Phones (Figma "Mobile – Sign-in, restore, expired" 8665:1458): the sheet
-   takes the whole screen, 16px top and sides, 24px bottom (tablets keep the
+   takes the whole screen, 24px top and bottom, 16px sides (tablets keep the
    bottom sheet). Each step's buttons sit at the bottom: `pushDown` takes the
    free room above the first bottom block; `beforeFooter` (a note) and
    `footer` (the buttons) move after the rest. */
@@ -270,7 +270,7 @@
 
   .content {
     min-height: 100%;
-    padding: var(--r-space-4) var(--r-space-4) var(--r-space-6);
+    padding: var(--r-space-6) var(--r-space-4);
   }
 
   .form {
