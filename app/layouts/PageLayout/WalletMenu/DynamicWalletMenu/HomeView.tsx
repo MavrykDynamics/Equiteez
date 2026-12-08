@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import BigNumber from "bignumber.js";
 import { Link } from "@remix-run/react";
 import clsx from "clsx";
 
@@ -9,7 +10,7 @@ import { RIcon } from "~/lib/atoms/RIcon";
 import { RSkeleton } from "~/lib/atoms/RSkeleton";
 import { RTooltip } from "~/lib/atoms/RTooltip";
 import { RText } from "~/lib/atoms/RTypography/RText";
-import { toFiatPrice } from "~/lib/formaters/formaters";
+import { toFiatPrice, toLocalFormat } from "~/lib/formaters/formaters";
 import { formatTime } from "~/lib/utils/date";
 import { getTrimmedHash } from "~/lib/utils/hash";
 import { usePortfolioContext } from "~/providers/PortfolioProvider/portfolio.provider";
@@ -93,16 +94,25 @@ export function HomeView({
             {isPortfolioLoading ? (
               <RSkeleton className={styles.portfolioValueSkeleton} />
             ) : (
-              <span className={styles.portfolioValue}>
+              <span
+                className={styles.portfolioValue}
+                // The other state, drawn invisibly underneath: both take the
+                // wider of the two, so the eye button does not move
+                data-width={
+                  isValueHidden
+                    ? toWidthPlaceholder(totalValue)
+                    : HIDDEN_PORTFOLIO_VALUE
+                }
+              >
                 {isValueHidden ? (
-                  "$******"
+                  <span>{HIDDEN_PORTFOLIO_VALUE}</span>
                 ) : (
-                  <>
+                  <span>
                     $
                     <Money fiat tooltip={false}>
                       {totalValue}
                     </Money>
-                  </>
+                  </span>
                 )}
               </span>
             )}
@@ -369,4 +379,20 @@ function AssetRow({
       </span>
     </div>
   );
+}
+
+const HIDDEN_PORTFOLIO_VALUE = "$*****";
+
+/**
+ * The value as Money shows it in fiat with every digit a "0", e.g.
+ * "$00,000.00": as wide as the value (digits are tabular), without the real
+ * amount on the page
+ */
+function toWidthPlaceholder(value: BigNumber.Value) {
+  const formatted = toLocalFormat(value, {
+    decimalPlaces: 2,
+    roundingMode: BigNumber.ROUND_DOWN,
+  });
+
+  return `$${formatted.replace(/\d/g, "0")}`;
 }

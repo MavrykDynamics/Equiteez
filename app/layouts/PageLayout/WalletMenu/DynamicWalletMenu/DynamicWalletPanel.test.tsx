@@ -240,7 +240,7 @@ describe("DynamicWalletPanel", () => {
 
     await click("Hide portfolio value");
     expect(text()).not.toContain("12,450");
-    expect(text()).toContain("$******");
+    expect(text()).toContain("$*****");
 
     await click("Show portfolio value");
     expect(text()).toContain("12,450");
@@ -260,7 +260,7 @@ describe("DynamicWalletPanel", () => {
     act(() => root.unmount());
     root = createRoot(container);
     await render();
-    expect(text()).toContain("$******");
+    expect(text()).toContain("$*****");
 
     await click(/^VGRT/);
     expect(text()).toContain("**** VGRT");
