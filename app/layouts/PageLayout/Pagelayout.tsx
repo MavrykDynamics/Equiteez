@@ -11,7 +11,6 @@ import styles from "./Pagelayout.module.css";
 type PageLayoutProps = {
   bg?: string;
   includeContainer?: boolean;
-  includeFooter?: boolean;
   className?: string;
 } & PropsWithChildren;
 
@@ -25,7 +24,6 @@ type PageLayoutProps = {
 const PageLayout: FC<PageLayoutProps> = ({
   children,
   includeContainer = true,
-  includeFooter = true,
   className,
 }) => {
   return (
@@ -45,7 +43,8 @@ const PageLayout: FC<PageLayoutProps> = ({
         ) : (
           children
         )}
-        {includeFooter && <RFooter />}
+        {/* Desktop only: hidden below 1000px, where the tab bar takes over */}
+        <RFooter />
         <RBottomNavigation />
       </div>
     </div>

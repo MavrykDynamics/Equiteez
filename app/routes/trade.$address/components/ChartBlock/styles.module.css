@@ -458,8 +458,9 @@
     );
   }
 
+  /* Figma "Trade Mobile" chart card (8902:105351): 252px chart */
   .wrapper {
-    --chart-height: 356px;
+    --chart-height: 252px;
     width: 100%;
   }
 
@@ -468,9 +469,29 @@
     margin-bottom: 0;
   }
 
-  .chartHeader {
-    flex-direction: column;
-    gap: var(--r-space-3);
+  /* Price over its 24h change with Order Book on the right, then
+     "Price / Market Cap", the chart and the range tabs across the bottom,
+     8px apart. The header's wrappers step aside so their parts land in
+     this grid. */
+  .priceChart {
+    display: grid;
+    grid-template-areas:
+      "price action"
+      "change action"
+      "label label"
+      "chart chart"
+      "range range";
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--r-space-2) var(--r-space-2);
+  }
+
+  /* Scoped to the chart: the primary sale gallery uses the price group too */
+  .chartHeader,
+  .priceSummary,
+  .priceChart .priceLabelGroup,
+  .chartHeaderActions {
+    display: contents;
   }
 
   .currentPrice {
@@ -478,8 +499,53 @@
     line-height: var(--r-line-height-heading-h5);
   }
 
+  .priceChart .currentPrice {
+    grid-area: price;
+  }
+
+  /* Triangle 4px from the 14px change, under the price */
+  .priceChange {
+    grid-area: change;
+    min-height: 0;
+    margin-top: calc(-1 * var(--r-space-2));
+  }
+
+  /*
+   * Same 8×5 triangle as the Buy/Sell sheet: the icon's 24×20 viewBox is
+   * scaled so the triangle (with 0.5 around it) is 8×5, and the empty
+   * rest of the box is pulled in with negative margins
+   */
+  .priceChange svg {
+    flex: none;
+    width: 25.04px;
+    height: 20.87px;
+    margin: -7.83px calc(var(--r-space-1) - 8.52px) -7.83px -8.52px;
+    overflow: visible;
+  }
+
+  .priceChart .priceLabel {
+    grid-area: label;
+  }
+
   .chartHeaderAction {
-    display: none;
+    grid-area: action;
+    align-self: start;
+  }
+
+  .chartFrame {
+    grid-area: chart;
+    min-width: 0;
+  }
+
+  /* 1H … : equal tabs across the card */
+  .chartControls {
+    grid-area: range;
+    width: 100%;
+  }
+
+  .intervalButton {
+    flex: 1 1 0;
+    padding: var(--r-space-2) var(--r-space-4);
   }
 }
 

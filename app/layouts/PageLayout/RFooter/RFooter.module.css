@@ -5,6 +5,13 @@
   border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
 }
 
+/* Mobile: no footer, the bottom tab bar is the page's end */
+@media (--media-tablet) {
+  .footer {
+    display: none;
+  }
+}
+
 .inner {
   width: min(100%, 1440px);
   margin: 0 auto;

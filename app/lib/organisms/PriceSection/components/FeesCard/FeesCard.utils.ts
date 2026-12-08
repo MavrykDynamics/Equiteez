@@ -46,6 +46,10 @@ export const calculateOrderSummaryValues = ({
     orderbookFeeUsd,
     platformFeeUsd,
     pricePerShare: toFinitePositiveOrZero(pricePerShare),
-    totalValue: normalizedOrderValue.plus(platformFeeUsd),
+    // No amount entered yet: the total stays $0.00 instead of showing the
+    // fee alone, which read as if an order were already priced
+    totalValue: normalizedOrderValue.gt(0)
+      ? normalizedOrderValue.plus(platformFeeUsd)
+      : ZERO,
   };
 };

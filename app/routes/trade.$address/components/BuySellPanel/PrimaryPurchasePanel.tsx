@@ -21,6 +21,7 @@ import {
 } from "~/contracts/primaryPurchase.quote";
 import type { PrimaryPurchaseConfig } from "~/contracts/primaryPurchase.types";
 import { useUserContext } from "~/providers/UserProvider/user.provider";
+import { useConnectWallet } from "~/templates/ConnectWalletModal/connectWalletModal.context";
 import { useAssetsContext } from "~/providers/AssetsProvider/assets.provider";
 import { STATUS_IDLE } from "~/lib/ui/use-status-flag";
 import { RButton } from "~/lib/atoms/RButton";
@@ -46,14 +47,17 @@ type PurchaseQuery = ReturnType<typeof usePrimaryPurchase>;
 export function PrimaryPurchasePanel({
   asset,
   isDisconnected = false,
+  onPurchased,
 }: {
   asset: AssetType;
   isDisconnected?: boolean;
+  /** Mobile: closes the ticket once the purchase goes through */
+  onPurchased?: () => void;
 }) {
   return isDisconnected ? (
     <PrimaryPurchasePreview asset={asset} />
   ) : (
-    <ConnectedPrimaryPurchasePanel asset={asset} />
+    <ConnectedPrimaryPurchasePanel asset={asset} onPurchased={onPurchased} />
   );
 }
 
@@ -106,9 +110,16 @@ function PrimaryPurchasePreview({ asset }: { asset: AssetType }) {
   );
 }
 
-function ConnectedPrimaryPurchasePanel({ asset }: { asset: AssetType }) {
+function ConnectedPrimaryPurchasePanel({
+  asset,
+  onPurchased,
+}: {
+  asset: AssetType;
+  onPurchased?: () => void;
+}) {
   const query = usePrimaryPurchase(asset.address);
-  const { connect, isKyced } = useUserContext();
+  const openConnectWallet = useConnectWallet();
+  const { isKyced } = useUserContext();
   const config = query.data;
   const countdown = config?.countdown;
   const retry = () => {
@@ -134,8 +145,8 @@ function ConnectedPrimaryPurchasePanel({ asset }: { asset: AssetType }) {
               config?.unavailableReason ??
               "Primary purchases are temporarily unavailable."}
             {config && !config.wallet ? (
-              <button type="button" onClick={connect}>
-                Connect wallet
+              <button type="button" onClick={() => openConnectWallet()}>
+                Connect Wallet
               </button>
             ) : (
               <button type="button" onClick={retry}>
@@ -148,6 +159,7 @@ function ConnectedPrimaryPurchasePanel({ asset }: { asset: AssetType }) {
             key={`${config.launchName}:${config.wallet}`}
             asset={asset}
             config={config}
+            onPurchased={onPurchased}
             query={query}
           />
         )}
@@ -178,10 +190,12 @@ function ConnectedPrimaryPurchasePanel({ asset }: { asset: AssetType }) {
 function PrimaryPurchaseForm({
   asset,
   config,
+  onPurchased,
   query,
 }: {
   asset: AssetType;
   config: PrimaryPurchaseConfig;
+  onPurchased?: () => void;
   query: PurchaseQuery;
 }) {
   const { isKyced } = useUserContext();
@@ -322,10 +336,12 @@ function PrimaryPurchaseForm({
       },
     },
     {
+      action: "primary.purchase",
       onSuccess: (metadata) => {
         setAmount(undefined);
         setActionError(undefined);
         refreshAfterPurchase(metadata);
+        onPurchased?.();
       },
     }
   );
@@ -340,7 +356,7 @@ function PrimaryPurchaseForm({
             void refetch();
           }}
         >
-          Refresh purchase quote
+          Refresh Purchase Quote
         </button>
       )}
       <BuySellScreen
@@ -348,6 +364,7 @@ function PrimaryPurchaseForm({
         tokenAddress={asset.address}
         actionType={BUY}
         actionCb={invokeAction}
+        capabilityAction="primary.purchase"
         amount={paymentAmount}
         setAmount={setBudget}
         total={paymentAmount}

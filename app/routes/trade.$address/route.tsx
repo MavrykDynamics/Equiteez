@@ -1,5 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useNavigate, useParams } from "@remix-run/react";
 import clsx from "clsx";
 
@@ -8,7 +7,10 @@ import { AssetDetails } from "./components/AssetDetails/AssetDetails";
 import { Container } from "~/lib/atoms/Container/Container";
 import { useAssetsContext } from "~/providers/AssetsProvider/assets.provider";
 import { AssetTabs } from "~/routes/trade.$address/components/AssetTabs/AssetTabs";
-import { BuySellPanel } from "~/routes/trade.$address/components/BuySellPanel/BuySellPanel";
+import {
+  BuySellPanel,
+  type OrderSideRequest,
+} from "~/routes/trade.$address/components/BuySellPanel/BuySellPanel";
 import { ChartBlock } from "~/routes/trade.$address/components/ChartBlock/ChartBlock";
 import { RChartStats } from "./components/ChartBlock/RChartStats";
 import styles from "./styles.module.css";
@@ -20,6 +22,10 @@ import { RPrimarySaleSummary } from "./components/RPrimarySaleSummary/RPrimarySa
 import { RPrimaryPriceLabelGroup } from "./components/RPriceLabelGroup/RPrimaryPriceLabelGroup";
 import { TradePageSkeleton } from "./components/TradePageSkeleton/TradePageSkeleton";
 import { RSkeletonReveal } from "~/lib/atoms/RSkeleton";
+import type { OrderType } from "~/lib/organisms/PriceSection/consts";
+import { RMobileTradeBar } from "./components/RMobileTrade/RMobileTradeBar";
+import { RTradeTicket } from "./components/RMobileTrade/RTradeTicket";
+import mobileTradeStyles from "./components/RMobileTrade/RMobileTrade.module.css";
 
 const MOBILE_QUERY = `(max-width: ${TABLET_WIDTH}px)`;
 
@@ -48,12 +54,21 @@ export default function TradePage() {
   const isDesktop = !isMobile;
   const [orderBookContainer, setOrderBookContainer] =
     useState<HTMLDivElement | null>(null);
-  // Mobile: the buy/sell panel moves into a swipeable slide next to the chart
-  const [mobileBuySellSlot, setMobileBuySellSlot] =
-    useState<HTMLDivElement | null>(null);
+  // Mobile: Buy / Sell open the order ticket, a full-screen modal over the
+  // page, on that side
+  const [isTicketOpen, setIsTicketOpen] = useState(false);
+  const [sideRequest, setSideRequest] = useState<OrderSideRequest | null>(null);
+
+  const handleTrade = useCallback((side: OrderType) => {
+    setIsOrderBookOpen(false);
+    setSideRequest({ side, id: Date.now() });
+    setIsTicketOpen(true);
+  }, []);
+  const closeTicket = useCallback(() => setIsTicketOpen(false), []);
 
   useEffect(() => {
     setIsOrderBookOpen(false);
+    setIsTicketOpen(false);
   }, [address]);
 
   if (!asset) {
@@ -79,7 +94,7 @@ export default function TradePage() {
           variant="secondary"
           tone="black"
         >
-          Back to Home page
+          Back To Home Page
         </RButton>
       </Container>
     );
@@ -103,28 +118,31 @@ export default function TradePage() {
   );
 
   const buySellPanel = (
-    <div className={styles.buySellContainer}>
-      <BuySellPanel
-        key={`${asset.address}:${asset.orderbook?.address ?? ""}`}
-        asset={asset}
-        isPrimary={isPrimary}
-        isOrderBookOpen={isOrderBookOpen}
-        orderBookContainer={!isPrimary && isDesktop ? orderBookContainer : null}
-        setIsOrderBookOpen={setIsOrderBookOpen}
-      />
-    </div>
+    <BuySellPanel
+      key={`${asset.address}:${asset.orderbook?.address ?? ""}`}
+      asset={asset}
+      isPrimary={isPrimary}
+      isOrderBookOpen={isOrderBookOpen}
+      orderBookContainer={!isPrimary && isDesktop ? orderBookContainer : null}
+      // Mobile Order Book sheet opened from the page: Buy / Sell under it
+      orderBookFooter={
+        isMobile && !isTicketOpen ? (
+          <RMobileTradeBar
+            className={mobileTradeStyles.sheetTradeBar}
+            isPrimary={isPrimary}
+            onTrade={handleTrade}
+          />
+        ) : undefined
+      }
+      onOrderPlaced={isMobile ? closeTicket : undefined}
+      setIsOrderBookOpen={setIsOrderBookOpen}
+      sideRequest={sideRequest}
+    />
   );
 
   return (
     <RSkeletonReveal isLoading={false} skeleton={<TradePageSkeleton />}>
       <Container className={styles.tradeContainer}>
-        <RText
-          className={styles.viewOnlyNotice}
-          color="neutral-700"
-          size="body-s"
-        >
-          View-only on mobile. Open on desktop to trade.
-        </RText>
         <div className={clsx(styles.contentBlock, isPrimary && styles.primary)}>
           <div className={styles.mainContent}>
             <AssetDetails asset={asset} />
@@ -134,23 +152,14 @@ export default function TradePage() {
                 <RChartStats asset={asset} />
               </div>
             ) : (
-              <div className={styles.chartSlider}>
-                {/* Mobile: buy/sell card comes first, chart second */}
-                <div
-                  ref={setMobileBuySellSlot}
-                  className={styles.buySellSlide}
-                />
-                <div className={styles.chartSlide}>
-                  <ChartBlock
-                    asset={asset}
-                    isOrderBookOpen={isOrderBookOpen}
-                    orderBookContainerRef={setOrderBookContainer}
-                    onOrderBookToggle={() =>
-                      setIsOrderBookOpen((isOpen) => !isOpen)
-                    }
-                  />
-                </div>
-              </div>
+              <ChartBlock
+                asset={asset}
+                isOrderBookOpen={isOrderBookOpen}
+                orderBookContainerRef={setOrderBookContainer}
+                onOrderBookToggle={() =>
+                  setIsOrderBookOpen((isOpen) => !isOpen)
+                }
+              />
             )}
             {!isPrimary && (
               <div className={styles.chartStats}>
@@ -173,13 +182,32 @@ export default function TradePage() {
               ) : (
                 gallery
               )}
-              {!isPrimary && isMobile && mobileBuySellSlot
-                ? createPortal(buySellPanel, mobileBuySellSlot)
-                : buySellPanel}
+              {isMobile ? null : (
+                <div className={styles.buySellContainer}>{buySellPanel}</div>
+              )}
             </div>
           </div>
         </div>
       </Container>
+
+      {/* Mobile (Figma "Trade Mobile"): Buy / Sell stuck above the tab bar;
+          the ticket keeps the panel mounted while closed */}
+      {isMobile ? (
+        <>
+          <RMobileTradeBar isPrimary={isPrimary} onTrade={handleTrade} />
+          <RTradeTicket
+            asset={asset}
+            isOpen={isTicketOpen}
+            onClose={closeTicket}
+            onOrderBookOpen={
+              isPrimary ? undefined : () => setIsOrderBookOpen(true)
+            }
+            title={`${isPrimary ? "Buy" : "Trade"} ${asset.metadata.symbol}`}
+          >
+            {buySellPanel}
+          </RTradeTicket>
+        </>
+      ) : null}
     </RSkeletonReveal>
   );
 }

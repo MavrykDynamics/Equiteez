@@ -9,3 +9,12 @@ export function getTypeLabel(row: TransferHistoryItemType): string {
     return "Bridge Out";
   return row.type === "deposit" ? "Deposit" : "Withdraw";
 }
+
+/** "mavryk", "ethereum - mavryk", or "-" when the API omits both chains */
+export function formatTransferChains(row: TransferHistoryItemType): string {
+  const chains = [row.chain_from, row.chain_to].filter(
+    (chain): chain is string => Boolean(chain)
+  );
+
+  return [...new Set(chains)].join(" - ") || "-";
+}

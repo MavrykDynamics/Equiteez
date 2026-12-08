@@ -72,6 +72,7 @@ export function PortfolioGeneralStats({ stats }: PortfolioGeneralStatsProps) {
             </Money>
           </RHeading>
           <RPriceChange
+            className={styles.dayChange}
             size="body-sm"
             showPeriodLabel={true}
             amount={pnl24h}
@@ -114,6 +115,7 @@ export function PortfolioGeneralStats({ stats }: PortfolioGeneralStatsProps) {
           label="Est. Net Yield"
           color="accent-green-500"
           isLoading={isPortfolioLoading}
+          isValueLarge
           value={
             <>
               <Money fiat tooltip={false}>

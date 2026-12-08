@@ -60,6 +60,13 @@ vi.mock("./components/RPrimarySaleSummary/RPrimarySaleSummary", () => ({
 vi.mock("./components/RPriceLabelGroup/RPrimaryPriceLabelGroup", () => ({
   RPrimaryPriceLabelGroup: () => <div>Primary price</div>,
 }));
+// Mobile only (the server render is desktop)
+vi.mock("./components/RMobileTrade/RMobileTradeBar", () => ({
+  RMobileTradeBar: () => null,
+}));
+vi.mock("./components/RMobileTrade/RTradeTicket", () => ({
+  RTradeTicket: () => null,
+}));
 vi.mock("./components/AssetGallery/AssetGallerySlider", () => ({
   AssetGallerySlider: ({ size }: { size: string }) => <div>{size} gallery</div>,
 }));

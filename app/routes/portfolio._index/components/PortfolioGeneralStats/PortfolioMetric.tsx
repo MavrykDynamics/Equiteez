@@ -1,3 +1,5 @@
+import clsx from "clsx";
+
 import { RSkeleton, RSkeletonReveal } from "~/lib/atoms/RSkeleton";
 import { RHeading } from "~/lib/atoms/RTypography/RHeading";
 import { RText } from "~/lib/atoms/RTypography/RText";
@@ -10,6 +12,8 @@ type PortfolioMetricProps = {
   description: string;
   /** Swaps the value for a placeholder while its data is loading */
   isLoading?: boolean;
+  /** Phones: the value at 24 / 32px (Figma Number/XS) instead of 20 / 30px */
+  isValueLarge?: boolean;
   label: string;
   value: React.ReactNode;
 };
@@ -18,6 +22,7 @@ export function PortfolioMetric({
   color,
   description,
   isLoading = false,
+  isValueLarge = false,
   label,
   value,
 }: PortfolioMetricProps) {
@@ -38,7 +43,7 @@ export function PortfolioMetric({
       >
         <RHeading
           as="div"
-          className={styles.value}
+          className={clsx(styles.value, isValueLarge && styles.valueLarge)}
           color={color}
           size="h4"
           weight="medium"

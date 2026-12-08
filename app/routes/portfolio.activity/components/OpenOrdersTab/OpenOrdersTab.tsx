@@ -5,7 +5,7 @@ import { useDebounce } from "use-debounce";
 import { fetchWalletOpenOrders } from "~/lib/apis/rwa/orders/orders";
 import { useFreshQuery } from "~/lib/apis/rwa/freshness";
 import { Spinner } from "~/lib/atoms/Spinner";
-import { RPagination } from "~/lib/molecules/RPagination";
+import { RPagination, RPaginationSummary } from "~/lib/molecules/RPagination";
 import {
   getNextSortState,
   TableHeader,
@@ -215,6 +215,13 @@ export function OpenOrdersTab({
       </div>
       {total && totalPages > 0 ? (
         <div className={styles.paginationFooter}>
+          <RPaginationSummary
+            currentPage={page}
+            noun="orders"
+            pageItemCount={openOrdersQuery.data?.items.length ?? 0}
+            pageSize={openOrdersQuery.data?.per_page ?? 0}
+            totalItems={total}
+          />
           <RPagination
             ariaLabel="Open orders pagination"
             currentPage={page}

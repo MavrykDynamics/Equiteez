@@ -24,12 +24,20 @@ import { BuySellPanelSkeleton } from "./BuySellPanelSkeleton";
 import { RSkeletonReveal } from "~/lib/atoms/RSkeleton";
 import { PrimaryPurchasePanel } from "./PrimaryPurchasePanel";
 
+/** Mobile: Buy or Sell tapped on the asset page; a new id each tap */
+export type OrderSideRequest = { side: OrderType; id: number };
+
 type BuySellPanelProps = {
   asset: AssetType;
   isPrimary?: boolean;
   isOrderBookOpen: boolean;
   orderBookContainer?: HTMLElement | null;
+  /** Shown at the bottom of the mobile Order Book sheet */
+  orderBookFooter?: ReactNode;
+  /** Mobile: closes the ticket once an order or purchase goes through */
+  onOrderPlaced?: () => void;
   setIsOrderBookOpen: Dispatch<SetStateAction<boolean>>;
+  sideRequest?: OrderSideRequest | null;
 };
 
 const getOrderTypeFromSearchParam = (side: string | null): OrderType =>
@@ -39,7 +47,11 @@ export function BuySellPanel(props: BuySellPanelProps) {
   const { userAddress } = useUserContext();
 
   return props.isPrimary ? (
-    <PrimaryPurchasePanel asset={props.asset} isDisconnected={!userAddress} />
+    <PrimaryPurchasePanel
+      asset={props.asset}
+      isDisconnected={!userAddress}
+      onPurchased={props.onOrderPlaced}
+    />
   ) : (
     <SecondaryBuySellPanel {...props} />
   );
@@ -49,7 +61,10 @@ function SecondaryBuySellPanel({
   asset,
   isOrderBookOpen,
   orderBookContainer,
+  orderBookFooter,
+  onOrderPlaced,
   setIsOrderBookOpen,
+  sideRequest,
 }: BuySellPanelProps) {
   const invalidateFreshQueries = useFreshQueryInvalidation();
   const { hasOrders, refetchUserAccountStatus } = useUserContext();
@@ -63,6 +78,11 @@ function SecondaryBuySellPanel({
   useEffect(() => {
     setOrderType(getOrderTypeFromSearchParam(sideSearchParam));
   }, [sideSearchParam]);
+
+  // Mobile: the ticket opens on the side that was tapped
+  useEffect(() => {
+    if (sideRequest) setOrderType(sideRequest.side);
+  }, [sideRequest]);
 
   const handleSuccessfulTransaction = useCallback(
     (metadata: ContractActionSuccessMetadata) => {
@@ -83,8 +103,9 @@ function SecondaryBuySellPanel({
         }),
         refetchUserAccountStatusAfterFirstOrder,
       ]);
+      onOrderPlaced?.();
     },
-    [hasOrders, invalidateFreshQueries, refetchUserAccountStatus]
+    [hasOrders, invalidateFreshQueries, onOrderPlaced, refetchUserAccountStatus]
   );
 
   // Same RSkeletonReveal at the root of every branch, so it stays mounted and
@@ -130,6 +151,7 @@ function SecondaryBuySellPanel({
       }}
       isOrderBookOpen={isOrderBookOpen}
       orderBookContainer={orderBookContainer}
+      orderBookFooter={orderBookFooter}
       onSuccessfulTransaction={handleSuccessfulTransaction}
       orderType={orderType}
       setIsOrderBookOpen={setIsOrderBookOpen}
