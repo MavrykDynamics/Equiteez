@@ -603,9 +603,22 @@
   background: var(--r-color-neutral-100);
 }
 .transaction {
+  min-width: 0;
   color: var(--r-color-neutral-700);
 }
+.confirmed,
+.transactionDivider,
+.transaction button svg {
+  flex: none;
+}
+/* On a screen narrower than the pill the hash is cut, not wrapped */
+.transactionHash {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .transaction button {
+  min-width: 0;
   padding: 0;
   color: var(--r-color-neutral-black);
   background: transparent;
@@ -626,22 +639,56 @@
   padding: 0;
 }
 
-/* Phones: the wallet panel is a full-screen page, so the form fills it and
-   Withdraw Funds sits at the bottom when the fields leave room */
+/*
+ * The pill needs ~400px on one line: in the 384px wallet panel and on
+ * phones "Confirmed on-chain" and the hash go on two rows, so the hash
+ * stays on one line
+ */
+.panel .transactionPill {
+  flex-direction: column;
+  gap: var(--r-space-1);
+  padding: var(--r-space-2) var(--r-space-4);
+  border-radius: var(--r-radius-md);
+}
+
+.panel .transactionDivider {
+  display: none;
+}
+
 @media (--media-phone-max) {
-  .panel {
-    display: flex;
-    flex: 1 0 auto;
+  .transactionPill {
     flex-direction: column;
+    gap: var(--r-space-1);
+    border-radius: var(--r-radius-md);
   }
 
-  .panel .content {
-    flex: 1 0 auto;
+  .transactionDivider {
+    display: none;
   }
+}
 
-  .panel .submitButton {
-    margin-top: auto;
-  }
+/* The flow fills the wallet panel (a full-screen page on phones), and its
+   buttons sit at the bottom when the content leaves room: Withdraw Funds,
+   Close And Go To Portfolio, and the divider with OK */
+.panel {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.panel .content,
+.panel .statusContent {
+  flex: 1 0 auto;
+}
+
+.panel .submitButton,
+.panel .closeAction,
+.panel .successDivider {
+  margin-top: auto;
+}
+
+.panel .successDivider + .submitButton {
+  margin-top: 0;
 }
 
 /* No room below the asset select in the header panel: open the menu upwards */

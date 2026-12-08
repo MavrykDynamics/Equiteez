@@ -17,6 +17,7 @@ import BigNumber from "bignumber.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDebounce } from "use-debounce";
 import { useQuery } from "@apollo/client/index";
+import { useNavigate } from "@remix-run/react";
 
 import {
   FreshnessSource,
@@ -28,6 +29,7 @@ import {
   loadContract,
   toTransferParams,
 } from "~/lib/utils/helpers";
+import { ROUTES } from "~/consts/routes";
 import Money from "~/lib/atoms/Money";
 import { RButton } from "~/lib/atoms/RButton";
 import { RIcon } from "~/lib/atoms/RIcon";
@@ -96,6 +98,7 @@ export function WithdrawFlow({
   layout = "modal",
   onClose,
 }: WithdrawFlowProps) {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const invalidateFreshQueries = useFreshQueryInvalidation();
   const { bug, warning } = useToasterContext();
@@ -237,6 +240,12 @@ export function WithdrawFlow({
     setIsFallbackDelayElapsed(false);
     setSelectedAssetSlug(undefined);
     onClose();
+  };
+
+  // "Close And Go To Portfolio": the transfer keeps going in the background
+  const handleCloseToPortfolio = () => {
+    handleClose();
+    navigate(ROUTES.portfolio);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -703,7 +712,7 @@ export function WithdrawFlow({
         <ProcessingStep
           amount={amount || "0.00"}
           asset={selectedAsset?.metadata.symbol ?? ""}
-          onClose={handleClose}
+          onClose={handleCloseToPortfolio}
         />
       ) : (
         <SuccessStep
