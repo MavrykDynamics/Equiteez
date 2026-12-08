@@ -58,6 +58,14 @@
   padding: var(--r-space-1) 10px var(--r-space-1) 6px;
 }
 
+/* Asset name in the Pay with / Receive pill */
+.assetPill > span {
+  font-size: var(--r-font-size-body-sm);
+  font-style: normal;
+  font-weight: var(--r-font-weight-medium);
+  line-height: var(--r-line-height-body-sm);
+}
+
 .amountInputContainer {
   flex: 1;
   min-width: 0;
