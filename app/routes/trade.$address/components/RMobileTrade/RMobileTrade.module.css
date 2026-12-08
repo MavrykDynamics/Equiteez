@@ -202,8 +202,10 @@
 }
 
 .changeIcon {
-  width: 10px;
-  height: 10px;
+  flex: none;
+  width: 8px;
+  height: 5px;
+  overflow: visible;
 }
 
 .positive {

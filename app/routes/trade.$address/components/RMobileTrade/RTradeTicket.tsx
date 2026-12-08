@@ -163,7 +163,9 @@ function TicketAssetStrip({
                   aria-hidden="true"
                   className={styles.changeIcon}
                   name={isNegative ? "trending-down" : "trending-up"}
-                  viewBox="0 0 24 20"
+                  // Cropped to the triangle, with 0.5 around so the tip is
+                  // not clipped
+                  viewBox="8.16667 7.5 7.66667 5"
                 />
                 <RText
                   color={isNegative ? "red-500" : "green-500"}
