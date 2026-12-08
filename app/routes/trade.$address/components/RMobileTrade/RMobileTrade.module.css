@@ -185,6 +185,16 @@
   overflow: hidden;
 }
 
+.assetName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.assetSymbol {
+  flex: none;
+}
+
 .assetChange {
   display: inline-flex;
   align-items: center;

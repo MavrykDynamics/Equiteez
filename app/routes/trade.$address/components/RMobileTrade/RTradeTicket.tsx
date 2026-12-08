@@ -128,10 +128,14 @@ function TicketAssetStrip({
         />
         <div className={styles.assetText}>
           <span className={styles.assetNames}>
-            <RText size="body-sm" weight="medium">
+            <RText className={styles.assetName} size="body-sm" weight="medium">
               {asset.metadata.name}
             </RText>
-            <RText color="neutral-700" size="body-sm">
+            <RText
+              className={styles.assetSymbol}
+              color="neutral-700"
+              size="body-sm"
+            >
               {asset.metadata.symbol}
             </RText>
           </span>

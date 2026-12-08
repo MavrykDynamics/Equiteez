@@ -44,6 +44,7 @@
 
 .orderBookSheetSlot,
 .orderBookSheetClose {
+  flex: none;
   height: var(--r-size-icon-medium);
   width: var(--r-size-icon-medium);
 }
@@ -51,7 +52,10 @@
 .orderBookSheetTitle {
   flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
   text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .orderBookSheetClose {
