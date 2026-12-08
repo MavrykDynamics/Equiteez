@@ -141,11 +141,15 @@
   cursor: default;
 }
 
-/* Verification code: six 52×60 cells over one real input */
-.codeBlock {
+/* Verification code: six 52×60 cells over one real input. The width is set
+   on the field too: the Account page's code dialogs use it without the block */
+.codeBlock,
+.codeField {
   /* Six 52px cells with 8px between them */
   --code-field-max-width: calc(52px * 6 + var(--r-space-2) * 5);
+}
 
+.codeBlock {
   display: flex;
   flex-direction: column;
   align-items: center;
