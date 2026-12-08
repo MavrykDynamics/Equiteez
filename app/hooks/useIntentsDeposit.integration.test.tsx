@@ -80,6 +80,8 @@ vi.mock("~/lib/apis/intents", async (original) => ({
 vi.mock("wagmi", () => ({
   useConfig: () => ({ chains: [base] }),
   useSwitchChain: () => ({ switchChainAsync: vi.fn(), isPending: false }),
+  // The direct bridge's fee estimate; unused by these 1Click flows.
+  usePublicClient: () => undefined,
 }));
 vi.mock("wagmi/actions", () => mocks.actions);
 vi.mock("~/lib/intents/wallets", async (original) => ({
@@ -134,6 +136,12 @@ const wallet = {
   userAddress: source,
   isConnected: true,
   chainId: base.id,
+  bridge: {
+    state: null,
+    submit: vi.fn(),
+    checkConfirmation: vi.fn(),
+    reset: vi.fn(),
+  },
 } as unknown as EthereumContext;
 
 function Modal() {

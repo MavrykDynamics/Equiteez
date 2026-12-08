@@ -39,7 +39,7 @@ const originOf = (value: string | undefined) => {
 export const INTENTS_API_MODE: "mock" | "http" =
   env("INTENTS_API_MODE") === "mock" ? "mock" : "http";
 /**
- * Backend origin (e.g. `https://basenet.bridge-api.mavryk.network`), or a
+ * Backend origin (e.g. `https://bridge-api.mavryk.network`), or a
  * same-origin path such as `/intents-api` that the Vite dev server proxies to
  * `INTENTS_API_PROXY_TARGET` (the Gateway CORS allowlist has no localhost).
  */

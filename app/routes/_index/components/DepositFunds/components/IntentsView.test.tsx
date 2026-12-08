@@ -16,6 +16,10 @@ import {
   fakeIntentWalletsContext,
 } from "~/lib/intents/wallets/intentWallet.fixtures";
 import { emptyIntentHoldings } from "~/lib/intents/intentHoldings";
+import {
+  INTENT_BRIDGE_DESTINATION,
+  INTENT_BRIDGE_OPTION,
+} from "~/lib/intents/intentBridge";
 import { IntentsView, type IntentsFormStep } from "./IntentsView";
 
 vi.mock("~/lib/organisms/REthereumWalletDropdown", () => ({
@@ -48,6 +52,9 @@ function controller(
     catalogError: null,
     selected: fixtureOption,
     network: fixtureOption.network,
+    destination: fixtureCatalog.settlement!.destination,
+    isBridge: false,
+    bridgeEstimate: { isLoading: false, fee: null, symbol: "ETH", time: null },
     recipient,
     walletAddress: sourceAddress,
     canWalletSend: true,
@@ -309,15 +316,60 @@ describe("IntentsView details step", () => {
     if (status === "error") expect(html).toContain("Try Again");
   });
 
-  it("explains why deposits cannot start", () => {
+  it("keeps the form when 1Click is unavailable but an asset is offered", () => {
     const html = render({
       deposit: controller({
         catalogError:
           "Cross-chain deposits are not enabled on this deployment yet.",
       }),
     });
-    expect(html).toContain("not enabled on this deployment yet");
-    expect(html).toContain("From Mavryk still works.");
+    expect(html).not.toContain("Deposits are unavailable");
+    expect(html).toContain("Review Deposit");
+  });
+
+  const bridgeController = (
+    overrides: Partial<IntentsDepositController> = {}
+  ) =>
+    controller({
+      selected: INTENT_BRIDGE_OPTION,
+      network: INTENT_BRIDGE_OPTION.network,
+      destination: INTENT_BRIDGE_DESTINATION,
+      isBridge: true,
+      amount: new BigNumber(10),
+      preview: undefined,
+      previewStatus: "idle",
+      bridgeEstimate: {
+        isLoading: false,
+        fee: "0.000012",
+        symbol: "ETH",
+        time: null,
+      },
+      ...overrides,
+    });
+
+  it("shows the bridge's 1:1 amount, network fee and time instead of a price", () => {
+    const html = render({ deposit: bridgeController() });
+    expect(html).toContain("Change token, USDT");
+    expect(html).toContain("wUSDT");
+    expect(html).toContain("Network fee");
+    expect(html).toContain("≈ 0.000012 ETH");
+    expect(html).toContain("3–5 min");
+    expect(html).not.toContain("Max slippage");
+    expect(html).not.toContain("Minimum received");
+    expect(html).not.toContain("Refund address");
+    expect(html).toContain("Review Deposit");
+  });
+
+  it("asks for an EVM wallet before a bridge deposit", () => {
+    const html = render({
+      deposit: bridgeController({
+        canWalletSend: false,
+        sourceWallet: undefined,
+        canReview: false,
+      }),
+    });
+    expect(html).toContain("Connect EVM Wallet");
+    expect(html).not.toMatch(disabledButton("Connect EVM Wallet"));
   });
 
   it("shows amount validation and a wrong-network switch", () => {

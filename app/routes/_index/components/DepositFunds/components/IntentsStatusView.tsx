@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { RButton } from "~/lib/atoms/RButton";
 import { RIcon } from "~/lib/atoms/RIcon";
 import { RTokenIcon } from "~/lib/atoms/RTokenIcon";
@@ -21,7 +23,7 @@ type IntentsStatusViewProps = {
   onStartNew: () => void;
 };
 
-function Identity({
+export function Identity({
   label,
   hash,
   href,
@@ -82,38 +84,49 @@ function StepIndicator({
   );
 }
 
+type DepositStatusViewProps = {
+  /** Same model the global widget renders for this deposit. */
+  model: TransactionWidgetModel | null;
+  /** Amount received (or expected) on Mavryk; null when unknown. */
+  amount: {
+    text: string;
+    symbol: string;
+    isEstimate: boolean;
+  } | null;
+  isReceived: boolean;
+  isFinished: boolean;
+  /** Rows of the "Transaction details" list. */
+  details: ReactNode;
+  /** Extra action above Close, e.g. checking a confirmation again. */
+  action?: ReactNode;
+  onClose: () => void;
+  onStartNew: () => void;
+};
+
 /**
- * Progress of one 1Click operation; shares its model with the widget card so
- * minimize/reopen show the same steps. The identifiers stay separate: the
- * funding hash, the 1Click delivery transfers, the sponsored forward and its
- * ERC20WrapAsked events, and the Mavryk mint are different transactions.
+ * Progress of one deposit (1Click operation or direct bridge); shares its
+ * model with the widget card so minimize/reopen show the same steps.
  */
-export function IntentsStatusView({
-  record,
+export function DepositStatusView({
   model,
+  amount,
+  isReceived,
+  isFinished,
+  details,
+  action,
   onClose,
   onStartNew,
-}: IntentsStatusViewProps) {
+}: DepositStatusViewProps) {
   const steps = model ? getDepositSteps(model, "Pending") : [];
   const state = model?.state;
-  const backend = record.backend;
-  const isFinished = !model || model.isTerminal;
-  const fundingHash = record.sourceHashes.at(-1);
-  const fundingUrl = getIntentFundingUrl(record);
-  const { destination, source } = record;
-  const confirmedAmount = backend?.settlement.confirmedAmount;
-  const isReceived = Boolean(confirmedAmount && confirmedAmount !== "0");
-  const shownAmount = isReceived
-    ? confirmedAmount
-    : record.expectedDestinationAmount;
-  const title = shownAmount ? (
+  const title = amount ? (
     <span className={styles.title}>
-      {isReceived ? "" : "≈ "}
-      {formatRawAmount(shownAmount, destination.decimals)} {destination.symbol}
+      {amount.isEstimate ? "≈ " : ""}
+      {amount.text} {amount.symbol}
       <RTokenIcon
-        label={destination.symbol}
+        label={amount.symbol}
         size="medium"
-        src={getIntentTokenIcon(destination.symbol)}
+        src={getIntentTokenIcon(amount.symbol)}
       />
     </span>
   ) : (
@@ -193,6 +206,69 @@ export function IntentsStatusView({
           <RIcon name="arrow-short-down" size="small" />
         </summary>
         <dl aria-label="Deposit identifiers" className={styles.detailsList}>
+          {details}
+        </dl>
+      </details>
+
+      <div className={styles.actions}>
+        {action}
+        <RButton
+          className={styles.action}
+          onClick={onClose}
+          size="large"
+          tone="black"
+          variant="secondary"
+        >
+          {isFinished ? "Close" : "Minimize And Continue Browsing"}
+        </RButton>
+        {!isFinished && (
+          <button
+            className={styles.textAction}
+            onClick={onStartNew}
+            type="button"
+          >
+            Start a new deposit
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Progress of one 1Click operation. The identifiers stay separate: the
+ * funding hash, the 1Click delivery transfers, the sponsored forward and its
+ * ERC20WrapAsked events, and the Mavryk mint are different transactions.
+ */
+export function IntentsStatusView({
+  record,
+  model,
+  onClose,
+  onStartNew,
+}: IntentsStatusViewProps) {
+  const backend = record.backend;
+  const fundingHash = record.sourceHashes.at(-1);
+  const fundingUrl = getIntentFundingUrl(record);
+  const { destination, source } = record;
+  const confirmedAmount = backend?.settlement.confirmedAmount;
+  const isReceived = Boolean(confirmedAmount && confirmedAmount !== "0");
+  const shownAmount = isReceived
+    ? confirmedAmount
+    : record.expectedDestinationAmount;
+
+  return (
+    <DepositStatusView
+      amount={
+        shownAmount
+          ? {
+              text: formatRawAmount(shownAmount, destination.decimals),
+              symbol: destination.symbol,
+              isEstimate: !isReceived,
+            }
+          : null
+      }
+      details={
+        <>
           <DetailRow label="You sent">
             {`${formatRawAmount(record.request.amountIn, source.decimals)} ${source.symbol} on ${source.networkName}`}
           </DetailRow>
@@ -229,29 +305,13 @@ export function IntentsStatusView({
               label="Mavryk mint"
             />
           ))}
-        </dl>
-      </details>
-
-      <div className={styles.actions}>
-        <RButton
-          className={styles.action}
-          onClick={onClose}
-          size="large"
-          tone="black"
-          variant="secondary"
-        >
-          {isFinished ? "Close" : "Minimize And Continue Browsing"}
-        </RButton>
-        {!isFinished && (
-          <button
-            className={styles.textAction}
-            onClick={onStartNew}
-            type="button"
-          >
-            Start a new deposit
-          </button>
-        )}
-      </div>
-    </div>
+        </>
+      }
+      isFinished={!model || model.isTerminal}
+      isReceived={isReceived}
+      model={model}
+      onClose={onClose}
+      onStartNew={onStartNew}
+    />
   );
 }

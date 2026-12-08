@@ -16,6 +16,7 @@ import {
   getIntentNetworkIcon,
   getIntentTokenIcon,
 } from "~/lib/intents/intentAssetIcon";
+import { INTENT_BRIDGE_TIME_ESTIMATE } from "~/lib/intents/intentBridge";
 import { formatRawAmount, fromRawAmount } from "~/lib/intents/intentCatalog";
 import { formatTimeEstimate } from "~/lib/intents/intentQuote";
 import type { EthereumContext } from "~/providers/EthereumProvider/ethereum.provider.types";
@@ -58,7 +59,9 @@ type IntentsDetailsStepProps = {
 /**
  * Step 2. Deposit: what to send (token and network in one picker), the
  * amount, what arrives on Mavryk, and the price. Refunds go to the sending
- * wallet, else to a pasted address on the source network.
+ * wallet, else to a pasted address on the source network. USDT on the bridge
+ * chain goes through the direct WrapBridge: 1:1, the network fee instead of
+ * a price, no slippage or refund address, and a connected EVM wallet.
  */
 export function IntentsDetailsStep({
   deposit,
@@ -80,6 +83,9 @@ export function IntentsDetailsStep({
     catalogError,
     selected,
     network,
+    destination,
+    isBridge,
+    bridgeEstimate,
     recipient,
     canWalletSend,
     sourceWallet,
@@ -118,7 +124,8 @@ export function IntentsDetailsStep({
       </div>
     );
 
-  if (catalog.status === "error" || catalogError || !selected || !network)
+  // The bridge is always offered, so the form stays usable without 1Click.
+  if (!selected || !network)
     return (
       <div className={styles.step}>
         <RAlert header="Deposits are unavailable" role="alert">
@@ -148,7 +155,6 @@ export function IntentsDetailsStep({
       </div>
     );
 
-  const destination = catalog.settlement?.destination;
   const settlement = catalog.settlement;
   const { asset } = selected;
   const symbol = asset.symbol;
@@ -194,17 +200,27 @@ export function IntentsDetailsStep({
           ? "Unavailable"
           : "—";
   const timeEstimate = formatTimeEstimate(preview?.providerTimeEstimateSeconds);
-  const readyPreview = previewStatus === "ready" ? preview : undefined;
+  const readyPreview =
+    !isBridge && previewStatus === "ready" ? preview : undefined;
+  // The bridge mints the locked amount 1:1.
+  const bridgeAmount = isBridge && amount && !amountError ? amount : undefined;
   const receiveAmount = readyPreview
     ? fromRawAmount(
         readyPreview.destinationAmountOut,
         destination?.decimals ?? 6
       )
-    : undefined;
+    : bridgeAmount;
+  const bridgeFee = bridgeEstimate.isLoading
+    ? "Calculating…"
+    : bridgeEstimate.fee
+      ? `≈ ${bridgeEstimate.fee} ${bridgeEstimate.symbol}`
+      : "Paid in your wallet";
 
   const hasRecipient = Boolean(recipient);
+  // Only a connected wallet can call the bridge contract.
+  const needsEvmWallet = hasRecipient && isBridge && !canWalletSend;
   const handlePrimaryAction = async () => {
-    if (!hasRecipient) return onConnectWallets();
+    if (!hasRecipient || needsEvmWallet) return onConnectWallets();
     if (canReview && !isBusy) await onReview();
   };
 
@@ -398,6 +414,21 @@ export function IntentsDetailsStep({
         </div>
       )}
 
+      {bridgeAmount && (
+        <div className={styles.quote}>
+          <dl aria-label="Estimate" className={styles.quoteRows}>
+            <div className={styles.quoteRow}>
+              <dt>Network fee</dt>
+              <dd>{bridgeFee}</dd>
+            </div>
+            <div className={styles.quoteRow}>
+              <dt>Estimated Time</dt>
+              <dd>{INTENT_BRIDGE_TIME_ESTIMATE}</dd>
+            </div>
+          </dl>
+        </div>
+      )}
+
       {readyPreview && (
         <div className={styles.quote}>
           <dl aria-label="Estimate" className={styles.quoteRows}>
@@ -489,13 +520,17 @@ export function IntentsDetailsStep({
 
       <RButton
         className={styles.primaryAction}
-        disabled={hasRecipient && !canReview}
+        disabled={hasRecipient && !needsEvmWallet && !canReview}
         isLoading={isBusy}
         onClick={handlePrimaryAction}
         size="large"
         tone="black"
       >
-        {hasRecipient ? "Review Deposit" : "Connect Mavryk Wallet"}
+        {!hasRecipient
+          ? "Connect Mavryk Wallet"
+          : needsEvmWallet
+            ? "Connect EVM Wallet"
+            : "Review Deposit"}
       </RButton>
     </div>
   );

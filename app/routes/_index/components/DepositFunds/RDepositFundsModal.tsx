@@ -11,6 +11,8 @@ import { getIntentWidgetId } from "~/providers/TransactionsProvider/intentWidget
 import { toTokenSlug } from "~/lib/assets";
 
 import { DepositModalHeader } from "./components/DepositParts";
+import { IntentsBridgeReviewView } from "./components/IntentsBridgeReviewView";
+import { IntentsBridgeStatusView } from "./components/IntentsBridgeStatusView";
 import { IntentsFundingPanel } from "./components/IntentsFundingPanel";
 import {
   IntentsPickerView,
@@ -32,8 +34,9 @@ type RDepositFundsModalProps = {
 
 /**
  * Deposit Funds: "Any Network" (1Click / NEAR Intents) and "From Mavryk"
- * (receive on Mavryk). The direct USDT bridge logic still lives in the
- * Ethereum and transactions providers, but has no UI here.
+ * (receive on Mavryk). In "Any Network", USDT on the bridge chain goes
+ * through the direct WrapBridge (`ethereumWallet.bridge`) with the same
+ * screens: review, "Deposit Submitted", then the status.
  */
 export function RDepositFundsModal({
   isOpen,
@@ -53,7 +56,7 @@ export function RDepositFundsModal({
     ethereumWallet,
     isOpen,
   });
-  const { holdDeposit } = useTransactionWidget();
+  const { holdDeposit, models } = useTransactionWidget();
   const mavrykAddress = userAddress ?? "";
 
   const closeWalletSelection = ethereumWallet.walletSelection.onClose;
@@ -68,7 +71,7 @@ export function RDepositFundsModal({
     isIntentsTab && intentsReview.phase === "tracking"
       ? intents.activeRecord
       : undefined;
-  const destination = intents.catalog?.settlement?.destination;
+  const destination = intents.destination;
   const receiveBalance = useMemo(
     () =>
       destination && userTokensBalances
@@ -107,6 +110,48 @@ export function RDepositFundsModal({
     () => (heldIntentId ? holdDeposit(heldIntentId) : undefined),
     [heldIntentId, holdDeposit]
   );
+
+  // Direct bridge deposit: review until the lock is broadcast, then status.
+  const bridgeReview = isIntentsTab ? intents.bridgeReview : null;
+  const bridgeView = bridgeReview ? intents.bridgeView : null;
+  const bridgeState = intents.bridgeState;
+  const bridgeOperationId = bridgeState?.operationId ?? null;
+  const bridgeModel = useMemo(
+    () =>
+      bridgeOperationId
+        ? (models.find((model) => model.operationId === bridgeOperationId) ??
+          null)
+        : null,
+    [bridgeOperationId, models]
+  );
+  const previousBridgeView = useRef(bridgeView);
+  useEffect(() => {
+    if (
+      previousBridgeView.current === "review" &&
+      bridgeView === "tracking" &&
+      bridgeOperationId
+    )
+      setSubmittedId(bridgeOperationId);
+    previousBridgeView.current = bridgeView;
+  }, [bridgeOperationId, bridgeView]);
+  const isBridgeSubmittedShown = Boolean(
+    bridgeView === "tracking" &&
+      bridgeOperationId &&
+      bridgeOperationId === submittedId &&
+      !bridgeState?.error
+  );
+  // The widget card waits while the modal shows the running deposit.
+  const heldBridgeId =
+    isOpen &&
+    bridgeOperationId &&
+    (bridgeView === "tracking" || intents.isBridgeBusy)
+      ? bridgeOperationId
+      : null;
+  useEffect(
+    () => (heldBridgeId ? holdDeposit(heldBridgeId) : undefined),
+    [heldBridgeId, holdDeposit]
+  );
+
   const resumeIntent = intents.resumeActive;
   const wasOpen = useRef(isOpen);
   const resetModal = useCallback(() => {
@@ -147,7 +192,36 @@ export function RDepositFundsModal({
       onRequestClose={handleClose}
       overlayClassName={styles.overlay}
     >
-      {trackedIntent && isSubmittedShown ? (
+      {bridgeReview && bridgeView === "tracking" ? (
+        isBridgeSubmittedShown ? (
+          <IntentsSubmittedView
+            onMinimize={handleClose}
+            onViewDetails={() => setSubmittedId(null)}
+          />
+        ) : (
+          <IntentsBridgeStatusView
+            model={bridgeModel}
+            onCheckConfirmation={intents.checkBridgeConfirmation}
+            onClose={handleClose}
+            onStartNew={() => intents.closeBridgeReview()}
+            review={bridgeReview}
+            state={bridgeState}
+          />
+        )
+      ) : bridgeReview ? (
+        <IntentsBridgeReviewView
+          error={intents.bridgeError}
+          fee={intents.bridgeEstimate.fee}
+          feeSymbol={intents.bridgeEstimate.symbol}
+          onBack={() => intents.closeBridgeReview()}
+          onCheckConfirmation={intents.checkBridgeConfirmation}
+          onClose={handleClose}
+          onConfirm={intents.confirmBridge}
+          review={bridgeReview}
+          state={bridgeState}
+          walletName={connector?.name}
+        />
+      ) : trackedIntent && isSubmittedShown ? (
         <IntentsSubmittedView
           onMinimize={handleClose}
           onViewDetails={() => setSubmittedId(null)}

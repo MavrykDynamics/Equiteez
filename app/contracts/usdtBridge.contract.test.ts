@@ -85,8 +85,9 @@ beforeEach(() => {
 describe("USDT bridge amount and deployed call", () => {
   it("encodes the deployed selector, exact 18-decimal amount, and UTF-8 Mavryk recipient", () => {
     const call = buildUsdtWrapCall(amount, ` ${recipient} `);
-    expect(call.address).toBe("0x856c1E8aaFD4FA4586b8B299941f79a593de40a6");
-    expect(call.args[0]).toBe("0x5c05e82be66b19476bacb558e62e7d449b98635f");
+    // The wrapped bridge and USDT of app/consts/bridgeAllowlist.basenet.json.
+    expect(call.address).toBe("0xB9ACe3a710373220164C1b0109D58610e1299F0E");
+    expect(call.args[0]).toBe("0x2f09069da0f963b57369af44bbe1cd9f30a41728");
     expect(call.args[1]).toBe(rawAmount);
     expect(hexToString(call.args[2])).toBe(recipient);
     expect(encodeFunctionData(call).slice(0, 10)).toBe("0xeb093ee8");

@@ -20,14 +20,18 @@ pays that gas, the bridge mints on Mavryk, and the backend confirms the mint.
 
 Contract: [`near-intents/backend.md`](../near-intents/backend.md) (API
 `v0.0.9`, prefix `/v1`; Swagger at `GET /docs` labels it 0.1.0). The direct
-bridge is documented in [`bridge-tracking.md`](bridge-tracking.md) and is
-unchanged by this feature.
+bridge's tracking is documented in [`bridge-tracking.md`](bridge-tracking.md).
+
+**Exception: our own bridge token.** USDT on Arbitrum Sepolia (the bridge
+allowlist pair, `app/consts/usdtBridge.ts`) is listed in the same token menu
+but never goes through 1Click: the connected wallet locks it in the EVM
+WrapBridge and the bridge mints wUSDT 1:1. See _Direct bridge_ below.
 
 ## Configuration
 
 | Variable                   | Default                                | Meaning                                                                                                                                                                             |
 | -------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `INTENTS_API`              | —                                      | Required. Backend origin (`https://basenet.bridge-api.mavryk.network`) or `/intents-api` with the dev proxy.                                                                        |
+| `INTENTS_API`              | —                                      | Required. Backend origin (`https://bridge-api.mavryk.network`) or `/intents-api` with the dev proxy.                                                                                |
 | `INTENTS_API_PROXY_TARGET` | —                                      | Dev only: Vite proxies `/intents-api/*` here (the Gateway CORS allowlist has no localhost).                                                                                         |
 | `INTENTS_ENV`              | origin of the API                      | Scope of persisted operations; override only if two URLs are the same backend.                                                                                                      |
 | `INTENTS_API_MODE`         | `http`                                 | `mock` uses the in-browser simulator.                                                                                                                                               |
@@ -74,6 +78,26 @@ accept browser requests (`INTENTS_EVM_PUBLIC_RPC_URLS` in
 
 Metadata is cached a minute and refetched when the user starts the review.
 
+### Direct bridge
+
+`INTENT_BRIDGE_OPTION` (`app/lib/intents/intentBridge.ts`) is a synthetic
+source option built from the bridge allowlist: USDT on Arbitrum Sepolia
+(`INTENT_BRIDGE_NETWORK`, key `arbsep`, not in the 1Click network table) with
+`route: "bridge"`. `useIntentsDeposit` always lists it first; 1Click assets
+follow only while the catalog is `available`. When 1Click metadata fails or is
+paused, the form still works with this option alone.
+
+| Step    | 1Click asset                                | Bridge option                                                                                                                                                                                                                           |
+| ------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Form    | Preview, minimum, fee, slippage, refund     | Receive = amount (1:1), network fee (`useUsdtBridgeEstimate`), "3–5 min"; no slippage or refund address. Amounts need at most 6 decimals (wUSDT). Needs the EVM wallet from step 1 ("Connect EVM Wallet" otherwise), also in mock mode. |
+| Review  | `IntentsQuoteView` after a fresh preview    | `IntentsBridgeReviewView`, opened locally (`bridgeReview`); nothing is created on a backend.                                                                                                                                            |
+| Confirm | `POST /v1/operations`, deposit address      | Switch the wallet to Arbitrum Sepolia if needed, then `ethereumWallet.bridge.submit`: approve (only when the allowance is short) and `wrapToken`. Errors (rejected signature, failed switch) stay on the review.                        |
+| Sent    | Deposit Submitted, then `IntentsStatusView` | Once the lock hash exists: Deposit Submitted, then `IntentsBridgeStatusView` (shared `DepositStatusView`) on the widget's bridge model; "Check Again" when a confirmation could not be read.                                            |
+
+The widget card of the running bridge deposit is held while the modal shows
+it, as for 1Click. Closing the modal resets the review; a deposit already
+sent keeps publishing to the widget.
+
 ### Mock backend
 
 `app/lib/apis/intents/intents.mock.ts` implements the same contract with
@@ -109,6 +133,8 @@ Wallet transfers are disabled in mock mode (the networks are mainnets).
 | Modal shell, step and picker state                                       | `DepositFunds/RDepositFundsModal.tsx`                                                                                                                                      |
 | Views                                                                    | `DepositFunds/components/Intents{View,WalletsStep,DetailsStep,SourceWalletField,TokenMenu,SlippageControl,PickerView,QuoteView,FundingPanel,SubmittedView,StatusView}.tsx` |
 | Network grouping                                                         | `app/lib/intents/intentGroups.ts`                                                                                                                                          |
+| Direct bridge option, destination, network                               | `app/lib/intents/intentBridge.ts`, `INTENT_BRIDGE_NETWORK` in `intentNetworks.ts`; pair from `app/consts/usdtBridge.ts` + `bridgeAllowlist.basenet.json`                   |
+| Direct bridge review and status                                          | `DepositFunds/components/IntentsBridge{ReviewView,StatusView}.tsx`; run and tracking in `useUsdtBridge`                                                                    |
 | Wallet holdings: scan plan, held/empty/unknown, picker filtering         | `app/lib/intents/intentHoldings.ts`                                                                                                                                        |
 | Wallet holdings scan (EVM multicall, non-EVM adapters, cache seeding)    | `app/hooks/useIntentWalletHoldings.ts`                                                                                                                                     |
 | Token titles, token picker listing (holdings filter)                     | `DepositFunds/components/intentPickers.ts`                                                                                                                                 |

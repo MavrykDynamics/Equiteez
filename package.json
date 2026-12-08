@@ -6,6 +6,7 @@
   "mian": "build/server/index.js",
   "scripts": {
     "generate:sitemap-routes": "node ./scripts/generate-sitemap-routes.mjs",
+    "sync:bridge-allowlist": "node ./scripts/sync-bridge-allowlist.mjs",
     "prebuild": "npm run generate:sitemap-routes",
     "predev": "npm run generate:sitemap-routes",
     "build": "remix vite:build && node ./scripts/check-client-bundle.mjs",

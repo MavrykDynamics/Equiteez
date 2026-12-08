@@ -15,6 +15,11 @@ import {
   createIntentsMockApi,
   type IntentsMockScenario,
 } from "~/lib/apis/intents/intents.mock";
+import { USDT_BRIDGE } from "~/consts/usdtBridge";
+import {
+  INTENT_BRIDGE_DESTINATION,
+  INTENT_BRIDGE_OPTION,
+} from "~/lib/intents/intentBridge";
 import { isOperationCapability } from "~/lib/intents/intentCapability";
 import {
   emptyIntentHoldings,
@@ -62,6 +67,14 @@ const mocks = vi.hoisted(() => ({
   depositAvailability: { isAllowed: true } as
     | { isAllowed: true }
     | { isAllowed: false; reason: string },
+  isCatalogDown: false,
+  switchChainAsync: vi.fn(),
+  bridge: {
+    state: null,
+    submit: vi.fn(),
+    checkConfirmation: vi.fn(),
+    reset: vi.fn(),
+  },
 }));
 type IntentsMockApi = IntentsApi & {
   simulateDeposit(capability: string, operationId: string): void;
@@ -74,12 +87,20 @@ vi.mock("~/lib/apis/intents", async (original) => ({
 vi.mock("~/hooks/useIntentsCatalog", async () => {
   const fixtures = await import("~/lib/intents/intents.fixtures");
   return {
-    useIntentsCatalog: () => ({
-      catalog: fixtures.fixtureCatalog,
-      status: "ready",
-      error: null,
-      refetch: async () => ({ error: null }),
-    }),
+    useIntentsCatalog: () =>
+      mocks.isCatalogDown
+        ? {
+            catalog: null,
+            status: "error",
+            error: null,
+            refetch: async () => ({ error: null }),
+          }
+        : {
+            catalog: fixtures.fixtureCatalog,
+            status: "ready",
+            error: null,
+            refetch: async () => ({ error: null }),
+          },
   };
 });
 // The live preview is the fixture; the review refreshes it from the mock API.
@@ -105,6 +126,14 @@ vi.mock("~/providers/EthereumProvider/hooks/useIntentSourceBalance", () => ({
     refetch: vi.fn(),
   }),
 }));
+vi.mock("~/providers/EthereumProvider/hooks/useUsdtBridgeEstimate", () => ({
+  useUsdtBridgeEstimate: () => ({
+    isLoading: false,
+    fee: null,
+    symbol: "ETH",
+    time: null,
+  }),
+}));
 vi.mock("~/providers/EthereumProvider/hooks/useIntentsFunding", () => ({
   useIntentsFunding: () => ({
     fund: mocks.fund,
@@ -114,8 +143,13 @@ vi.mock("~/providers/EthereumProvider/hooks/useIntentsFunding", () => ({
   }),
 }));
 vi.mock("wagmi", () => ({
-  useSwitchChain: () => ({ switchChainAsync: vi.fn(), isPending: false }),
-  useConfig: () => ({ chains: [{ id: 1 }, { id: 8453 }, { id: 42161 }] }),
+  useSwitchChain: () => ({
+    switchChainAsync: mocks.switchChainAsync,
+    isPending: false,
+  }),
+  useConfig: () => ({
+    chains: [{ id: 421614 }, { id: 1 }, { id: 8453 }, { id: 42161 }],
+  }),
 }));
 vi.mock("~/hooks/useIntentWalletHoldings", () => ({
   useIntentWalletHoldings: (params: {
@@ -172,6 +206,7 @@ function signIn(account: string, source: `0x${string}` | null = sourceA) {
     userAddress: source,
     isConnected: Boolean(source),
     chainId: 8453,
+    bridge: mocks.bridge,
   } as unknown as EthereumContext;
 }
 const store = () => mocks.ctx.intentSession as IntentOperations;
@@ -218,6 +253,10 @@ beforeEach(() => {
   mocks.intentWallets = fakeIntentWalletsContext();
   mocks.holdings = emptyIntentHoldings;
   mocks.depositAvailability = { isAllowed: true };
+  mocks.isCatalogDown = false;
+  mocks.switchChainAsync.mockReset();
+  mocks.bridge.submit.mockReset();
+  mocks.bridge.reset.mockReset();
   hasSelected = false;
   mocks.fund.mockReset();
   // A non-mock env: wallet sends are disabled against the "mock" env.
@@ -745,3 +784,116 @@ function HarnessWithRecipient({ recipient }: { recipient: string }) {
   mocks.result = useIntentsDeposit({ recipient, ethereumWallet: mocks.wallet });
   return null;
 }
+
+describe("direct bridge (USDT on the bridge chain)", () => {
+  const selectBridge = async () => {
+    hasSelected = true;
+    await render();
+    await act(async () =>
+      mocks.result.selectAsset(INTENT_BRIDGE_OPTION.assetId)
+    );
+  };
+
+  it("is offered first, with the 1Click assets", async () => {
+    hasSelected = true;
+    await render();
+    const ids = mocks.result.catalog.options.map((option) => option.assetId);
+    expect(ids[0]).toBe(INTENT_BRIDGE_OPTION.assetId);
+    expect(ids).toContain(fixtureOption.assetId);
+  });
+
+  it("stays available when the 1Click metadata is not", async () => {
+    mocks.isCatalogDown = true;
+    hasSelected = true;
+    await render();
+    expect(
+      mocks.result.catalog.options.map((option) => option.assetId)
+    ).toEqual([INTENT_BRIDGE_OPTION.assetId]);
+    expect(mocks.result.isBridge).toBe(true);
+  });
+
+  it("reviews 1:1 into wUSDT without a 1Click preview or refund address", async () => {
+    await selectBridge();
+    await act(async () => mocks.result.setAmount(new BigNumber(10)));
+    expect(mocks.result.isBridge).toBe(true);
+    expect(mocks.result.isRefundFromWallet).toBe(true);
+    expect(mocks.result.destination).toEqual(INTENT_BRIDGE_DESTINATION);
+    expect(mocks.result.canReview).toBe(true);
+    await act(async () => mocks.result.startReview());
+    expect(mocks.previewCalls).toBe(0);
+    expect(mocks.result.review.phase).toBe("form");
+    expect(mocks.result.bridgeView).toBe("review");
+    expect(mocks.result.bridgeReview).toMatchObject({
+      recipient: accountA,
+      sourceWallet: sourceA,
+    });
+    expect(mocks.result.bridgeReview?.amount.toFixed()).toBe("10");
+    expect(records()).toHaveLength(0);
+  });
+
+  it("switches the wallet to the bridge chain, then submits through the bridge", async () => {
+    mocks.bridge.submit.mockImplementation(
+      async (_amount, _recipient, onTrack?: (id: string) => void) =>
+        onTrack?.("bridge-1")
+    );
+    await selectBridge();
+    await act(async () => mocks.result.setAmount(new BigNumber(10)));
+    await act(async () => mocks.result.startReview());
+    await act(async () => mocks.result.confirmBridge());
+    expect(mocks.switchChainAsync).toHaveBeenCalledWith({
+      chainId: USDT_BRIDGE.chainId,
+    });
+    expect(mocks.bridge.submit).toHaveBeenCalledTimes(1);
+    const [amount, recipient] = mocks.bridge.submit.mock.calls[0];
+    expect((amount as BigNumber).toFixed()).toBe("10");
+    expect(recipient).toBe(accountA);
+    expect(mocks.result.bridgeError).toBeNull();
+  });
+
+  it("does not submit when the wallet cannot switch networks", async () => {
+    mocks.switchChainAsync.mockRejectedValue(new Error("rejected"));
+    await selectBridge();
+    await act(async () => mocks.result.setAmount(new BigNumber(10)));
+    await act(async () => mocks.result.startReview());
+    await act(async () => mocks.result.confirmBridge());
+    expect(mocks.bridge.submit).not.toHaveBeenCalled();
+    expect(mocks.result.bridgeError).toMatch(/Unable to switch networks/);
+  });
+
+  it("explains a submit that never started", async () => {
+    mocks.wallet = {
+      ...mocks.wallet,
+      chainId: USDT_BRIDGE.chainId,
+    } as EthereumContext;
+    await selectBridge();
+    await act(async () => mocks.result.setAmount(new BigNumber(10)));
+    await act(async () => mocks.result.startReview());
+    await act(async () => mocks.result.confirmBridge());
+    expect(mocks.switchChainAsync).not.toHaveBeenCalled();
+    expect(mocks.result.bridgeError).toMatch(/could not start/);
+  });
+
+  it("needs a connected EVM wallet", async () => {
+    signIn(accountA, null);
+    await selectBridge();
+    await act(async () => mocks.result.setAmount(new BigNumber(10)));
+    expect(mocks.result.canWalletSend).toBe(false);
+    expect(mocks.result.canReview).toBe(false);
+  });
+
+  it("allows only amounts wUSDT can represent", async () => {
+    await selectBridge();
+    await act(async () => mocks.result.setAmount(new BigNumber("1.0000001")));
+    expect(mocks.result.amountError).toMatch(/6 decimal places/);
+    expect(mocks.result.canReview).toBe(false);
+  });
+
+  it("closes the review when the amount changes before anything was sent", async () => {
+    await selectBridge();
+    await act(async () => mocks.result.setAmount(new BigNumber(10)));
+    await act(async () => mocks.result.startReview());
+    await act(async () => mocks.result.setAmount(new BigNumber(11)));
+    expect(mocks.result.bridgeReview).toBeNull();
+    expect(mocks.result.reviewError).toMatch(/cleared/);
+  });
+});

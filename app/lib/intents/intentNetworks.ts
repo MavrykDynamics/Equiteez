@@ -1,4 +1,7 @@
 import { getAddress, isAddress } from "viem";
+import { arbitrumSepolia } from "wagmi/chains";
+
+import { USDT_BRIDGE } from "~/consts/usdtBridge";
 
 /**
  * Static table of the twelve 1Click source networks (backend.md §7). Metadata
@@ -119,6 +122,26 @@ export const INTENT_NETWORKS: readonly IntentNetwork[] = [
     addressPlaceholder: "bc1… / 1… / 3…",
     hasChecksum: true,
   },
+];
+
+/**
+ * Arbitrum Sepolia, where the direct WrapBridge takes USDT
+ * (`app/consts/usdtBridge.ts`). Not a 1Click network: `getIntentNetwork`
+ * does not know it, so metadata assets on it stay hidden; only the bridge
+ * option (`intentBridge.ts`) uses it.
+ */
+export const INTENT_BRIDGE_NETWORK = evm(
+  "arbsep",
+  USDT_BRIDGE.chainName,
+  USDT_BRIDGE.chainId,
+  "ETH",
+  arbitrumSepolia.blockExplorers.default.url
+);
+
+/** Token picker order: the direct bridge first, then the 1Click networks. */
+export const INTENT_PICKER_NETWORKS: readonly IntentNetwork[] = [
+  INTENT_BRIDGE_NETWORK,
+  ...INTENT_NETWORKS,
 ];
 
 const byKey = new Map(INTENT_NETWORKS.map((network) => [network.key, network]));

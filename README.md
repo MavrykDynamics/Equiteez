@@ -41,8 +41,8 @@ The scoped `@walletconnect/logger` override follows Wagmi's connector guidance
 for its transitive `pino` dependency.
 
 - Network: Arbitrum Sepolia (chain ID `421614`).
-- Deposit asset: the bridge's Mock USDT test token at
-  `0x5C05e82bE66B19476bAcb558E62e7d449b98635F`. Metadata comes from the contract;
+- Deposit asset: the bridge's Mock USDT test token (`USDT` in the bridge
+  allowlist, see below). Metadata comes from the contract;
   balances refresh every 15 seconds while the app is visible. `Max` uses the
   token balance rounded down to six decimals, the precision available on Mavryk.
 - Wallets: installed Ethereum wallets and WalletConnect QR/mobile connections.
@@ -66,15 +66,23 @@ Behind a build-time flag; off by default. Lifecycle, contract and limitations: [
 
 ## USDT bridge deposits
 
-`app/consts/usdtBridge.ts` contains the single Arbitrum Sepolia → Basenet pair from
-the Bridge Basenet/ArbSep deployment. Live source metadata reports **Mock USDT / USDT**,
-with 18 decimals. The destination reports **Tether USDT / wUSDT**, with 6 decimals.
+`app/consts/usdtBridge.ts` builds the single Arbitrum Sepolia → Basenet pair from
+the Equiteez bridge allowlist. The committed snapshot
+`app/consts/bridgeAllowlist.basenet.json` comes from
+`https://test.eqtz-admin.equiteez.com/equiteez-bridge-allowlist-basenet.json`; the
+admin host sends no CORS headers, so the app never reads it at runtime. Refresh it
+with `npm run sync:bridge-allowlist` (it skips a change of `updated_at` alone) and
+ship the diff. The import fails if the snapshot lacks the ERC-20 `USDT`, the FA2
+`wUSDT`, a wrapped bridge, or names another chain than Arbitrum Sepolia / basenet.
 
-- Arbitrum Sepolia wrap bridge: `0x856c1E8aaFD4FA4586b8B299941f79a593de40a6`.
-- Mavryk destination: `KT1Wewg18Z8D3kjYqJqXZL1fqSGqjWe5MABE`, FA2 token ID `0`.
-- Mavryk minter bridge: `KT1N8K4w9CRDzFpX5XHZY9ASjeMnAFcNZkmc`. It maps the source
-  ERC20 to the destination above; it is not called by the frontend. No other
-  bridge contracts or token pairs are imported.
+- Source: `evm.tokens` `USDT` (Mock USDT, 18 decimals).
+- Arbitrum Sepolia wrap bridge (`wrapToken`): `evm.wrapped_bridges[0]`. The EVM
+  minter bridges have no `wrapToken` and are not used.
+- Mavryk destination: `mavryk.tokens` `wUSDT` (Tether USDT, FA2, 6 decimals).
+- The Mavryk bridge contracts mint on their own; the frontend does not call them.
+  No other token pairs are imported.
+- Deposit Funds → Any Network offers this USDT first ("Arbitrum Sepolia"): it is
+  sent through the wrap bridge, not 1Click (see `docs/intents-deposits.md`).
 - Primary purchases still quote in the launchpad's previous wUSDT
   (`KT1Pn5Zpx1bJx5H51btk92pfwvUMCKtp2Q2v`, `PRIMARY_PURCHASE_QUOTE_TOKEN`) until
   the launchpad is migrated.

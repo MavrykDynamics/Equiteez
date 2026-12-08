@@ -11,6 +11,7 @@ import {
   preview,
   request,
 } from "~/lib/intents/intents.fixtures";
+import { USDT_BRIDGE } from "~/consts/usdtBridge";
 import { toIntentPreviewRequest } from "~/lib/intents/intentQuote";
 import { createIntentsHttpApi, parseRetryAfter } from "./intents.http";
 import {
@@ -556,7 +557,7 @@ describe("mock API", () => {
     const done = seen[6];
     expect(done.settlement).toMatchObject({
       status: "CONFIRMED",
-      tokenAddress: "KT1Wewg18Z8D3kjYqJqXZL1fqSGqjWe5MABE",
+      tokenAddress: USDT_BRIDGE.destinationToken.address,
       tokenId: "0",
       confirmedAmount: published.fundingInstructions!.bridgeableAmountOut,
     });

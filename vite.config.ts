@@ -125,7 +125,7 @@ export default defineConfig(({ mode }) => {
     define: { "process.env": publicEnv },
     // 1Click backend Gateway CORS allows only the Equiteez production/preview
     // origins. Locally, set INTENTS_API=/intents-api and
-    // INTENTS_API_PROXY_TARGET=https://basenet.bridge-api.mavryk.network.
+    // INTENTS_API_PROXY_TARGET=https://bridge-api.mavryk.network.
     server: publicEnv.INTENTS_API_PROXY_TARGET
       ? {
           proxy: {

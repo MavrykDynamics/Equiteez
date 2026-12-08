@@ -16,6 +16,16 @@ const mocks = vi.hoisted(() => ({
   resumeIntent: vi.fn(() => false),
   intentsReview: { phase: "form" } as { phase: string; localId?: string },
   fundingState: "broadcast",
+  closeBridgeReview: vi.fn(),
+  bridge: {
+    review: null as object | null,
+    view: null as "review" | "tracking" | null,
+    state: null as {
+      operationId?: string;
+      isBusy: boolean;
+      error: string | null;
+    } | null,
+  },
 }));
 
 vi.mock("~/hooks/useIntentsDeposit", () => ({
@@ -33,7 +43,21 @@ vi.mock("~/hooks/useIntentsDeposit", () => ({
     catalog: { settlement: undefined },
     hasFundingStarted: mocks.intentsReview.phase === "tracking",
     cancelReview: mocks.cancelReview,
+    bridgeReview: mocks.bridge.review,
+    bridgeView: mocks.bridge.view,
+    bridgeState: mocks.bridge.state,
+    isBridgeBusy: Boolean(mocks.bridge.state?.isBusy),
+    bridgeEstimate: { fee: null, symbol: "ETH" },
+    closeBridgeReview: mocks.closeBridgeReview,
   }),
+}));
+vi.mock("./components/IntentsBridgeReviewView", () => ({
+  IntentsBridgeReviewView: ({ onBack }: { onBack: () => void }) => (
+    <button onClick={onBack}>Bridge review</button>
+  ),
+}));
+vi.mock("./components/IntentsBridgeStatusView", () => ({
+  IntentsBridgeStatusView: () => <p>Bridge status</p>,
 }));
 vi.mock("./components/IntentsView", () => ({
   IntentsView: ({
@@ -76,7 +100,7 @@ vi.mock("./components/ReceiveView", () => ({
   ReceiveView: () => <p>Receive view</p>,
 }));
 vi.mock("~/providers/TransactionsProvider/TransactionWidgetProvider", () => ({
-  useTransactionWidget: () => ({ holdDeposit: mocks.holdDeposit }),
+  useTransactionWidget: () => ({ holdDeposit: mocks.holdDeposit, models: [] }),
 }));
 vi.mock("wagmi", () => ({
   useAccount: () => ({ connector: undefined }),
@@ -110,6 +134,7 @@ beforeEach(() => {
   mocks.intentsReview = { phase: "form" };
   mocks.fundingState = "broadcast";
   mocks.resumeIntent.mockReturnValue(false);
+  mocks.bridge = { review: null, view: null, state: null };
 });
 
 afterEach(() => {
@@ -249,6 +274,44 @@ describe("RDepositFundsModal", () => {
       await render();
       expect(element.textContent).toContain("Intents status");
       expect(element.textContent).not.toContain("Deposit Submitted");
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
+  it("shows the bridge review, then Deposit Submitted and the bridge progress", async () => {
+    mocks.bridge = {
+      review: { key: "bridge" },
+      view: "review",
+      state: { operationId: "bridge-1", isBusy: true, error: null },
+    };
+    const { element, root, render, button } = await renderModal();
+    try {
+      expect(element.textContent).toContain("Bridge review");
+      // The widget card waits while the modal shows the running deposit.
+      expect(mocks.holdDeposit).toHaveBeenCalledWith("bridge-1");
+      mocks.bridge = {
+        ...mocks.bridge,
+        view: "tracking",
+        state: { operationId: "bridge-1", isBusy: true, error: null },
+      };
+      await render();
+      expect(element.textContent).toContain("Deposit Submitted");
+      await act(async () => button("Deposit Submitted")!.click());
+      expect(element.textContent).toContain("Bridge status");
+      await render(false);
+      expect(mocks.releaseDeposit).toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
+  it("leaves the bridge review with the back arrow", async () => {
+    mocks.bridge = { review: { key: "bridge" }, view: "review", state: null };
+    const { root, button } = await renderModal();
+    try {
+      await act(async () => button("Bridge review")!.click());
+      expect(mocks.closeBridgeReview).toHaveBeenCalled();
     } finally {
       await act(async () => root.unmount());
     }
