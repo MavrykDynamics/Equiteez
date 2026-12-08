@@ -195,6 +195,9 @@
   .actions {
     position: sticky;
     bottom: 0;
+    /* .inner centres its children: stretch so the bar and its divider run
+       edge to edge of the sheet */
+    align-self: stretch;
     width: auto;
     margin-inline: calc(-1 * var(--r-space-4));
     padding: var(--r-space-3) var(--r-space-4) var(--r-space-6);
