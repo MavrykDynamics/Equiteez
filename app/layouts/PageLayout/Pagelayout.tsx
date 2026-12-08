@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import clsx from "clsx";
 import { Container } from "~/lib/atoms/Container/Container";
+import { RFooter } from "~/layouts/PageLayout/RFooter";
 import { RHeader } from "~/layouts/PageLayout/RHeader/RHeader";
 import { RBottomNavigation } from "~/layouts/PageLayout/RHeader/RBottomNavigation";
 
@@ -42,6 +43,8 @@ const PageLayout: FC<PageLayoutProps> = ({
         ) : (
           children
         )}
+        {/* Desktop only: hidden below 1000px, where the tab bar takes over */}
+        <RFooter />
         <RBottomNavigation />
       </div>
     </div>
