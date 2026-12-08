@@ -8,7 +8,7 @@
  * Email flow: email → code → wallet set-up → RWA sign-in, each step with a
  * recoverable error. While a step runs its button shows a loader and the
  * form is locked; once the wallet set-up is known, a new account shows
- * "Creating Your Account" and then "Your Account Is Ready", an existing one
+ * "Creating Your Account" and then "You're In. Welcome to Equiteez!", an existing one
  * "Restoring Your Account" until the sign-in is done. "Continue with Google" leaves for Google; on return the
  * modal reopens and finishes the sign-in. A password-protected wallet that
  * comes locked asks for the password ("Unlock Your Account").
@@ -156,7 +156,7 @@ export function ConnectWalletModal({
 
   /**
    * Connects with `connectStep`, then signs in. A new account ends on
-   * "Your Account Is Ready"; an existing one closes the modal.
+   * "You're In. Welcome to Equiteez!"; an existing one closes the modal.
    */
   const connectAndSignIn = useCallback(
     async ({
@@ -924,10 +924,10 @@ export function ConnectWalletModal({
           <div className={styles.form}>
             <RPopupHeader
               {...nav}
-              description="This is your Mavryk address, and only you can sign transactions from it."
+              description="Your Mavryk address is set up, and only you can sign transactions from it."
               icon="check"
               iconTone="green"
-              title="Your Account Is Ready"
+              title="You're In. Welcome to Equiteez!"
             />
             <AddressField address={step.address} />
             <RButton
@@ -937,7 +937,7 @@ export function ConnectWalletModal({
               tone="black"
               variant="primary"
             >
-              Continue
+              Start Exploring
             </RButton>
           </div>
         )}

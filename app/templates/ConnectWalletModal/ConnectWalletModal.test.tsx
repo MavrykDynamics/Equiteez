@@ -223,11 +223,11 @@ describe("ConnectWalletModal", () => {
     await flush();
 
     expect(mocks.login).toHaveBeenCalledOnce();
-    expect(text()).toContain("Your Account Is Ready");
+    expect(text()).toContain("You're In. Welcome to Equiteez!");
     expect(text()).toContain(address);
     expect(mocks.onClose).not.toHaveBeenCalled();
 
-    await click("Continue");
+    await click("Start Exploring");
     expect(mocks.onClose).toHaveBeenCalledOnce();
   });
 
