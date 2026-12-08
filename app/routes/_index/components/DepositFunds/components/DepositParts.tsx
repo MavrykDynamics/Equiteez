@@ -8,6 +8,10 @@ import { RHeading } from "~/lib/atoms/RTypography/RHeading";
 
 import styles from "./DepositParts.module.css";
 
+/** Tooltip of the Fee rows. */
+export const feeExplanation =
+  "1Click's fee is included in the amount you receive. You pay the source network fee; forwarding to the bridge is sponsored.";
+
 /** `0x1234…abcd`; short values are returned unchanged. */
 export const shortenHash = (hash: string, first = 6, last = 4) =>
   hash.length > first + last + 1
@@ -15,7 +19,7 @@ export const shortenHash = (hash: string, first = 6, last = 4) =>
     : hash;
 
 type DepositModalHeaderProps = {
-  title: string;
+  title: ReactNode;
   onClose: () => void;
   onBack?: () => void;
   isBackDisabled?: boolean;
@@ -104,49 +108,98 @@ export function CopyableAddress({
   );
 }
 
-type TransferSummaryProps = {
-  amount: string;
-  amountCaption: ReactNode;
-  tokenIcon: ReactNode;
-  recipient: string;
-  recipientCaption: ReactNode;
+type RouteParty = {
+  icon: ReactNode;
+  label: ReactNode;
+  value: ReactNode;
 };
 
-/** "25.00 USDC ↓ mv1…" hero used by review and status screens. */
-export function TransferSummary({
-  amount,
-  amountCaption,
-  tokenIcon,
-  recipient,
-  recipientCaption,
-}: TransferSummaryProps) {
+/** Two parties joined by an arrow: "MetaMask 0x12…ab → Mavryk Wallet mv1…". */
+export function RouteCard({
+  from,
+  to,
+  className,
+}: {
+  from: RouteParty;
+  to: RouteParty;
+  className?: string;
+}) {
+  const party = ({ icon, label, value }: RouteParty) => (
+    <div className={styles.routeParty}>
+      {icon}
+      <span className={styles.routeCopy}>
+        <span className={styles.routeLabel}>{label}</span>
+        <span className={styles.routeValue}>{value}</span>
+      </span>
+    </div>
+  );
   return (
-    <div className={styles.transfer}>
-      <div className={styles.transferRow}>
-        {tokenIcon}
-        <div className={styles.transferCopy}>
-          <span className={styles.transferTitle}>{amount}</span>
-          <span className={styles.transferCaption}>{amountCaption}</span>
-        </div>
-      </div>
+    <div className={clsx(styles.routeCard, className)}>
+      {party(from)}
       <RIcon
         aria-hidden="true"
-        className={styles.transferArrow}
-        name="arrow-long-down"
+        className={styles.routeArrow}
+        name="arrow-short-right"
         size="small"
       />
-      <div className={styles.transferRow}>
-        <AccountAvatar size="xlarge" />
-        <div className={styles.transferCopy}>
-          <CopyableAddress
-            address={recipient}
-            className={styles.transferTitle}
-            label="recipient address"
-          />
-          <span className={styles.transferCaption}>{recipientCaption}</span>
-        </div>
-      </div>
+      {party(to)}
     </div>
+  );
+}
+
+/**
+ * Wallet row of the design: icon, a small label ("MetaMask • Connected") over
+ * the value (address or "Not Connected"), and an optional action.
+ */
+export function WalletCard({
+  icon,
+  label,
+  value,
+  action,
+}: {
+  icon: ReactNode;
+  label: ReactNode;
+  value: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className={styles.walletCard}>
+      {icon}
+      <span className={styles.walletCopy}>
+        <span className={styles.walletLabel}>{label}</span>
+        <span className={styles.walletValue}>{value}</span>
+      </span>
+      {action}
+    </div>
+  );
+}
+
+/** A wallet's logo when known, else the generic wallet glyph. */
+export function WalletAvatar({ src }: { src?: string }) {
+  return (
+    <span aria-hidden="true" className={styles.walletAvatar}>
+      {src ? (
+        <img alt="" className={styles.walletAvatarImage} src={src} />
+      ) : (
+        <WalletGlyph />
+      )}
+    </span>
+  );
+}
+
+/** Token logo with its network's logo as a badge, as in the token picker. */
+export function TokenNetworkIcon({
+  token,
+  network,
+}: {
+  token: ReactNode;
+  network?: ReactNode;
+}) {
+  return (
+    <span className={styles.tokenNetwork}>
+      {token}
+      {network && <span className={styles.networkBadge}>{network}</span>}
+    </span>
   );
 }
 

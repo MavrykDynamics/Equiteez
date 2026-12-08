@@ -68,6 +68,27 @@ describe("intent widget model", () => {
     });
   });
 
+  it("shows what arrives on Mavryk: the estimate, then the minted amount", () => {
+    const estimate = toIntentWidget(
+      record("broadcast", undefined, { expectedDestinationAmount: "24921000" })
+    );
+    expect(estimate).toMatchObject({
+      amount: "24.921",
+      symbol: "wUSDT",
+      isAmountEstimate: true,
+    });
+    const minted = toIntentWidget(
+      record("confirmed", wrappedOperation("CONFIRMED"), {
+        expectedDestinationAmount: "24000000",
+      })
+    );
+    expect(minted).toMatchObject({
+      amount: "24.921",
+      symbol: "wUSDT",
+      isAmountEstimate: false,
+    });
+  });
+
   it.each([
     ["broadcast", {}, 1],
     ["confirmed", { fundingStatus: "OBSERVED", fundingInstructions: null }, 2],

@@ -191,8 +191,13 @@ export const INTENTS_NEAR_RPC_URL =
 export const INTENTS_BITCOIN_API_URL =
   env("INTENTS_BITCOIN_API_URL") ?? "https://mempool.space/api";
 
-/** Slippage choices (bps). The user picks one; the backend accepts 0–9999. */
-export const INTENTS_SLIPPAGE_OPTIONS_BPS = [10, 50, 100, 300] as const;
+/**
+ * Slippage presets (bps); a custom value is also accepted within
+ * `INTENTS_CUSTOM_SLIPPAGE_MAX_BPS`. The backend accepts 0–9999.
+ */
+export const INTENTS_SLIPPAGE_OPTIONS_BPS = [10, 25, 50, 100, 300] as const;
+/** Upper bound of a typed custom slippage (50%). */
+export const INTENTS_CUSTOM_SLIPPAGE_MAX_BPS = 5_000;
 export const INTENTS_DEFAULT_SLIPPAGE_BPS = 100;
 
 /** Quote previews (backend.md §6.2, §11): debounce typing, ~10 a minute. */

@@ -2,108 +2,105 @@
   composes: screen from "./DepositScreen.module.css";
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--r-space-5);
-  padding: var(--r-space-5);
-  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
-  border-radius: var(--r-radius-12);
+/* "4,999.95 wUSDT (icon)" header title. */
+.title {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: var(--r-space-2);
+  /* Figma: Body/L Medium, not the heading face. */
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-l);
+  font-weight: var(--r-font-weight-medium);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-l);
 }
 
-.divider {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+.subtitle {
+  margin: calc(var(--r-space-2) * -1) 0 0;
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  line-height: var(--r-line-height-body-sm);
+  text-align: center;
 }
 
 .steps {
   display: flex;
   flex-direction: column;
-  gap: var(--r-space-6);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .step {
-  position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--r-space-3);
-}
-
-/* Connector to the next step: black once this step is complete. */
-.step:not(:last-child)::after {
-  position: absolute;
-  top: 22px;
-  left: 9px;
-  width: 2px;
-  height: calc(100% - 20px + var(--r-space-6) - 4px);
-  content: "";
-  background: var(--r-color-neutral-200);
-  border-radius: 1px;
-}
-
-.step[data-status="success"]:not(:last-child)::after {
-  background: var(--r-color-neutral-black);
+  padding: var(--r-space-3) 0;
+  border-bottom: var(--r-border-width-sm) solid var(--r-color-neutral-100);
 }
 
 .indicator {
-  position: relative;
-  z-index: 1;
   display: inline-grid;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
-  margin-top: 2px;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   place-items: center;
   color: var(--r-color-neutral-black);
-  background: var(--r-color-neutral-white);
-  border: 1.5px solid var(--r-color-neutral-300);
+  background: var(--r-color-neutral-50);
   border-radius: 50%;
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  line-height: var(--r-line-height-body-sm);
 }
 
 .indicator[data-status="success"] {
-  color: var(--r-color-neutral-white);
-  background: var(--r-color-green-500);
-  border-color: var(--r-color-green-500);
+  color: var(--r-color-green-500);
+  background: color-mix(in srgb, var(--r-color-green-500) 15%, white);
 }
 
 .indicator[data-status="loading"] {
-  border-color: transparent;
+  color: var(--r-color-yellow-500);
+  background: var(--r-surface-warning);
 }
 
 .indicator[data-status="error"] {
-  color: var(--r-color-neutral-white);
-  background: var(--r-color-red-500);
-  border-color: var(--r-color-red-500);
+  color: var(--r-color-red-500);
+  background: color-mix(in srgb, var(--r-color-red-500) 12%, white);
 }
 
-.indicator svg {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2.5;
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
 }
 
 .stepCopy {
   display: flex;
   min-width: 0;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 2px;
 }
 
 .stepTitle {
   color: var(--r-color-neutral-black);
   font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-m);
+  font-size: var(--r-font-size-body-sm);
+  font-weight: var(--r-font-weight-medium);
   letter-spacing: var(--r-letter-spacing-body);
-  line-height: var(--r-line-height-body-m);
-}
-
-.step[data-status="pending"] .stepTitle {
-  color: var(--r-color-neutral-600);
+  line-height: var(--r-line-height-body-sm);
 }
 
 .stepDescription,
@@ -115,10 +112,46 @@
   line-height: var(--r-line-height-body-s);
 }
 
+.stepStatus {
+  flex: 0 0 auto;
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  line-height: var(--r-line-height-body-s);
+}
+
+.stepStatus[data-status="success"] {
+  color: var(--r-color-green-500);
+}
+
+.stepStatus[data-status="error"] {
+  color: var(--r-color-red-500);
+}
+
 .notice {
   color: var(--r-color-green-500);
   font-size: var(--r-font-size-body-sm);
   line-height: var(--r-line-height-body-sm);
+}
+
+/* Grey "You can close this window" box. */
+.info {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--r-space-2);
+  margin: 0;
+  padding: var(--r-space-4);
+  color: var(--r-color-neutral-black);
+  background: var(--r-color-neutral-50);
+  border-radius: var(--r-radius-12);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  line-height: var(--r-line-height-body-sm);
+}
+
+.info svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
 }
 
 .details {
@@ -159,12 +192,27 @@
 
 .actions {
   composes: actions from "./DepositScreen.module.css";
+  gap: var(--r-space-3);
 }
 
 .action {
   composes: action from "./DepositScreen.module.css";
 }
 
-.caption {
-  composes: caption from "./DepositScreen.module.css";
+.textAction {
+  align-self: center;
+  padding: 0;
+  color: var(--r-color-neutral-700);
+  background: transparent;
+  border: 0;
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  line-height: var(--r-line-height-body-s);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.textAction:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
 }

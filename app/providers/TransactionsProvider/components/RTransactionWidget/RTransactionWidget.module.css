@@ -29,6 +29,12 @@
   flex: 1;
 }
 
+.tokenIcon {
+  display: inline-flex;
+  margin-left: var(--r-space-1);
+  vertical-align: middle;
+}
+
 .header .dismiss {
   width: var(--r-space-6);
   height: var(--r-space-6);

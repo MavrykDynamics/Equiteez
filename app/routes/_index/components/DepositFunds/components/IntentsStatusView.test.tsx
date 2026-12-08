@@ -60,22 +60,29 @@ describe("IntentsStatusView", () => {
   it("shows the confirmed amount and the Mavryk mint", () => {
     const html = render(wrappedOperation("CONFIRMED"));
     expect(html).toContain("24.921 wUSDT arrived in your Mavryk account.");
-    expect(html).toContain("Received 24.921 wUSDT");
+    expect(html).toContain("Received in your Mavryk Wallet");
+    expect(html).toMatch(/>24\.921 wUSDT</);
     expect(html).toContain("Mavryk mint");
     expect(html).toContain("ooMint");
-    expect(html).toContain("View on explorer");
-    expect(html).toContain(">Done<");
-    expect(html).not.toContain("New deposit");
+    expect(html).toContain(`basescan.org/tx/${funding}`);
+    expect(html).toContain(">Close<");
+    expect(html).not.toContain("Start a new deposit");
+    expect(html).not.toContain("You can close this window");
   });
 
   it("offers a new deposit while the operation keeps moving", () => {
     const html = render(
       operation({ phase: "SWAP_IN_PROGRESS", fundingStatus: "OBSERVED" })
     );
-    expect(html).toContain("New deposit");
-    expect(html).toContain("your deposit continues");
+    expect(html).toContain("Start a new deposit");
+    expect(html).toContain("Depositing funds to your Mavryk Wallet");
+    expect(html).toContain("You can close this window");
+    expect(html).toContain("Minimize And Continue Browsing");
     expect(html).toContain('aria-current="step"');
-    expect(html).not.toContain(">Done<");
+    expect(html).toContain(">Complete<");
+    expect(html).toContain(">In progress<");
+    expect(html).toContain("You sent");
+    expect(html).not.toContain(">Close<");
   });
 
   it("shows a reported refund as an alert and finishes with Done", () => {
@@ -94,6 +101,6 @@ describe("IntentsStatusView", () => {
     );
     expect(html).toContain("Refund reported");
     expect(html).toContain('role="alert"');
-    expect(html).toContain(">Done<");
+    expect(html).toContain(">Close<");
   });
 });

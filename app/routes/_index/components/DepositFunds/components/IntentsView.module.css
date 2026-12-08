@@ -16,6 +16,15 @@
   gap: var(--r-space-5);
 }
 
+/* Cards of the deposit step sit closer together, as in the design. */
+.step[data-step="details"] {
+  gap: var(--r-space-3);
+}
+
+.step[data-step="details"] .primaryAction {
+  margin-top: var(--r-space-3);
+}
+
 /* Two-bar step indicator. */
 .steps {
   display: grid;
@@ -46,14 +55,7 @@
 
 /* Wallets step */
 .walletSection {
-  gap: var(--r-space-3);
-}
-
-.sectionHeader {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--r-space-3);
+  gap: var(--r-space-2);
 }
 
 .sectionTitle,
@@ -61,70 +63,17 @@
   color: var(--r-color-neutral-black);
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-sm);
-  font-weight: var(--r-font-weight-medium);
+  font-weight: var(--r-font-weight-regular);
   line-height: var(--r-line-height-body-sm);
 }
 
-.sectionHint {
-  color: var(--r-color-neutral-700);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-s);
-  line-height: var(--r-line-height-body-s);
-}
-
-.walletCard {
-  display: flex;
-  min-height: 74px;
-  align-items: center;
-  gap: var(--r-space-3);
-  padding: var(--r-space-3) var(--r-space-4);
-  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
-  border-radius: var(--r-radius-12);
-}
-
-.walletIcon {
-  display: inline-grid;
-  flex: 0 0 auto;
-  width: var(--r-space-8);
-  height: var(--r-space-8);
-  place-items: center;
-  color: var(--r-color-neutral-black);
-  background: var(--r-color-neutral-50);
-  border-radius: 50%;
-}
-
-.walletCopy {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
-
-.walletTitle {
-  overflow: hidden;
-  color: var(--r-color-neutral-black);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-m);
-  font-weight: var(--r-font-weight-medium);
-  line-height: var(--r-line-height-body-m);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.walletSubtitle {
-  color: var(--r-color-neutral-700);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-s);
-  line-height: var(--r-line-height-body-s);
-}
-
 /* REthereumWalletDropdown trigger styled as the design's black pill. */
-.walletCard .connectDropdown {
+.walletSection .connectDropdown {
   max-width: none;
   max-height: none;
 }
 
-.walletCard .connectTrigger.connectTrigger {
+.walletSection .connectTrigger.connectTrigger {
   min-height: 45px;
   max-height: none;
   padding: 12px 24px;
@@ -134,11 +83,11 @@
   border-radius: var(--r-radius-pill);
 }
 
-.walletCard .connectTrigger.connectTrigger:hover {
+.walletSection .connectTrigger.connectTrigger:hover {
   background: var(--r-surface-primary-black-button-hover);
 }
 
-.walletCard .connectTrigger span {
+.walletSection .connectTrigger span {
   color: inherit;
   font-size: var(--r-font-size-body-sm);
   font-weight: var(--r-font-weight-medium);
@@ -157,6 +106,10 @@
   color: var(--r-color-neutral-700);
 }
 
+.hint[data-align="center"] {
+  text-align: center;
+}
+
 .error {
   color: var(--r-color-red-500);
 }
@@ -167,53 +120,27 @@
 }
 
 /* Details step */
-.routeCard {
-  display: flex;
-  align-items: center;
-  gap: var(--r-space-4);
-  padding: var(--r-space-4);
-  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
-  border-radius: var(--r-radius-12);
-}
-
-.routeParty {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: var(--r-space-3);
-}
-
-.routePartyCopy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.routeLabel {
-  color: var(--r-color-neutral-700);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-s);
-  line-height: var(--r-line-height-body-s);
-}
-
-.routeValue {
-  overflow: hidden;
-  color: var(--r-color-neutral-black);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-sm);
-  font-weight: var(--r-font-weight-medium);
-  line-height: var(--r-line-height-body-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.routeArrow {
-  flex: 0 0 auto;
-  color: var(--r-color-neutral-black);
-}
-
 .field {
   gap: var(--r-space-2);
+}
+
+/* The Send card anchors the token menu, which opens under its pill. */
+.field .tokenDropdown {
+  display: block;
+  width: 100%;
+}
+
+.tokenDropdown .tokenMenu.tokenMenu {
+  top: 77px;
+  right: var(--r-space-4);
+  left: var(--r-space-4);
+  z-index: 30;
+  width: auto;
+  min-width: 0;
+  margin-top: 0;
+  padding: var(--r-space-3);
+  border-radius: var(--r-radius-12);
+  box-shadow: 0 7px 25.781px rgba(1, 1, 1, 0.08);
 }
 
 .inlineAction {
@@ -239,50 +166,19 @@
 .quote {
   display: flex;
   flex-direction: column;
-  gap: var(--r-space-4);
-  padding: var(--r-space-4);
-  background: var(--r-color-neutral-50);
-  border-radius: var(--r-radius-12);
-}
-
-.quoteReceive {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--r-space-2);
-  padding-bottom: var(--r-space-4);
-  border-bottom: var(--r-border-width-sm) solid var(--r-color-neutral-100);
-}
-
-.quoteLabel {
-  color: var(--r-color-neutral-700);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-sm);
-  line-height: var(--r-line-height-body-sm);
-}
-
-.quoteReceiveValue {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--r-space-2);
-  color: var(--r-color-neutral-black);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-l);
-  font-weight: var(--r-font-weight-medium);
-  line-height: var(--r-line-height-body-l);
 }
 
 .quoteRows {
   display: flex;
   flex-direction: column;
-  gap: var(--r-space-3);
+  gap: var(--r-space-2);
   margin: 0;
 }
 
 .quoteRow {
   display: flex;
-  min-height: 32px;
+  min-height: 21px;
   align-items: center;
   justify-content: space-between;
   gap: var(--r-space-3);
@@ -301,7 +197,6 @@
   gap: var(--r-space-1);
   margin: 0;
   color: var(--r-color-neutral-black);
-  font-weight: var(--r-font-weight-medium);
 }
 
 .fee {
@@ -364,6 +259,46 @@
   gap: var(--r-space-2);
 }
 
+.slippageCustom {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  gap: var(--r-space-1);
+  padding: 0 var(--r-space-3);
+  color: var(--r-color-neutral-500);
+  background: var(--r-color-neutral-white);
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: var(--r-radius-sm);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  cursor: text;
+}
+
+.slippageCustom input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--r-color-neutral-black);
+  text-align: center;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: inherit;
+}
+
+.slippageCustom input::placeholder {
+  color: var(--r-color-neutral-500);
+}
+
+.slippageCustom:focus-within,
+.slippageCustom[data-active] {
+  border-color: var(--r-color-neutral-black);
+}
+
+.slippageCustom[data-invalid] {
+  border-color: var(--r-color-red-500);
+}
+
 .slippageOption {
   min-height: 32px;
   padding: 0 var(--r-space-3);
@@ -404,13 +339,7 @@
 }
 
 @media (--media-phone) {
-  .routeCard {
-    gap: var(--r-space-2);
-    padding: var(--r-space-3);
-  }
-
-  /* Keep both full short addresses readable at phone width. */
-  .routeParty > :first-child {
-    display: none;
+  .slippageOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

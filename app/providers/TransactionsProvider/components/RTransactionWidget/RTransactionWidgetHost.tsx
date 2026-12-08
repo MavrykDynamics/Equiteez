@@ -1,6 +1,8 @@
 import { createRef, useEffect, useRef, type RefObject } from "react";
 import { CSSTransition, TransitionGroup } from "react-transition-group";
 import { useTransactionWidget } from "../../TransactionWidgetProvider";
+import { RTokenIcon } from "~/lib/atoms/RTokenIcon";
+
 import { RTransactionWidget } from "./RTransactionWidget";
 import styles from "./RTransactionWidgetHost.module.css";
 
@@ -87,7 +89,17 @@ export function RTransactionWidgetHost() {
                         className={styles.widget}
                         amount={model.amount}
                         amountMode="token"
+                        isAmountEstimate={model.isAmountEstimate}
                         symbol={model.symbol}
+                        tokenIcon={
+                          model.kind === "intent" ? (
+                            <RTokenIcon
+                              label={model.symbol}
+                              size="small"
+                              src={model.tokenIcon}
+                            />
+                          ) : undefined
+                        }
                         recipient={model.recipient}
                         sourceExplorerUrl={model.sourceExplorerUrl}
                         state={model.state}

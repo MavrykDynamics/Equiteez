@@ -1,7 +1,8 @@
 # 1Click (NEAR Intents) deposits
 
-"Send From Any Network" is the deposit flow of Deposit Funds (next to
-"Receive On Mavryk"; the direct "Bridge From Ethereum" UI was removed). The
+"Any Network" is the deposit flow of Deposit Funds (next to "From Mavryk",
+which shows the account's Mavryk address; the direct "Bridge From Ethereum"
+UI was removed). The
 user pays with any asset 1Click supports on twelve networks (eight EVM
 chains, Solana, NEAR, Aptos, Bitcoin) and receives the wrapped settlement
 token on Mavryk:
@@ -24,20 +25,20 @@ unchanged by this feature.
 
 ## Configuration
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `INTENTS_API` | — | Required. Backend origin (`https://basenet.bridge-api.mavryk.network`) or `/intents-api` with the dev proxy. |
-| `INTENTS_API_PROXY_TARGET` | — | Dev only: Vite proxies `/intents-api/*` here (the Gateway CORS allowlist has no localhost). |
-| `INTENTS_ENV` | origin of the API | Scope of persisted operations; override only if two URLs are the same backend. |
-| `INTENTS_API_MODE` | `http` | `mock` uses the in-browser simulator. |
-| `INTENTS_EVM_RPC_URLS` | — | EVM RPCs tried before the built-in public ones: comma-separated `<chainId>=<https URL>` (a chain may repeat), e.g. `1=https://…,137=https://…`. Use a keyed provider in production. |
-| `INTENTS_SOLANA_RPC_URL` | `https://api.mainnet-beta.solana.com` | Solana balances, mint lookups and blockhashes. Use a dedicated RPC in production. |
-| `INTENTS_NEAR_RPC_URL` | `https://free.rpc.fastnear.com` | NEAR balances and token storage registration. |
-| `INTENTS_APTOS_API_URL` | `https://api.mainnet.aptoslabs.com/v1` | Aptos balances (view API). |
-| `INTENTS_BITCOIN_API_URL` | `https://mempool.space/api` | Bitcoin balances (Esplora). |
+| Variable                   | Default                                | Meaning                                                                                                                                                                             |
+| -------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `INTENTS_API`              | —                                      | Required. Backend origin (`https://basenet.bridge-api.mavryk.network`) or `/intents-api` with the dev proxy.                                                                        |
+| `INTENTS_API_PROXY_TARGET` | —                                      | Dev only: Vite proxies `/intents-api/*` here (the Gateway CORS allowlist has no localhost).                                                                                         |
+| `INTENTS_ENV`              | origin of the API                      | Scope of persisted operations; override only if two URLs are the same backend.                                                                                                      |
+| `INTENTS_API_MODE`         | `http`                                 | `mock` uses the in-browser simulator.                                                                                                                                               |
+| `INTENTS_EVM_RPC_URLS`     | —                                      | EVM RPCs tried before the built-in public ones: comma-separated `<chainId>=<https URL>` (a chain may repeat), e.g. `1=https://…,137=https://…`. Use a keyed provider in production. |
+| `INTENTS_SOLANA_RPC_URL`   | `https://api.mainnet-beta.solana.com`  | Solana balances, mint lookups and blockhashes. Use a dedicated RPC in production.                                                                                                   |
+| `INTENTS_NEAR_RPC_URL`     | `https://free.rpc.fastnear.com`        | NEAR balances and token storage registration.                                                                                                                                       |
+| `INTENTS_APTOS_API_URL`    | `https://api.mainnet.aptoslabs.com/v1` | Aptos balances (view API).                                                                                                                                                          |
+| `INTENTS_BITCOIN_API_URL`  | `https://mempool.space/api`            | Bitcoin balances (Esplora).                                                                                                                                                         |
 
 While Deposit Funds is open, the connected wallets' balances of every source
-asset are scanned (see *Wallet holdings*): about two public RPC calls per EVM
+asset are scanned (see _Wallet holdings_): about two public RPC calls per EVM
 chain (one ERC-20 multicall, one native balance), cached for 30s, plus one
 read per asset of a connected Solana, NEAR, Aptos or Bitcoin wallet (at most
 four at a time).
@@ -90,68 +91,73 @@ Wallet transfers are disabled in mock mode (the networks are mainnets).
 
 ## Code map
 
-| Concern | Location |
-| --- | --- |
-| Contract (zod), HTTP client, mock | `app/lib/apis/intents/` |
-| Network table, refund address formats, explorers | `app/lib/intents/intentNetworks.ts` |
-| Metadata → catalog, amount/slippage/recipient checks | `app/lib/intents/intentCatalog.ts` |
-| Preview helpers, request key, error copy | `app/lib/intents/intentQuote.ts` |
-| Capability + idempotency key generation | `app/lib/intents/intentCapability.ts` |
-| Record model, merge, closure/receipt/mismatch rules | `app/lib/intents/intentOperation.ts` |
-| EVM funding call shape, blockers, error classification | `app/lib/intents/intentFunding.ts` |
-| Non-EVM wallet adapters (lazy, browser only) | `app/lib/intents/wallets/{solana,near,aptos,bitcoin}/` |
-| Connected non-EVM wallets per network | `app/providers/IntentWalletsProvider/` |
-| Funding runner (EVM and wallet senders), "I've sent it", mock simulation | `app/contracts/intentsFunding.contract.ts`, `useIntentsFunding` |
-| Persisted store, GET tracker, widget mapping, receipts | `app/providers/TransactionsProvider/intent*.ts` |
-| Metadata and preview queries | `app/hooks/useIntentsCatalog.ts`, `useIntentsPreview.ts` |
-| Modal orchestration | `app/hooks/useIntentsDeposit.ts` |
-| Modal shell, step and picker state | `DepositFunds/RDepositFundsModal.tsx` |
-| Views | `DepositFunds/components/Intents{View,WalletsStep,DetailsStep,SourceWalletField,PickerView,QuoteView,FundingPanel,StatusView}.tsx` |
-| Network grouping | `app/lib/intents/intentGroups.ts` |
-| Wallet holdings: scan plan, held/empty/unknown, picker filtering | `app/lib/intents/intentHoldings.ts` |
-| Wallet holdings scan (EVM multicall, non-EVM adapters, cache seeding) | `app/hooks/useIntentWalletHoldings.ts` |
-| Token titles for the pickers | `DepositFunds/components/intentPickers.ts` |
+| Concern                                                                  | Location                                                                                                                                                                   |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contract (zod), HTTP client, mock                                        | `app/lib/apis/intents/`                                                                                                                                                    |
+| Network table, refund address formats, explorers                         | `app/lib/intents/intentNetworks.ts`                                                                                                                                        |
+| Metadata → catalog, amount/slippage/recipient checks                     | `app/lib/intents/intentCatalog.ts`                                                                                                                                         |
+| Preview helpers, request key, error copy                                 | `app/lib/intents/intentQuote.ts`                                                                                                                                           |
+| Capability + idempotency key generation                                  | `app/lib/intents/intentCapability.ts`                                                                                                                                      |
+| Record model, merge, closure/receipt/mismatch rules                      | `app/lib/intents/intentOperation.ts`                                                                                                                                       |
+| EVM funding call shape, blockers, error classification                   | `app/lib/intents/intentFunding.ts`                                                                                                                                         |
+| Non-EVM wallet adapters (lazy, browser only)                             | `app/lib/intents/wallets/{solana,near,aptos,bitcoin}/`                                                                                                                     |
+| Connected non-EVM wallets per network                                    | `app/providers/IntentWalletsProvider/`                                                                                                                                     |
+| Funding runner (EVM and wallet senders), "I've sent it", mock simulation | `app/contracts/intentsFunding.contract.ts`, `useIntentsFunding`                                                                                                            |
+| Persisted store, GET tracker, widget mapping, receipts                   | `app/providers/TransactionsProvider/intent*.ts`                                                                                                                            |
+| Metadata and preview queries                                             | `app/hooks/useIntentsCatalog.ts`, `useIntentsPreview.ts`                                                                                                                   |
+| Modal orchestration                                                      | `app/hooks/useIntentsDeposit.ts`                                                                                                                                           |
+| Modal shell, step and picker state                                       | `DepositFunds/RDepositFundsModal.tsx`                                                                                                                                      |
+| Views                                                                    | `DepositFunds/components/Intents{View,WalletsStep,DetailsStep,SourceWalletField,TokenMenu,SlippageControl,PickerView,QuoteView,FundingPanel,SubmittedView,StatusView}.tsx` |
+| Network grouping                                                         | `app/lib/intents/intentGroups.ts`                                                                                                                                          |
+| Wallet holdings: scan plan, held/empty/unknown, picker filtering         | `app/lib/intents/intentHoldings.ts`                                                                                                                                        |
+| Wallet holdings scan (EVM multicall, non-EVM adapters, cache seeding)    | `app/hooks/useIntentWalletHoldings.ts`                                                                                                                                     |
+| Token titles, token picker listing (holdings filter)                     | `DepositFunds/components/intentPickers.ts`                                                                                                                                 |
 
 ## Screens
 
-| Screen | Shows |
-| --- | --- |
-| Wallets (step 1) | Equiteez account (required) and an optional EVM wallet (`REthereumWalletDropdown`). Continue needs only the Equiteez account. With an EVM wallet, the hint names the networks where it holds source assets, or says it holds none. |
-| Deposit details (step 2) | From → To, "Token to receive" (display only), Network, "Send from" (non-EVM networks: connect that network's wallet, optional), amount, refund address, live preview (You receive ≈, Minimum received, fee included, swap time, slippage chips). |
-| Network / token / wallet pickers | Networks grouped EVM / other, in table order, with their symbols; tokens of the selected network, with balances from the sending wallet; wallets of the network (detected first, others link to their install page). With a connected wallet that holds source assets, only held networks and tokens are listed (see *Wallet holdings*). |
-| Review / deposit | Review: fresh preview, accepted minimum, refund address, Confirm. Then "Preparing your deposit address…", then the deposit screen: QR code, network, exact amount (copy), deposit address (copy), memo when required, "Send within" countdown, refund address, exchange-fee warning, operation ID. Actions: Send from <wallet> (the reviewed wallet, any network), I've sent the deposit, Simulate Deposit (mock). |
-| Status | The four widget steps, alerts for warning/error states, identifiers, explorer link, New deposit or Done. |
+Figma: Equiteez 2.0, section "NEAR Intents – Sam + Pri Version"
+(node `9050:51469`). The method tabs show on step 1 only.
+
+| Screen            | Shows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Step 1. Connect   | "Send From": an optional EVM wallet (`REthereumWalletDropdown`; "Any Wallet · Not Connected" until connected). "Receive To": the Mavryk (Equiteez) wallet, required. Continue needs only the Mavryk wallet (the design greys it until both are connected; paying from SOL/BTC/NEAR/APT wallets or an exchange needs no EVM wallet). With an EVM wallet, the hint names the networks where it holds source assets, or says it holds none.                                                                                |
+| Step 2. Deposit   | From → To card (sending wallet, or "Any Wallet"), "Send From" for non-EVM networks (connect that network's wallet, optional), the Send card (token pill opens the token menu; balance and Max), the Receive card (expected amount and Mavryk balance), the refund address when no wallet sends, then Minimum received, Fee, Max slippage (0.10/0.25/0.5/1/3% or a custom 0.01–50%) and Estimated Time.                                                                                                                  |
+| Token menu        | One list of tokens on every network (network badge and name on each row), search, symbol chips. With a connected wallet that holds source assets, only held tokens are listed (see _Wallet holdings_).                                                                                                                                                                                                                                                                                                                  |
+| Wallet picker     | Wallets of a non-EVM network (detected first, others link to their install page); replaces the modal content.                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Review / deposit  | Review Deposit: Receiving → To card, From, Network, To, Estimated Time, refund address, You Send, You Receive ≈, Minimum received, Fee, Max slippage, Confirm Deposit. Then "Preparing your deposit address…", then the deposit screen: QR code, network, exact amount (copy), deposit address (copy), memo when required, "Send within" countdown, refund address, exchange-fee warning, operation ID. Actions: Send from <wallet> (the reviewed wallet, any network), I've sent the deposit, Simulate Deposit (mock). |
+| Deposit Submitted | Shown once when this modal sent the deposit (broadcast, confirmed or "I've sent it"): Minimize (close; the widget keeps tracking) or View Details. Resumed operations and sends needing attention go straight to the status.                                                                                                                                                                                                                                                                                            |
+| Status            | Amount to receive as the title, the four widget steps (Complete / In progress), alerts for warning/error states, "You can close this window", transaction details (sent amount, identifiers, explorer link), Minimize And Continue Browsing (or Close when finished), Start a new deposit.                                                                                                                                                                                                                              |
 
 ## Wallet holdings
 
-Once a wallet is connected, the pickers list only what it can pay with
-(`useIntentWalletHoldings`, `intentHoldings.ts`). Reads go to the networks,
+Once a wallet is connected, the token menu lists only what it can pay with
+(`useIntentWalletHoldings`, `intentHoldings.ts`, `getIntentTokenListing`). Reads go to the networks,
 not the wallet, so MetaMask, Rabby, WalletConnect and the others behave the
 same.
 
 - **EVM** (connected in step 1): every EVM source asset on every configured
   chain, as one `multicall` of ERC-20 `balanceOf` and one native
-  `getBalance` per chain. The network picker's EVM section then lists only
-  networks with a held asset.
-- **Solana, NEAR, Aptos, Bitcoin**: their wallets connect after the network
-  is picked, so these networks are **always listed**. Once a wallet is
-  connected (for the page session), its network's assets are scanned through
-  the adapter's `getBalance`; the token picker then lists only held tokens,
-  and the network row names what it holds.
+  `getBalance` per chain. The token menu then lists only held EVM assets.
+- **Solana, NEAR, Aptos, Bitcoin**: their wallets connect after a token on
+  that network is picked, so these networks' tokens are **always listed**.
+  Once a wallet is connected (for the page session), its network's assets are
+  scanned through the adapter's `getBalance`; the token menu then lists only
+  that network's held tokens.
 - Held means a balance `> 0`. An asset whose read failed, or a network whose
   scan failed, stays listed: nothing unchecked is hidden.
-- Filtering starts only when something in the list is held. While scanning,
-  the picker shows "Checking your balances…"; if nothing is held, everything
-  is listed with a note that another wallet or an exchange can pay.
-- "Show all networks" / "Show all tokens" lift the filter, so paying from
-  another wallet or an exchange stays possible.
-- Picking a network selects its first held asset. Until the user picks an
+- Filtering starts only when something is held. While scanning, the menu
+  shows "Checking your balances…"; if the EVM wallet holds nothing,
+  everything is listed with a note that another wallet or an exchange can
+  pay. Held rows show their balance.
+- "Show all tokens" lifts the filter, so paying from another wallet or an
+  exchange stays possible.
+- Until the user picks an
   asset (and before an amount or refund address is entered), the form starts
   from the first held asset in network order. An explicit pick is never
   overridden.
 - Scanned balances seed the per-asset balance query
-  (`["intents", "balance", assetId, owner]`), so the token picker and amount
-  field show them without another read.
+  (`["intents", "balance", assetId, owner]`), so the Send card shows them
+  without another read.
 - The scan runs only while the modal is open and the catalog is available;
   it also runs against the mock backend (reads only).
 
@@ -176,8 +182,8 @@ same.
 ## Lifecycle
 
 1. **Form.** Asset, amount (raw units, wallet balance when sending from an EVM
-   wallet; there are no backend limits), slippage (10/50/100/300 bps, default
-   1%), the Equiteez account as the `mv1` recipient, and a **refund address
+   wallet; there are no backend limits), slippage (10/25/50/100/300 bps or a
+   custom 1–5000 bps, default 1%), the Equiteez account as the `mv1` recipient, and a **refund address
    on the source network**: the sending wallet's account (the wagmi wallet for
    EVM assets, the network's own wallet otherwise), or a pasted address
    validated per network (§7) and explicitly confirmed.
@@ -200,26 +206,26 @@ same.
    the operation (same `quoteId`, ≥15s before `fundingExpiresAt`, no memo),
    check the balance, save `prompted`, then ask the wallet. The transfer goes
    to `depositAddress`, never `forwarderAddress`.
-   - *EVM (wagmi):* native transfer or ERC-20 `transfer`; switches chain;
+   - _EVM (wagmi):_ native transfer or ERC-20 `transfer`; switches chain;
      waits for the receipt (repriced replacements kept).
-   - *Solana (Wallet Standard: Phantom, Solflare, Backpack, …):* a
+   - _Solana (Wallet Standard: Phantom, Solflare, Backpack, …):_ a
      SystemProgram transfer, or SPL `transferChecked` into the deposit
      address's associated token account (created idempotently; classic or
      Token-2022). SOL must cover the fee and any account rent first.
-   - *Aptos (AIP-62 Wallet Standard: Petra, Nightly, Pontem, …):*
+   - _Aptos (AIP-62 Wallet Standard: Petra, Nightly, Pontem, …):_
      `aptos_account::transfer` (APT), `transfer_coins` (coin types) or
      `primary_fungible_store::transfer` (fungible assets). Mainnet and
      `signAndSubmitTransaction` 1.1 required.
-   - *Bitcoin (sats-connect: Xverse, Unisat, Fordefi, `btc_providers`):* one
+   - _Bitcoin (sats-connect: Xverse, Unisat, Fordefi, `btc_providers`):_ one
      `sendTransfer` in satoshis from the payment address; the wallet picks
      inputs and fee. Mainnet addresses only.
-   - *NEAR (wallet-selector: Meteor, HERE):* a Transfer of NEAR, or
+   - _NEAR (wallet-selector: Meteor, HERE):_ a Transfer of NEAR, or
      `ft_transfer` (1 yocto) with `storage_deposit` first when the deposit
      account is not registered. Redirect wallets are not offered.
    - Non-EVM networks have no receipt wait: the deposit stays `broadcast`
      until 1Click reports it. Wallet adapters load lazily and are not in the
      PWA precache.
-   - *Any other wallet or exchange:* the user pays the address and taps
+   - _Any other wallet or exchange:_ the user pays the address and taps
      "I've sent the deposit" (`fundingState: external`). 1Click detects the
      deposit itself; there is no hash registration.
 7. **Track.** The modal switches to the status view; the global widget shows
@@ -256,21 +262,25 @@ cross-client discovery: the backend has no list endpoint.
 
 ## Progress mapping
 
-| Backend | Widget |
-| --- | --- |
-| wallet broadcast/confirmed, `external`, `AWAITING_DEPOSIT` | Step 1 Send Funds ("Waiting for 1Click to detect your deposit on …") |
-| `fundingStatus: OBSERVED`, `SWAP_IN_PROGRESS` | Step 2 Swap |
-| `VERIFYING_DELIVERY`, `DELIVERY_VERIFIED`, `FORWARDING` | Step 3 Forward To Bridge |
-| `WRAPPED` + settlement `PENDING` | Step 4 "Waiting for Mavryk confirmation" |
-| `WRAPPED` + settlement `NOT_TRACKED` | Step 4, neutral, dismissible |
-| settlement `CONFIRMED` for the expected FA2, or correlated bridge data | Success with the minted amount |
-| attention `RETRYING`, `PROVIDER_UNAVAILABLE`, `SETTLEMENT_TOKEN_PAUSED`, `SOURCE_PAUSED`, `REFUND_PENDING` | Extra copy on the current step |
-| attention `MANUAL_REVIEW`/`RECONCILE_REQUIRED`, delivery `AMBIGUOUS`/`RECONCILE_REQUIRED`, forwarding/settlement `RECONCILE_REQUIRED` | "Deposit under review" warning with the operation ID |
-| attention `DEPOSIT_INCOMPLETE` | "Incomplete deposit" warning, no top-up |
-| `refund` reported | Final "Refund reported" warning (provider report) |
-| funding `EXPIRED` after a send | "Do not send it again; a late deposit is still tracked" |
-| unknown enum values | "Status not recognised" warning |
-| `prompted` (after reload) / `unknown` / `reverted` | "Check your wallet" warnings |
+The widget card shows what arrives on Mavryk with the token logo: the
+minted amount once confirmed, else "≈" the reviewed estimate, else the
+amount sent.
+
+| Backend                                                                                                                               | Widget                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| wallet broadcast/confirmed, `external`, `AWAITING_DEPOSIT`                                                                            | Step 1 Send Funds ("Waiting for 1Click to detect your deposit on …") |
+| `fundingStatus: OBSERVED`, `SWAP_IN_PROGRESS`                                                                                         | Step 2 Swap                                                          |
+| `VERIFYING_DELIVERY`, `DELIVERY_VERIFIED`, `FORWARDING`                                                                               | Step 3 Forward To Bridge                                             |
+| `WRAPPED` + settlement `PENDING`                                                                                                      | Step 4 "Waiting for Mavryk confirmation"                             |
+| `WRAPPED` + settlement `NOT_TRACKED`                                                                                                  | Step 4, neutral, dismissible                                         |
+| settlement `CONFIRMED` for the expected FA2, or correlated bridge data                                                                | Success with the minted amount                                       |
+| attention `RETRYING`, `PROVIDER_UNAVAILABLE`, `SETTLEMENT_TOKEN_PAUSED`, `SOURCE_PAUSED`, `REFUND_PENDING`                            | Extra copy on the current step                                       |
+| attention `MANUAL_REVIEW`/`RECONCILE_REQUIRED`, delivery `AMBIGUOUS`/`RECONCILE_REQUIRED`, forwarding/settlement `RECONCILE_REQUIRED` | "Deposit under review" warning with the operation ID                 |
+| attention `DEPOSIT_INCOMPLETE`                                                                                                        | "Incomplete deposit" warning, no top-up                              |
+| `refund` reported                                                                                                                     | Final "Refund reported" warning (provider report)                    |
+| funding `EXPIRED` after a send                                                                                                        | "Do not send it again; a late deposit is still tracked"              |
+| unknown enum values                                                                                                                   | "Status not recognised" warning                                      |
+| `prompted` (after reload) / `unknown` / `reverted`                                                                                    | "Check your wallet" warnings                                         |
 
 1Click `SUCCESS`, EVM `WRAPPED` and signer votes are never success.
 

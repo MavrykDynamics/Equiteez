@@ -1,0 +1,77 @@
+@import "../../../../../styles/breakpoints.css";
+
+.screen {
+  composes: screen from "./DepositScreen.module.css";
+  position: relative;
+  align-items: center;
+  padding-top: var(--r-space-14);
+  text-align: center;
+}
+
+.close {
+  position: absolute;
+  top: var(--r-space-8);
+  right: var(--r-space-11);
+  display: inline-grid;
+  width: var(--r-size-icon-medium);
+  height: var(--r-size-icon-medium);
+  padding: 0;
+  place-items: center;
+  color: var(--r-color-neutral-black);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.close:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
+}
+
+.badge {
+  display: inline-grid;
+  width: var(--r-space-12);
+  height: var(--r-space-12);
+  place-items: center;
+  color: var(--r-color-green-500);
+  background: color-mix(in srgb, var(--r-color-green-500) 15%, white);
+  border-radius: 50%;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-space-3);
+}
+
+.text {
+  margin: 0;
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  line-height: var(--r-line-height-body-sm);
+}
+
+.divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+}
+
+.actions {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--r-space-4);
+}
+
+@media (--media-phone) {
+  .close {
+    right: var(--r-space-4);
+  }
+
+  .actions {
+    grid-template-columns: 1fr;
+  }
+}

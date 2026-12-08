@@ -8,6 +8,7 @@ import {
 } from "~/lib/intents/intentOperation";
 import { formatRawAmount, fromRawAmount } from "~/lib/intents/intentCatalog";
 import { getIntentNetwork } from "~/lib/intents/intentNetworks";
+import { getIntentTokenIcon } from "~/lib/intents/intentAssetIcon";
 import type { RTransactionWidgetState } from "./components/RTransactionWidget/RTransactionWidget";
 import type { TransactionWidgetModel } from "./transactionWidget.helpers";
 
@@ -299,16 +300,28 @@ export function toIntentWidget(
   if (!isIntentWidgetVisible(record)) return null;
   const { state, isTerminal } = getIntentWidgetState(record);
   const id = getIntentWidgetId(record);
+  // What arrives on Mavryk, as in the design: the minted amount once
+  // confirmed, else the reviewed estimate, else what was sent.
+  const confirmed = record.backend?.settlement.confirmedAmount;
+  const received =
+    confirmed && confirmed !== "0"
+      ? confirmed
+      : (record.expectedDestinationAmount ?? null);
+  const symbol = received ? record.destination.symbol : record.source.symbol;
   return {
     kind: "intent",
     operationId: id,
     presentationId: id,
     backendId: id,
-    amount: fromRawAmount(
-      record.request.amountIn,
-      record.source.decimals
-    ).toFixed(),
-    symbol: record.source.symbol,
+    amount: received
+      ? fromRawAmount(received, record.destination.decimals).toFormat()
+      : fromRawAmount(
+          record.request.amountIn,
+          record.source.decimals
+        ).toFixed(),
+    isAmountEstimate: Boolean(received && received !== confirmed),
+    symbol,
+    tokenIcon: getIntentTokenIcon(symbol),
     recipient: record.request.recipient,
     sourceExplorerUrl: getIntentFundingUrl(record),
     steps: intentWidgetStepLabels,

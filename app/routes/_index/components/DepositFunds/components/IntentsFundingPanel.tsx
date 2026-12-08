@@ -148,14 +148,14 @@ export function IntentsFundingPanel({
               : `Send it from any ${record.source.networkName} wallet or exchange.`}{" "}
             Transfers are irreversible.
             <br />
-            Tokens arrive in your Equiteez wallet automatically.
+            Tokens arrive in your Mavryk wallet automatically.
           </p>
         </>
       );
     case "prompted":
       return isFunding
         ? waiting(
-            "Confirm in your wallet",
+            "Confirm In Your Wallet",
             `Approve the ${amount} transfer in your wallet.`
           )
         : warning(

@@ -10,12 +10,7 @@ import { RAlert } from "~/templates/Alert/RAlert";
 import type { TransactionWidgetModel } from "~/providers/TransactionsProvider/transactionWidget.helpers";
 
 import { getDepositSteps, type DepositStatusStep } from "./depositSteps";
-import {
-  DepositModalHeader,
-  DetailRow,
-  DotsLoader,
-  TransferSummary,
-} from "./DepositParts";
+import { DepositModalHeader, DetailRow } from "./DepositParts";
 import styles from "./IntentsStatusView.module.css";
 
 type IntentsStatusViewProps = {
@@ -59,23 +54,37 @@ function Identity({
   );
 }
 
-function StepIndicator({ status }: { status: DepositStatusStep["status"] }) {
+const statusLabels: Partial<Record<DepositStatusStep["status"], string>> = {
+  success: "Complete",
+  loading: "In progress",
+  error: "Failed",
+};
+
+function StepIndicator({
+  status,
+  index,
+}: {
+  status: DepositStatusStep["status"];
+  index: number;
+}) {
   return (
-    <span className={styles.indicator} data-status={status}>
+    <span aria-hidden="true" className={styles.indicator} data-status={status}>
       {status === "success" ? (
         <RIcon name="check" size="small" />
       ) : status === "loading" ? (
-        <DotsLoader />
+        <RIcon className={styles.spinner} name="loading" size="small" />
       ) : status === "error" ? (
         <RIcon name="cross" size="small" />
-      ) : null}
+      ) : (
+        index + 1
+      )}
     </span>
   );
 }
 
 /**
- * Details of one 1Click operation; shares its model with the widget card so
- * minimize/reopen show the same progress. The identifiers stay separate: the
+ * Progress of one 1Click operation; shares its model with the widget card so
+ * minimize/reopen show the same steps. The identifiers stay separate: the
  * funding hash, the 1Click delivery transfers, the sponsored forward and its
  * ERC20WrapAsked events, and the Mavryk mint are different transactions.
  */
@@ -91,14 +100,25 @@ export function IntentsStatusView({
   const isFinished = !model || model.isTerminal;
   const fundingHash = record.sourceHashes.at(-1);
   const fundingUrl = getIntentFundingUrl(record);
-  const { destination } = record;
+  const { destination, source } = record;
   const confirmedAmount = backend?.settlement.confirmedAmount;
-  const recipientCaption =
-    confirmedAmount && confirmedAmount !== "0"
-      ? `Received ${formatRawAmount(confirmedAmount, destination.decimals)} ${destination.symbol}`
-      : record.expectedDestinationAmount
-        ? `Your Equiteez wallet · ≈ ${formatRawAmount(record.expectedDestinationAmount, destination.decimals)} ${destination.symbol}`
-        : "Your Equiteez wallet";
+  const isReceived = Boolean(confirmedAmount && confirmedAmount !== "0");
+  const shownAmount = isReceived
+    ? confirmedAmount
+    : record.expectedDestinationAmount;
+  const title = shownAmount ? (
+    <span className={styles.title}>
+      {isReceived ? "" : "≈ "}
+      {formatRawAmount(shownAmount, destination.decimals)} {destination.symbol}
+      <RTokenIcon
+        label={destination.symbol}
+        size="medium"
+        src={getIntentTokenIcon(destination.symbol)}
+      />
+    </span>
+  ) : (
+    "Deposit Funds"
+  );
   const alert =
     state && (state.status === "warning" || state.status === "error")
       ? state
@@ -107,156 +127,131 @@ export function IntentsStatusView({
     state?.status === "success"
       ? (state.description ?? "Arrived in your Mavryk account.")
       : null;
-  const hasIdentifiers = Boolean(
-    record.operationId ||
-      fundingHash ||
-      backend?.delivery.transactionHashes.length ||
-      backend?.forwarding.transactionHash ||
-      backend?.forwarding.bridgeEvents.length ||
-      backend?.settlement.mints.length
-  );
 
   return (
     <div className={styles.screen}>
-      <DepositModalHeader onClose={onClose} title="Deposit Funds" />
+      <DepositModalHeader onClose={onClose} title={title} />
+      <p className={styles.subtitle}>
+        {isReceived
+          ? "Received in your Mavryk Wallet"
+          : "Depositing funds to your Mavryk Wallet"}
+      </p>
 
-      <section className={styles.card}>
-        <TransferSummary
-          amount={`${formatRawAmount(record.request.amountIn, record.source.decimals)} ${record.source.symbol}`}
-          amountCaption={`on ${record.source.networkName}`}
-          recipient={record.request.recipient}
-          recipientCaption={recipientCaption}
-          tokenIcon={
-            <RTokenIcon
-              label={record.source.symbol}
-              size="xlarge"
-              src={getIntentTokenIcon(record.source.symbol)}
-            />
-          }
-        />
-        <hr className={styles.divider} />
-        <ol aria-live="polite" className={styles.steps}>
-          {steps.map((step, index) => (
-            <li
-              aria-current={step.status === "loading" ? "step" : undefined}
-              className={styles.step}
-              data-status={step.status}
-              key={`${index}-${steps.length}`}
-            >
-              <StepIndicator status={step.status} />
-              <span className={styles.stepCopy}>
-                <span className={styles.stepTitle}>{step.title}</span>
-                {step.status === "loading" && (
-                  <span className={styles.stepDescription}>
-                    {step.description}
-                  </span>
-                )}
+      <ol aria-live="polite" className={styles.steps}>
+        {steps.map((step, index) => (
+          <li
+            aria-current={step.status === "loading" ? "step" : undefined}
+            className={styles.step}
+            data-status={step.status}
+            key={`${index}-${steps.length}`}
+          >
+            <StepIndicator index={index} status={step.status} />
+            <span className={styles.stepCopy}>
+              <span className={styles.stepTitle}>{step.title}</span>
+              {(step.status === "loading" || step.status === "error") && (
+                <span className={styles.stepDescription}>
+                  {step.description}
+                </span>
+              )}
+            </span>
+            {statusLabels[step.status] && (
+              <span className={styles.stepStatus} data-status={step.status}>
+                {statusLabels[step.status]}
               </span>
-            </li>
-          ))}
-        </ol>
-        {alert && (
-          <RAlert
-            header={alert.title ?? "Check your deposit"}
-            role="alert"
-            type={alert.status === "error" ? "error" : "warning"}
-          >
-            {alert.description}
-          </RAlert>
-        )}
-        {notice && (
-          <p className={styles.notice} role="status">
-            {notice}
-          </p>
-        )}
-      </section>
+            )}
+          </li>
+        ))}
+      </ol>
 
-      {hasIdentifiers && (
-        <details className={styles.details}>
-          <summary className={styles.detailsSummary}>
-            Transaction details
-            <RIcon name="arrow-short-down" size="small" />
-          </summary>
-          <dl aria-label="Deposit identifiers" className={styles.detailsList}>
-            {record.operationId && (
-              <Identity hash={record.operationId} label="Operation ID" />
-            )}
-            {fundingHash && (
-              <Identity
-                hash={fundingHash}
-                href={fundingUrl}
-                label={`${record.source.networkName} funding`}
-              />
-            )}
-            {backend?.delivery.transactionHashes.map((hash) => (
-              <Identity hash={hash} key={hash} label="1Click delivery" />
-            ))}
-            {backend?.forwarding.transactionHash && (
-              <Identity
-                hash={backend.forwarding.transactionHash}
-                label="Sponsored forward"
-              />
-            )}
-            {backend?.forwarding.bridgeEvents.map((event) => (
-              <Identity
-                hash={`${event.transactionHash}:${event.logIndex}`}
-                key={`${event.transactionHash}:${event.logIndex}`}
-                label="Bridge wrap event"
-              />
-            ))}
-            {backend?.settlement.mints.map((mint) => (
-              <Identity
-                hash={mint.operationHash}
-                key={mint.operationHash}
-                label="Mavryk mint"
-              />
-            ))}
-          </dl>
-        </details>
+      {alert && (
+        <RAlert
+          header={alert.title ?? "Check your deposit"}
+          role="alert"
+          type={alert.status === "error" ? "error" : "warning"}
+        >
+          {alert.description}
+        </RAlert>
       )}
-
-      <div className={styles.actions}>
-        {fundingUrl && (
-          <RButton
-            as="a"
-            className={styles.action}
-            href={fundingUrl}
-            rel="noopener noreferrer"
-            size="large"
-            target="_blank"
-            tone="black"
-            variant="secondary"
-          >
-            View on explorer
-          </RButton>
-        )}
-        {isFinished ? (
-          <RButton
-            className={styles.action}
-            onClick={onClose}
-            size="large"
-            tone="black"
-          >
-            Done
-          </RButton>
-        ) : (
-          <RButton
-            className={styles.action}
-            onClick={onStartNew}
-            size="large"
-            tone="black"
-            variant="secondary"
-          >
-            New deposit
-          </RButton>
-        )}
-      </div>
-
-      {!isFinished && (
-        <p className={styles.caption}>
-          You can close this window — your deposit continues.
+      {notice && (
+        <p className={styles.notice} role="status">
+          {notice}
         </p>
       )}
+      {!isFinished && (
+        <p className={styles.info}>
+          <RIcon aria-hidden="true" name="info" size="small" />
+          <span>
+            You can close this window. The bridge keeps running and the funds
+            will appear in your portfolio once process completes.
+          </span>
+        </p>
+      )}
+
+      <details className={styles.details}>
+        <summary className={styles.detailsSummary}>
+          Transaction details
+          <RIcon name="arrow-short-down" size="small" />
+        </summary>
+        <dl aria-label="Deposit identifiers" className={styles.detailsList}>
+          <DetailRow label="You sent">
+            {`${formatRawAmount(record.request.amountIn, source.decimals)} ${source.symbol} on ${source.networkName}`}
+          </DetailRow>
+          {record.operationId && (
+            <Identity hash={record.operationId} label="Operation ID" />
+          )}
+          {fundingHash && (
+            <Identity
+              hash={fundingHash}
+              href={fundingUrl}
+              label={`${source.networkName} funding`}
+            />
+          )}
+          {backend?.delivery.transactionHashes.map((hash) => (
+            <Identity hash={hash} key={hash} label="1Click delivery" />
+          ))}
+          {backend?.forwarding.transactionHash && (
+            <Identity
+              hash={backend.forwarding.transactionHash}
+              label="Sponsored forward"
+            />
+          )}
+          {backend?.forwarding.bridgeEvents.map((event) => (
+            <Identity
+              hash={`${event.transactionHash}:${event.logIndex}`}
+              key={`${event.transactionHash}:${event.logIndex}`}
+              label="Bridge wrap event"
+            />
+          ))}
+          {backend?.settlement.mints.map((mint) => (
+            <Identity
+              hash={mint.operationHash}
+              key={mint.operationHash}
+              label="Mavryk mint"
+            />
+          ))}
+        </dl>
+      </details>
+
+      <div className={styles.actions}>
+        <RButton
+          className={styles.action}
+          onClick={onClose}
+          size="large"
+          tone="black"
+          variant="secondary"
+        >
+          {isFinished ? "Close" : "Minimize And Continue Browsing"}
+        </RButton>
+        {!isFinished && (
+          <button
+            className={styles.textAction}
+            onClick={onStartNew}
+            type="button"
+          >
+            Start a new deposit
+          </button>
+        )}
+      </div>
     </div>
   );
 }

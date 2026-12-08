@@ -12,13 +12,13 @@ Everything below is proven by unit and component tests and a local browser check
 
 ## 2. Configuration
 
-| Variable | Meaning | Local `.env` | Preview (`wrangler.toml`) | Production |
-| --- | --- | --- | --- | --- |
-| `DYNAMIC_ENVIRONMENT_ID` | Public id of the Dynamic environment | Sandbox id | Sandbox id | not set |
-| `DYNAMIC_WALLET_ENABLED` | Offer email sign-in (`true`) | `true` | `true` | not set (off) |
-| `DYNAMIC_DIRECT_ENABLED` | Email-wallet actions allowed before they are marked tested: `true` for all, or a list such as `orderbook.buy,orderbook.sell,withdraw` | `true` | `true` | not set (all gated) |
-| `GOOGLE_CLIENT_ID` | Public Google OAuth client id for the Drive backup popup of email sign-ins (origins under "Authorized JavaScript origins", Google Drive API on, `drive.appdata` + `drive.file` scopes). Users signed in with Google use Dynamic's own token when its Google provider has the Drive scopes | set | set | not set |
-| `WALLET_CHOICE_ENABLED` | Sign-in offers Mavryk Wallet next to email (`true`); otherwise it opens on the email wallet | set `true` to see the choice | `true` | `false` (email only) |
+| Variable                 | Meaning                                                                                                                                                                                                                                                                                   | Local `.env`                 | Preview (`wrangler.toml`) | Production           |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------- | -------------------- |
+| `DYNAMIC_ENVIRONMENT_ID` | Public id of the Dynamic environment                                                                                                                                                                                                                                                      | Sandbox id                   | Sandbox id                | not set              |
+| `DYNAMIC_WALLET_ENABLED` | Offer email sign-in (`true`)                                                                                                                                                                                                                                                              | `true`                       | `true`                    | not set (off)        |
+| `DYNAMIC_DIRECT_ENABLED` | Email-wallet actions allowed before they are marked tested: `true` for all, or a list such as `orderbook.buy,orderbook.sell,withdraw`                                                                                                                                                     | `true`                       | `true`                    | not set (all gated)  |
+| `GOOGLE_CLIENT_ID`       | Public Google OAuth client id for the Drive backup popup of email sign-ins (origins under "Authorized JavaScript origins", Google Drive API on, `drive.appdata` + `drive.file` scopes). Users signed in with Google use Dynamic's own token when its Google provider has the Drive scopes | set                          | set                       | not set              |
+| `WALLET_CHOICE_ENABLED`  | Sign-in offers Mavryk Wallet next to email (`true`); otherwise it opens on the email wallet                                                                                                                                                                                               | set `true` to see the choice | `true`                    | `false` (email only) |
 
 Without `DYNAMIC_WALLET_ENABLED` and an environment id the app behaves exactly as before: no email option, Connect Wallet opens Mavryk Wallet.
 
@@ -35,13 +35,13 @@ The client reads these at build time (`define: { "process.env": process.env }` i
 
 ## 3. Versions
 
-| Package | Version | Why |
-| --- | --- | --- |
-| `@dynamic-labs-sdk/client`, `@dynamic-labs-sdk/solana` | 1.54.1 (exact) | Dynamic's JavaScript SDK, as in the backend demo; replaced the legacy `@dynamic-labs/*` 4.84.0 client (its Google re-check hung on desktop). `@solana/web3.js` 1.98.1 comes with `@dynamic-labs-sdk/solana` |
-| `@mavrykdynamics/taquito`, `taquito-utils`, `taquito-local-forging` | 20.1.0 | Existing toolkit family; utils and forger declared explicitly |
-| `@noble/curves`, `@noble/hashes` | 2.2.0 | ed25519 verification of a 32-byte digest, BLAKE2b |
-| `bs58` | 6.0.0 | Plain base58 of the Solana-style key |
-| `@mavrykdynamics/taquito-signer` (dev) | 20.1.0 | Independent test vectors only |
+| Package                                                             | Version        | Why                                                                                                                                                                                                         |
+| ------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@dynamic-labs-sdk/client`, `@dynamic-labs-sdk/solana`              | 1.54.1 (exact) | Dynamic's JavaScript SDK, as in the backend demo; replaced the legacy `@dynamic-labs/*` 4.84.0 client (its Google re-check hung on desktop). `@solana/web3.js` 1.98.1 comes with `@dynamic-labs-sdk/solana` |
+| `@mavrykdynamics/taquito`, `taquito-utils`, `taquito-local-forging` | 20.1.0         | Existing toolkit family; utils and forger declared explicitly                                                                                                                                               |
+| `@noble/curves`, `@noble/hashes`                                    | 2.2.0          | ed25519 verification of a 32-byte digest, BLAKE2b                                                                                                                                                           |
+| `bs58`                                                              | 6.0.0          | Plain base58 of the Solana-style key                                                                                                                                                                        |
+| `@mavrykdynamics/taquito-signer` (dev)                              | 20.1.0         | Independent test vectors only                                                                                                                                                                               |
 
 The Dynamic SDK is loaded only in the browser, in its own chunk, when email sign-in is used or restored; it is not in the server bundle. SDK logging is set to WARN (development) / ERROR (production).
 
@@ -49,15 +49,15 @@ The Dynamic SDK is loaded only in the browser, in its own chunk, when email sign
 
 `app/providers/WalletProvider/capabilities.ts`, enforced in controls and in action handlers.
 
-| Action | Mavryk Wallet | Email wallet |
-| --- | --- | --- |
-| buy, sell, cancel, refund | tested | gated (`DYNAMIC_DIRECT_ENABLED`) |
-| primary purchase | tested | gated |
-| withdraw (tokens; MVRK if listed) | tested | gated |
-| deposit into the wallet (`bridge.deposit`: Send From Any Network / 1Click, direct bridge) | tested | gated |
-| bridge withdraw (Mavryk → Ethereum) | unavailable | unavailable |
-| DODO | unavailable | unavailable |
-| any action not in the registry, Gasless mode, another network | refused | refused |
+| Action                                                                          | Mavryk Wallet | Email wallet                     |
+| ------------------------------------------------------------------------------- | ------------- | -------------------------------- |
+| buy, sell, cancel, refund                                                       | tested        | gated (`DYNAMIC_DIRECT_ENABLED`) |
+| primary purchase                                                                | tested        | gated                            |
+| withdraw (tokens; MVRK if listed)                                               | tested        | gated                            |
+| deposit into the wallet (`bridge.deposit`: Any Network / 1Click, direct bridge) | tested        | gated                            |
+| bridge withdraw (Mavryk → Ethereum)                                             | unavailable   | unavailable                      |
+| DODO                                                                            | unavailable   | unavailable                      |
+| any action not in the registry, Gasless mode, another network                   | refused       | refused                          |
 
 Move an action from `gated` to `tested` only after its live check below passes.
 
@@ -81,11 +81,11 @@ Move an action from `gated` to `tested` only after its live check below passes.
 
 ## 7. Open dependencies
 
-| Owner | Needed | Status |
-| --- | --- | --- |
-| Backend (DYN-BE-01) | `/auth/verify` accepts `walletProvider: "dynamic"` with `edpk`/`edsig` for a never-revealed `mv1` | works in Sandbox (live sign-in, November 11) |
-| Backend / product | Live Dynamic environment and production origin | not started |
-| Backend (DYN-BE-02/03) | Dynamic KYC onboarding and eligibility | not started |
+| Owner                  | Needed                                                                                            | Status                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Backend (DYN-BE-01)    | `/auth/verify` accepts `walletProvider: "dynamic"` with `edpk`/`edsig` for a never-revealed `mv1` | works in Sandbox (live sign-in, November 11) |
+| Backend / product      | Live Dynamic environment and production origin                                                    | not started                                  |
+| Backend (DYN-BE-02/03) | Dynamic KYC onboarding and eligibility                                                            | not started                                  |
 
 ## 8. Live checklist (Basenet, normal browser, no CSP bypass)
 
@@ -104,17 +104,17 @@ Record public evidence only: SDK version, operation hashes, receipts. Never OTPs
 
 ## 9. Commits
 
-| Commit | Ticket | Change |
-| --- | --- | --- |
-| `08f0c0c8` | FE-01 | Dynamic SDK and crypto dependencies |
-| `b2a130a6` | FE-01 | Mavryk key, address and signature helpers |
+| Commit     | Ticket   | Change                                                         |
+| ---------- | -------- | -------------------------------------------------------------- |
+| `08f0c0c8` | FE-01    | Dynamic SDK and crypto dependencies                            |
+| `b2a130a6` | FE-01    | Mavryk key, address and signature helpers                      |
 | `e3521065` | FE-01/03 | Dynamic client: loading, OTP, wallet selection, digest signing |
-| `f2f592ed` | FE-09 | Dynamic Mavryk signer and toolkit |
-| `c4e8352f` | FE-10 | Attempt store, guarded injector, reconciliation |
-| `e231fd44` | FE-09 | Receipt checks, operator grants, tracked actions |
-| `9653ec63` | FE-02 | Provider-neutral wallet identity |
-| `471478fc` | FE-04 | RWA sign-in with the selected wallet |
-| `681d5fbb` | FE-03 | Sign-in modal and Portfolio wallet switcher |
-| `009c3823` | FE-14 | Capability registry and guards |
-| `b3e4d54b` | FE-09 | Full MVRK fee, fee-increase stop, reviewed-operation signing |
-| `e37f53bc` | FE-13 | Withdrawals through the shared send, MVRK Max reserve |
+| `f2f592ed` | FE-09    | Dynamic Mavryk signer and toolkit                              |
+| `c4e8352f` | FE-10    | Attempt store, guarded injector, reconciliation                |
+| `e231fd44` | FE-09    | Receipt checks, operator grants, tracked actions               |
+| `9653ec63` | FE-02    | Provider-neutral wallet identity                               |
+| `471478fc` | FE-04    | RWA sign-in with the selected wallet                           |
+| `681d5fbb` | FE-03    | Sign-in modal and Portfolio wallet switcher                    |
+| `009c3823` | FE-14    | Capability registry and guards                                 |
+| `b3e4d54b` | FE-09    | Full MVRK fee, fee-increase stop, reviewed-operation signing   |
+| `e37f53bc` | FE-13    | Withdrawals through the shared send, MVRK Max reserve          |

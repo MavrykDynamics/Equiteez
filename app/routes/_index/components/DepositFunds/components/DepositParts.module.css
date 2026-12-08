@@ -94,44 +94,112 @@
   box-shadow: var(--r-focus-ring);
 }
 
-.transfer {
+/* From → To card of the deposit and review screens. */
+.routeCard {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--r-space-4);
+  padding: var(--r-space-4);
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: var(--r-radius-12);
+}
+
+.routeParty {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  align-items: center;
   gap: var(--r-space-2);
 }
 
-.transferRow {
+.routeCopy,
+.walletCopy {
   display: flex;
   min-width: 0;
-  align-items: center;
-  gap: var(--r-space-3);
-}
-
-.transferCopy {
-  display: flex;
-  min-width: 0;
+  flex: 1 1 auto;
   flex-direction: column;
 }
 
-.transferTitle {
-  color: var(--r-color-neutral-black);
-  font-family: var(--r-font-heading);
-  font-size: var(--r-font-size-heading-h6);
-  font-weight: var(--r-font-weight-medium);
-  letter-spacing: var(--r-letter-spacing-heading);
-  line-height: var(--r-line-height-heading-h6);
-}
-
-.transferCaption {
+.routeLabel,
+.walletLabel {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--r-space-1);
   color: var(--r-color-neutral-700);
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-s);
+  letter-spacing: var(--r-letter-spacing-body);
   line-height: var(--r-line-height-body-s);
 }
 
-.transferArrow {
-  margin-left: 12px;
+.routeValue,
+.walletValue {
+  overflow: hidden;
   color: var(--r-color-neutral-black);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.routeArrow {
+  flex: 0 0 auto;
+  color: var(--r-color-neutral-black);
+}
+
+.walletCard {
+  display: flex;
+  min-height: 61px;
+  align-items: center;
+  gap: var(--r-space-3);
+  padding: var(--r-space-3) var(--r-space-3) var(--r-space-3) var(--r-space-4);
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: var(--r-radius-12);
+}
+
+.walletAvatar {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: var(--r-space-8);
+  height: var(--r-space-8);
+  overflow: hidden;
+  place-items: center;
+  color: var(--r-color-neutral-black);
+  background: var(--r-color-neutral-50);
+  border-radius: 50%;
+}
+
+.walletAvatarImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Token logo with the network logo in its bottom-right corner. */
+.tokenNetwork {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.networkBadge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: inline-flex;
+  border: 1.5px solid var(--r-color-neutral-white);
+  border-radius: 50%;
+  background: var(--r-color-neutral-white);
+}
+
+/* Outrank RTokenIcon sizes regardless of stylesheet order. */
+.networkBadge.networkBadge > * {
+  width: 14px;
+  height: 14px;
+  font-size: 8px;
 }
 
 .detailRow {
@@ -158,7 +226,6 @@
   justify-content: flex-end;
   margin: 0;
   color: var(--r-color-neutral-black);
-  font-weight: var(--r-font-weight-medium);
   text-align: right;
   white-space: nowrap;
 }

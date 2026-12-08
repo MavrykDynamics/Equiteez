@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "wagmi";
 
 import { useIntentsDeposit } from "~/hooks/useIntentsDeposit";
@@ -8,6 +8,7 @@ import { useConnectWallet } from "~/templates/ConnectWalletModal/connectWalletMo
 import { useEthereumContext } from "~/providers/EthereumProvider/ethereum.provider";
 import { useTransactionWidget } from "~/providers/TransactionsProvider/TransactionWidgetProvider";
 import { getIntentWidgetId } from "~/providers/TransactionsProvider/intentWidget";
+import { toTokenSlug } from "~/lib/assets";
 
 import { DepositModalHeader } from "./components/DepositParts";
 import { IntentsFundingPanel } from "./components/IntentsFundingPanel";
@@ -17,6 +18,7 @@ import {
 } from "./components/IntentsPickerView";
 import { IntentsQuoteView } from "./components/IntentsQuoteView";
 import { IntentsStatusView } from "./components/IntentsStatusView";
+import { IntentsSubmittedView } from "./components/IntentsSubmittedView";
 import { IntentsView, type IntentsFormStep } from "./components/IntentsView";
 import { ReceiveView } from "./components/ReceiveView";
 import styles from "./RDepositFundsModal.module.css";
@@ -29,8 +31,8 @@ type RDepositFundsModalProps = {
 };
 
 /**
- * Deposit Funds: "Send From Any Network" (1Click / NEAR Intents) and
- * "Receive On Mavryk". The direct USDT bridge logic still lives in the
+ * Deposit Funds: "Any Network" (1Click / NEAR Intents) and "From Mavryk"
+ * (receive on Mavryk). The direct USDT bridge logic still lives in the
  * Ethereum and transactions providers, but has no UI here.
  */
 export function RDepositFundsModal({
@@ -40,9 +42,11 @@ export function RDepositFundsModal({
   const [activeTab, setActiveTab] = useState<DepositTab>("intents");
   const [intentsStep, setIntentsStep] = useState<IntentsFormStep>("wallets");
   const [picker, setPicker] = useState<IntentsPickerKind | null>(null);
+  // Operation just sent from this modal: "Deposit Submitted" comes first.
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
   const { connector } = useAccount();
   const openConnectWallet = useConnectWallet();
-  const { userAddress, isLoading } = useUserContext();
+  const { userAddress, isLoading, userTokensBalances } = useUserContext();
   const ethereumWallet = useEthereumContext();
   const intents = useIntentsDeposit({
     recipient: userAddress,
@@ -64,6 +68,34 @@ export function RDepositFundsModal({
     isIntentsTab && intentsReview.phase === "tracking"
       ? intents.activeRecord
       : undefined;
+  const destination = intents.catalog?.settlement?.destination;
+  const receiveBalance = useMemo(
+    () =>
+      destination && userTokensBalances
+        ? (userTokensBalances[
+            toTokenSlug(destination.tokenAddress, destination.tokenId)
+          ] ?? userTokensBalances[destination.tokenAddress])
+        : undefined,
+    [destination, userTokensBalances]
+  );
+
+  // Sent from the deposit screen (not resumed): confirm before the progress.
+  const previousPhase = useRef(intentsReview.phase);
+  useEffect(() => {
+    if (
+      previousPhase.current === "operation" &&
+      intentsReview.phase === "tracking"
+    )
+      setSubmittedId(intentsReview.localId);
+    previousPhase.current = intentsReview.phase;
+  }, [intentsReview]);
+  const isSubmittedShown = Boolean(
+    trackedIntent &&
+      trackedIntent.localId === submittedId &&
+      (trackedIntent.fundingState === "broadcast" ||
+        trackedIntent.fundingState === "confirmed" ||
+        trackedIntent.fundingState === "external")
+  );
   // While the modal shows a committed operation, its widget card is held.
   const heldIntentId =
     isOpen &&
@@ -83,6 +115,7 @@ export function RDepositFundsModal({
     setActiveTab("intents");
     setIntentsStep("wallets");
     setPicker(null);
+    setSubmittedId(null);
   }, [resetIntentsForm, closeWalletSelection]);
 
   const wasOpened = useRef(false);
@@ -114,7 +147,12 @@ export function RDepositFundsModal({
       onRequestClose={handleClose}
       overlayClassName={styles.overlay}
     >
-      {trackedIntent ? (
+      {trackedIntent && isSubmittedShown ? (
+        <IntentsSubmittedView
+          onMinimize={handleClose}
+          onViewDetails={() => setSubmittedId(null)}
+        />
+      ) : trackedIntent ? (
         <IntentsStatusView
           record={trackedIntent}
           model={intents.trackedModel}
@@ -133,6 +171,7 @@ export function RDepositFundsModal({
           onBack={() => intents.cancelReview()}
           onClose={handleClose}
           isBackDisabled={intents.isFunding}
+          walletName={connector?.name}
           fundingSlot={
             <IntentsFundingPanel
               record={intents.activeRecord}
@@ -163,32 +202,35 @@ export function RDepositFundsModal({
             onClose={handleClose}
             title="Deposit Funds"
           />
-          <div
-            aria-label="Deposit method"
-            className={styles.tabs}
-            role="tablist"
-          >
-            <button
-              aria-selected={activeTab === "intents"}
-              className={styles.tab}
-              data-active={activeTab === "intents"}
-              onClick={() => handleTabChange("intents")}
-              role="tab"
-              type="button"
+          {/* The design shows the method tabs on the first step only. */}
+          {!(isIntentsTab && intentsStep === "details") && (
+            <div
+              aria-label="Deposit method"
+              className={styles.tabs}
+              role="tablist"
             >
-              Send From Any Network
-            </button>
-            <button
-              aria-selected={activeTab === "receive"}
-              className={styles.tab}
-              data-active={activeTab === "receive"}
-              onClick={() => handleTabChange("receive")}
-              role="tab"
-              type="button"
-            >
-              Receive On Mavryk
-            </button>
-          </div>
+              <button
+                aria-selected={activeTab === "intents"}
+                className={styles.tab}
+                data-active={activeTab === "intents"}
+                onClick={() => handleTabChange("intents")}
+                role="tab"
+                type="button"
+              >
+                Any Network
+              </button>
+              <button
+                aria-selected={activeTab === "receive"}
+                className={styles.tab}
+                data-active={activeTab === "receive"}
+                onClick={() => handleTabChange("receive")}
+                role="tab"
+                type="button"
+              >
+                From Mavryk
+              </button>
+            </div>
+          )}
 
           {activeTab === "intents" ? (
             <IntentsView
@@ -199,8 +241,10 @@ export function RDepositFundsModal({
               onOpenPicker={setPicker}
               onReview={intents.startReview}
               onStepChange={setIntentsStep}
+              receiveBalance={receiveBalance}
               reviewError={intents.reviewError ?? intents.sessionError}
               step={intentsStep}
+              walletIcon={connector?.icon}
               walletName={connector?.name}
             />
           ) : (

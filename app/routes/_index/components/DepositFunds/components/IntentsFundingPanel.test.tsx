@@ -100,7 +100,7 @@ describe("IntentsFundingPanel", () => {
 
   it("asks the user to confirm in the wallet while prompting", () => {
     const html = render("prompted", { isFunding: true });
-    expect(html).toContain("Confirm in your wallet");
+    expect(html).toContain("Confirm In Your Wallet");
     expect(html).toContain("Approve the 25 USDC transfer in your wallet.");
   });
 });

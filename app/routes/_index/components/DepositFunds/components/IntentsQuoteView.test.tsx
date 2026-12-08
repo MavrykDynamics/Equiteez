@@ -70,18 +70,21 @@ const render = (
 describe("IntentsQuoteView", () => {
   it("reviews the request with the accepted minimum before anything is sent", () => {
     const html = render({ ...base, phase: "review" });
-    expect(html).toContain("Review deposit");
+    expect(html).toContain("Review Deposit");
+    expect(html).toContain("Receiving");
     expect(html).toContain("25 USDC");
-    expect(html).toContain("on Base");
+    expect(html).toContain(">Base<");
     expect(html).toContain("Minimum received");
     expect(html).toContain("24.6 wUSDT");
     expect(html).toContain("≈ 24.921 wUSDT");
-    expect(html).toContain("0.004 USDT0 included");
+    expect(html).toContain("0.004 USDT0");
     expect(html).toContain("~35 s");
     expect(html).toContain("1%");
-    expect(html).toContain(fixtureRecipient);
+    expect(html).toContain(
+      `${fixtureRecipient.slice(0, 6)}…${fixtureRecipient.slice(-4)} · Mavryk`
+    );
     expect(html).toContain(fixtureSource);
-    expect(html).toContain("Confirm deposit");
+    expect(html).toContain("Confirm Deposit");
     expect(html).toContain("Nothing is sent yet");
     expect(html).not.toContain("data-qr");
     expect(html).not.toContain("Send funds");
@@ -94,7 +97,7 @@ describe("IntentsQuoteView", () => {
     );
     expect(html).toContain("Preparing your deposit address");
     expect(html).not.toContain("Send funds");
-    expect(html).not.toContain("Confirm deposit");
+    expect(html).not.toContain("Confirm Deposit");
   });
 
   it.each([
@@ -111,8 +114,8 @@ describe("IntentsQuoteView", () => {
 
   it("shows the executable quote, deposit address and countdown with the funding action", () => {
     const html = render({ ...base, phase: "operation" }, { status: "ready" });
-    expect(html).toContain("Send your deposit");
-    expect(html).toContain("You send exactly");
+    expect(html).toContain("Send Your Deposit");
+    expect(html).toContain("You Send Exactly");
     expect(html).toContain("Send exactly 25 USDC");
     expect(html).toContain("deducts a withdrawal fee");
     expect(html).toContain("Deposit address");

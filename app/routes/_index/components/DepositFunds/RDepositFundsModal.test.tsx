@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   cancelReview: vi.fn(),
   resumeIntent: vi.fn(() => false),
   intentsReview: { phase: "form" } as { phase: string; localId?: string },
+  fundingState: "broadcast",
 }));
 
 vi.mock("~/hooks/useIntentsDeposit", () => ({
@@ -22,7 +23,14 @@ vi.mock("~/hooks/useIntentsDeposit", () => ({
     resetForm: mocks.resetIntents,
     review: mocks.intentsReview,
     resumeActive: mocks.resumeIntent,
-    activeRecord: mocks.intentsReview.phase === "tracking" ? {} : undefined,
+    activeRecord:
+      mocks.intentsReview.phase === "tracking"
+        ? {
+            localId: mocks.intentsReview.localId,
+            fundingState: mocks.fundingState,
+          }
+        : undefined,
+    catalog: { settlement: undefined },
     hasFundingStarted: mocks.intentsReview.phase === "tracking",
     cancelReview: mocks.cancelReview,
   }),
@@ -40,7 +48,7 @@ vi.mock("./components/IntentsView", () => ({
     <>
       <p>Intents {step}</p>
       <button onClick={() => onStepChange("details")}>Continue</button>
-      <button onClick={() => onOpenPicker("network")}>Open network</button>
+      <button onClick={() => onOpenPicker("wallet")}>Open wallet</button>
     </>
   ),
 }));
@@ -58,6 +66,11 @@ vi.mock("./components/IntentsQuoteView", () => ({
 }));
 vi.mock("./components/IntentsStatusView", () => ({
   IntentsStatusView: () => <p>Intents status</p>,
+}));
+vi.mock("./components/IntentsSubmittedView", () => ({
+  IntentsSubmittedView: ({ onViewDetails }: { onViewDetails: () => void }) => (
+    <button onClick={onViewDetails}>Deposit Submitted</button>
+  ),
 }));
 vi.mock("./components/ReceiveView", () => ({
   ReceiveView: () => <p>Receive view</p>,
@@ -95,6 +108,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.holdDeposit.mockReturnValue(mocks.releaseDeposit);
   mocks.intentsReview = { phase: "form" };
+  mocks.fundingState = "broadcast";
   mocks.resumeIntent.mockReturnValue(false);
 });
 
@@ -120,20 +134,18 @@ async function renderModal() {
 }
 
 describe("RDepositFundsModal", () => {
-  it("offers Send From Any Network and Receive On Mavryk only", async () => {
+  it("offers Any Network and From Mavryk only", async () => {
     const { element, root, button } = await renderModal();
     try {
       const tabs = [...element.querySelectorAll("[role=tab]")].map(
         (tab) => tab.textContent
       );
-      expect(tabs).toEqual(["Send From Any Network", "Receive On Mavryk"]);
-      expect(
-        button("Send From Any Network")!.getAttribute("aria-selected")
-      ).toBe("true");
+      expect(tabs).toEqual(["Any Network", "From Mavryk"]);
+      expect(button("Any Network")!.getAttribute("aria-selected")).toBe("true");
       expect(element.textContent).toContain("Intents wallets");
       expect(element.textContent).not.toContain("Bridge From Ethereum");
 
-      await act(async () => button("Receive On Mavryk")!.click());
+      await act(async () => button("From Mavryk")!.click());
       expect(element.textContent).toContain("Receive view");
     } finally {
       await act(async () => root.unmount());
@@ -146,8 +158,11 @@ describe("RDepositFundsModal", () => {
       expect(button("Back")).toBeUndefined();
       await act(async () => button("Continue")!.click());
       expect(element.textContent).toContain("Intents details");
+      // Step 2 has no method tabs, as in the design.
+      expect(element.querySelector("[role=tablist]")).toBeNull();
       await act(async () => button("Back")!.click());
       expect(element.textContent).toContain("Intents wallets");
+      expect(element.querySelector("[role=tablist]")).not.toBeNull();
     } finally {
       await act(async () => root.unmount());
     }
@@ -156,10 +171,10 @@ describe("RDepositFundsModal", () => {
   it("shows a picker in place of the form and returns from it", async () => {
     const { element, root, button } = await renderModal();
     try {
-      await act(async () => button("Open network")!.click());
-      expect(element.textContent).toContain("Picker network");
+      await act(async () => button("Open wallet")!.click());
+      expect(element.textContent).toContain("Picker wallet");
       expect(element.querySelector("[role=tablist]")).toBeNull();
-      await act(async () => button("Picker network")!.click());
+      await act(async () => button("Picker wallet")!.click());
       expect(element.querySelector("[role=tablist]")).not.toBeNull();
     } finally {
       await act(async () => root.unmount());
@@ -205,6 +220,35 @@ describe("RDepositFundsModal", () => {
       expect(mocks.holdDeposit).toHaveBeenCalledWith("intent:local-1");
       await render(false);
       expect(mocks.releaseDeposit).toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
+  it("confirms a deposit sent from the modal, then shows its progress", async () => {
+    mocks.intentsReview = { phase: "operation", localId: "local-1" };
+    const { element, root, render, button } = await renderModal();
+    try {
+      expect(element.textContent).toContain("Intents review");
+      mocks.intentsReview = { phase: "tracking", localId: "local-1" };
+      await render();
+      expect(element.textContent).toContain("Deposit Submitted");
+      await act(async () => button("Deposit Submitted")!.click());
+      expect(element.textContent).toContain("Intents status");
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
+  it("goes straight to the progress when the send needs attention", async () => {
+    mocks.intentsReview = { phase: "operation", localId: "local-1" };
+    mocks.fundingState = "unknown";
+    const { element, root, render } = await renderModal();
+    try {
+      mocks.intentsReview = { phase: "tracking", localId: "local-1" };
+      await render();
+      expect(element.textContent).toContain("Intents status");
+      expect(element.textContent).not.toContain("Deposit Submitted");
     } finally {
       await act(async () => root.unmount());
     }

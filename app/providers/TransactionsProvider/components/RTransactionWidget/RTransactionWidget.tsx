@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import clsx from "clsx";
 
 import Money from "~/lib/atoms/Money";
@@ -35,7 +35,11 @@ export type RTransactionWidgetProps = {
   /** Raw value; null means unavailable. Fiat formatting remains the default. */
   amount: ComponentProps<typeof Money>["children"] | null;
   amountMode?: "fiat" | "token";
+  /** Prefixes the amount with "≈". */
+  isAmountEstimate?: boolean;
   symbol?: string;
+  /** Token logo shown after the amount. */
+  tokenIcon?: ReactNode;
   /** Full destination address, shortened and copied by HashChip. */
   recipient: string;
   state: RTransactionWidgetState;
@@ -64,6 +68,8 @@ export function RTransactionWidget({
   amount,
   symbol = "USD",
   amountMode = "fiat",
+  isAmountEstimate = false,
+  tokenIcon,
   recipient,
   state,
   className,
@@ -83,6 +89,7 @@ export function RTransactionWidget({
             "Amount unavailable"
           ) : (
             <>
+              {isAmountEstimate && "≈ "}
               {amountMode === "token" ? (
                 amount.toString()
               ) : (
@@ -91,6 +98,9 @@ export function RTransactionWidget({
                 </Money>
               )}{" "}
               {symbol}
+              {tokenIcon && (
+                <span className={styles.tokenIcon}>{tokenIcon}</span>
+              )}
             </>
           )}
         </RText>

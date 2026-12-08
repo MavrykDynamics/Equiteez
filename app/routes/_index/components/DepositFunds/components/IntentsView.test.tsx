@@ -28,6 +28,7 @@ vi.mock("~/providers/IntentWalletsProvider/IntentWalletsProvider", () => ({
 vi.mock("~/lib/atoms/RTooltip/RTooltip", () => ({
   RTooltip: ({ children }: { children: ReactNode }) => children,
 }));
+vi.mock("./IntentsTokenMenu", () => ({ IntentsTokenMenu: () => null }));
 
 walletsContext.value = fakeIntentWalletsContext();
 const recipient = "mv19MAVgCDwzuNMWprbHrUZhznoH8n9NWGWt";
@@ -50,6 +51,8 @@ function controller(
     recipient,
     walletAddress: sourceAddress,
     canWalletSend: true,
+    sourceWallet: sourceAddress,
+    sendingWalletName: "MetaMask",
     sourceBalance: {
       balance: new BigNumber(100),
       rawBalance: "100000000",
@@ -134,51 +137,61 @@ const disconnected = {
 describe("IntentsView wallets step", () => {
   it("shows both connected wallets and lets the user continue", () => {
     const html = render({ step: "wallets" });
-    expect(html).toContain('aria-current="step"');
+    expect(html).toMatch(/aria-current="step"[^>]*>Step 1\. Connect</);
+    expect(html).toContain("Step 2. Deposit");
+    expect(html).toContain("Send From");
+    expect(html).toContain("Receive To");
     expect(html).toContain("0x1111…1111");
+    expect(html).toContain("mv19MA…NWGWt".slice(0, 6));
     expect(html).toContain("MetaMask");
+    expect(html).toContain("Mavryk Wallet");
     expect(html).toContain("Disconnect");
-    expect(html).toContain("Ready. Next, choose what to send.");
     expect(html).not.toMatch(disabledButton("Continue"));
   });
 
   it("treats the EVM wallet as optional", () => {
     const html = render({ step: "wallets", ethereumWallet: disconnected });
-    expect(html).toContain("Optional · EVM wallet");
+    expect(html).toContain("Any Wallet");
+    expect(html).toContain("Not Connected");
     expect(html).toContain("Connect Wallet");
+    expect(html).toContain("Your Mavryk wallet is already connected.");
     expect(html).toContain("pay from any wallet or exchange");
     expect(html).not.toMatch(disabledButton("Continue"));
   });
 
-  it("asks for the Equiteez account", () => {
+  it("asks for the Mavryk wallet", () => {
     const html = render({
       step: "wallets",
       deposit: controller({ recipient: null }),
     });
-    expect(html).toContain(">Connect<");
+    expect(html).toContain("Connect your Mavryk wallet to continue.");
     expect(html).toMatch(disabledButton("Continue"));
   });
 });
 
 describe("IntentsView details step", () => {
-  it("shows the network, destination token, refund address and preview", () => {
+  it("shows the route, send and receive cards and the preview", () => {
     const html = render();
-    expect(html).toContain("Token to receive");
+    expect(html).toMatch(/aria-current="step"[^>]*>Step 2\. Deposit</);
+    expect(html).toContain("MetaMask");
+    expect(html).toContain("0x1111…1111");
+    expect(html).toContain("Mavryk Wallet");
+    expect(html).toContain(">Send<");
+    expect(html).toContain("Change token, USDC");
+    expect(html).toContain(">Receive<");
     expect(html).toContain("wUSDT");
-    expect(html).toContain("On Mavryk");
-    expect(html).toContain("Base");
-    expect(html).toContain("Send from your connected wallet");
-    expect(html).toContain("Amount to send");
-    expect(html).toContain("Refunds go back to your connected wallet");
-    expect(html).toContain("You receive");
-    expect(html).toContain("≈ 24.921 wUSDT");
+    expect(html).toContain('value="24.921"');
+    // The connected wallet takes refunds: no refund address field.
+    expect(html).not.toContain("Refund address on");
+    expect(html).not.toContain("Token to receive");
     expect(html).toContain("Minimum received");
     expect(html).toContain("24.6 wUSDT");
-    expect(html).toContain("0.004 USDT0 included");
-    expect(html).toContain("~35 s after your deposit confirms");
+    expect(html).toContain("0.004 USDT0");
+    expect(html).toContain("Estimated Time");
+    expect(html).toContain("~35 s");
     expect(html).toMatch(/aria-expanded="false"[^>]*>1%/);
-    expect(html).toContain("Review deposit");
-    expect(html).not.toMatch(disabledButton("Review deposit"));
+    expect(html).toContain("Review Deposit");
+    expect(html).not.toMatch(disabledButton("Review Deposit"));
   });
 
   it("asks for and confirms a refund address on non-EVM networks", () => {
@@ -193,11 +206,12 @@ describe("IntentsView details step", () => {
       }),
     });
     expect(html).toContain("Refund address on Solana");
-    expect(html).toContain("Send from any wallet or exchange");
+    expect(html).toContain("Any Wallet");
+    expect(html).toContain("Wallet or exchange");
     expect(html).toContain("I control this Solana address");
     expect(html).toContain("no checksum");
     expect(html).not.toContain("Use maximum");
-    expect(html).toMatch(disabledButton("Review deposit"));
+    expect(html).toMatch(disabledButton("Review Deposit"));
   });
 
   it("offers to connect the network's wallet, or shows the connected one", () => {
@@ -210,9 +224,9 @@ describe("IntentsView details step", () => {
     const adapter = createFakeWalletAdapter("solana", { address: "EKpQ" });
     walletsContext.value = fakeIntentWalletsContext({}, { solana: adapter });
     const offer = render({ deposit: controller(solana) });
-    expect(offer).toContain("Send from");
+    expect(offer).toContain("Send From");
     expect(offer).toContain("Connect a Solana wallet");
-    expect(offer).toContain("or pay from any wallet or exchange");
+    expect(offer).toContain("Or pay from any wallet or exchange");
     walletsContext.value = fakeIntentWalletsContext(
       {
         solana: {
@@ -233,7 +247,7 @@ describe("IntentsView details step", () => {
       }),
     });
     expect(connected).toContain("Phantom");
-    expect(connected).toContain("Send from Phantom");
+    expect(connected).toContain("EKpQGS…zcjm");
     expect(connected).toContain("Disconnect");
     walletsContext.value = fakeIntentWalletsContext();
   });
@@ -269,15 +283,15 @@ describe("IntentsView details step", () => {
     expect(html).not.toContain("Minimum received");
   });
 
-  it("asks for the Equiteez wallet when it is not connected", () => {
+  it("asks for the Mavryk wallet when it is not connected", () => {
     const html = render({ deposit: controller({ recipient: null }) });
-    expect(html).toContain("Connect Equiteez wallet");
-    expect(html).not.toContain("Review deposit");
+    expect(html).toContain("Connect Mavryk Wallet");
+    expect(html).not.toContain("Review Deposit");
   });
 
   it.each([
     ["loading", "Loading supported assets"],
-    ["error", "unavailable right now. Receive On Mavryk still works."],
+    ["error", "unavailable right now. From Mavryk still works."],
   ] as const)("renders the %s catalog state", (status, text) => {
     const html = render({
       deposit: controller({
@@ -303,7 +317,7 @@ describe("IntentsView details step", () => {
       }),
     });
     expect(html).toContain("not enabled on this deployment yet");
-    expect(html).toContain("Receive On Mavryk still works.");
+    expect(html).toContain("From Mavryk still works.");
   });
 
   it("shows amount validation and a wrong-network switch", () => {

@@ -27,12 +27,14 @@ import {
 import { RAlert } from "~/templates/Alert/RAlert";
 
 import {
+  AccountAvatar,
   CopyableAddress,
   DepositModalHeader,
   DetailRow,
   DotsLoader,
+  feeExplanation,
+  RouteCard,
   shortenHash,
-  TransferSummary,
   ValueWithIcon,
 } from "./DepositParts";
 import styles from "./IntentsQuoteView.module.css";
@@ -54,12 +56,11 @@ type IntentsQuoteViewProps = {
   onBack: () => void;
   onClose: () => void;
   isBackDisabled?: boolean;
+  /** Connector name of the EVM wallet, e.g. "MetaMask". */
+  walletName?: string;
   /** Send actions; shown once the deposit address is published. */
   fundingSlot?: ReactNode;
 };
-
-const feeExplanation =
-  "1Click's fee is included in the amount you receive. You pay the source network fee; forwarding to the bridge is sponsored.";
 
 /**
  * Review of a 1Click request, then the deposit screen (backend.md §8, §9):
@@ -79,6 +80,7 @@ export function IntentsQuoteView({
   onBack,
   onClose,
   isBackDisabled = false,
+  walletName,
   fundingSlot,
 }: IntentsQuoteViewProps) {
   const { option, settlement, request, preview } = review;
@@ -95,20 +97,28 @@ export function IntentsQuoteView({
       ? record?.backend?.fundingInstructions
       : null;
   const isCreating = review.phase === "creating";
-  const sourceIcon = (size: "small" | "xlarge") => (
+  const sourceIcon = (
     <RTokenIcon
       label={asset.symbol}
-      size={size}
+      size="small"
       src={getIntentTokenIcon(asset.symbol, asset.coingeckoId)}
     />
   );
-  const destinationIcon = (
+  const destinationIcon = (size: "small" | "large") => (
     <RTokenIcon
       label={destination.symbol}
-      size="small"
+      size={size}
       src={getIntentTokenIcon(destination.symbol)}
     />
   );
+  // The wallet that sends: reviewed with the request, kept by the record.
+  const wallet = review.sourceWallet;
+  const fromAddress =
+    typeof wallet === "string" ? wallet : (wallet?.address ?? null);
+  const fromName =
+    typeof wallet === "string"
+      ? (record?.sourceWalletName ?? walletName ?? "Wallet")
+      : wallet?.walletName;
   const amountIn = instructions?.amount ?? request.amountIn;
   const expected = instructions
     ? settlementAmount(instructions.bridgeableAmountOut)
@@ -133,15 +143,20 @@ export function IntentsQuoteView({
         isBackDisabled={isCreating || isBackDisabled}
         onBack={onBack}
         onClose={onClose}
-        title={instructions ? "Send your deposit" : "Review deposit"}
+        title={instructions ? "Send Your Deposit" : "Review Deposit"}
       />
 
-      <TransferSummary
-        amount={sourceAmount(amountIn)}
-        amountCaption={`on ${network.name}`}
-        recipient={request.recipient}
-        recipientCaption="Your Equiteez wallet on Mavryk"
-        tokenIcon={sourceIcon("xlarge")}
+      <RouteCard
+        from={{
+          icon: destinationIcon("large"),
+          label: "Receiving",
+          value: expected,
+        }}
+        to={{
+          icon: <AccountAvatar />,
+          label: "To",
+          value: shortenHash(request.recipient),
+        }}
       />
 
       {instructions && (
@@ -167,6 +182,11 @@ export function IntentsQuoteView({
       <hr className={styles.divider} />
 
       <dl aria-label="Deposit route" className={styles.rows}>
+        <DetailRow label="From">
+          {fromAddress
+            ? `${shortenHash(fromAddress)} · ${fromName}`
+            : "Any wallet or exchange"}
+        </DetailRow>
         <DetailRow label="Network">
           <ValueWithIcon
             icon={
@@ -218,8 +238,11 @@ export function IntentsQuoteView({
           </>
         )}
         <DetailRow label="To">
-          {`${shortenHash(request.recipient)} (Equiteez)`}
+          {`${shortenHash(request.recipient)} · Mavryk`}
         </DetailRow>
+        {timeEstimate && (
+          <DetailRow label="Estimated Time">{timeEstimate}</DetailRow>
+        )}
         <DetailRow label="Refunds go to">
           <CopyableAddress
             address={request.refundAddress}
@@ -234,16 +257,20 @@ export function IntentsQuoteView({
         aria-label={instructions ? "Executable quote" : "Deposit request"}
         className={styles.rows}
       >
-        <DetailRow label={instructions ? "You send exactly" : "You send"}>
-          <ValueWithIcon icon={sourceIcon("small")}>
+        <DetailRow label={instructions ? "You Send Exactly" : "You Send"}>
+          <ValueWithIcon icon={sourceIcon}>
             {sourceAmount(amountIn)}
           </ValueWithIcon>
         </DetailRow>
-        <DetailRow label="You receive">
-          <ValueWithIcon icon={destinationIcon}>≈ {expected}</ValueWithIcon>
+        <DetailRow label="You Receive">
+          <ValueWithIcon icon={destinationIcon("small")}>
+            ≈ {expected}
+          </ValueWithIcon>
         </DetailRow>
         <DetailRow label="Minimum received">
-          <ValueWithIcon icon={destinationIcon}>{minimum}</ValueWithIcon>
+          <ValueWithIcon icon={destinationIcon("small")}>
+            {minimum}
+          </ValueWithIcon>
         </DetailRow>
         <DetailRow label="Fee">
           <RTooltip content={feeExplanation}>
@@ -254,7 +281,7 @@ export function IntentsQuoteView({
               tabIndex={0}
             >
               {preview.withdrawFee && preview.withdrawFee !== "0"
-                ? `${formatRawAmount(preview.withdrawFee, settlement.decimals)} ${settlement.symbol} included`
+                ? `${formatRawAmount(preview.withdrawFee, settlement.decimals)} ${settlement.symbol}`
                 : "Included"}
               <RIcon name="info" size="small" />
             </span>
@@ -264,9 +291,6 @@ export function IntentsQuoteView({
           <DetailRow label="Refund fee (only if refunded)">
             {sourceAmount(preview.refundFee)}
           </DetailRow>
-        )}
-        {timeEstimate && (
-          <DetailRow label="Swap time">{timeEstimate}</DetailRow>
         )}
         <DetailRow label="Max slippage">
           {formatBps(request.slippageBps)}
@@ -307,11 +331,13 @@ export function IntentsQuoteView({
               size="large"
               tone="black"
             >
-              Confirm deposit
+              Confirm Deposit
             </RButton>
             <p className={styles.caption}>
-              Nothing is sent yet. Next you get a deposit address with the exact
-              amount; a price below your minimum is rejected.
+              Nothing is sent yet. Next you get the deposit address and send the
+              exact amount; a price below your minimum is rejected.
+              <br />
+              Tokens arrive in your Mavryk wallet automatically.
             </p>
           </>
         ) : operationView?.status === "preparing" ? (

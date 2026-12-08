@@ -17,7 +17,11 @@ export type TransactionWidgetModel = {
   presentationId?: string;
   backendId?: string;
   amount: string | null;
+  /** The amount is an estimate (shown with "≈"). */
+  isAmountEstimate?: boolean;
   symbol: string;
+  /** Logo of `symbol`, shown after the amount (1Click cards). */
+  tokenIcon?: string;
   recipient: string;
   sourceExplorerUrl?: string;
   state: RTransactionWidgetState;
