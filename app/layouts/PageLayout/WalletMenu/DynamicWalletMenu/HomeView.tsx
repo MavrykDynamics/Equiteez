@@ -239,7 +239,7 @@ export function HomeView({
           to={ROUTES.portfolioWallet}
         >
           <RIcon aria-hidden="true" name="settings" size="small" />
-          Wallet settings
+          Account settings
         </Link>
         <button className={styles.footerLink} onClick={onSignOut} type="button">
           <RIcon aria-hidden="true" name="sign-out" size="small" />

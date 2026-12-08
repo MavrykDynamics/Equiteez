@@ -36,7 +36,7 @@ export function SigningKey() {
           size="h6"
           weight="medium"
         >
-          Signing key
+          Wallet Data
         </RHeading>
       </div>
 

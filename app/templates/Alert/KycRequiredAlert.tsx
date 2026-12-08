@@ -27,7 +27,7 @@ export function KycRequiredAlert() {
       <Link className={styles.link} to={ROUTES.portfolioWallet}>
         Start KYC
       </Link>{" "}
-      in your wallet settings.
+      in your account settings.
     </RAlert>
   );
 }
