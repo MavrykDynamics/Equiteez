@@ -298,6 +298,44 @@
     display: none;
   }
 
+  /* Sign In (Figma "mobile – Sign in: email" 8667:1479): Google and "or"
+     above the email field, the secured-by note low down and Email Me A Code
+     at the bottom, 24px apart (desktop keeps code button, "or", Google) */
+  /* Two classes: .buttons (display: flex) comes later in the file */
+  .buttons.emailButtons {
+    display: contents;
+  }
+
+  .emailGoogleButton {
+    order: 1;
+  }
+
+  /* Figma: 45px tall with the 24px G, 16px left / 24px right, light
+     #e6e6e6 stroke (hover keeps RButton's). Three classes: RButton's
+     .medium.hasLeftIcon loads later */
+  .form .buttons .emailGoogleButton {
+    height: 45px;
+    min-height: 45px;
+    padding: 10px 24px 10px 16px;
+    border-color: var(--r-color-neutral-100);
+  }
+
+  .emailDivider {
+    order: 2;
+  }
+
+  .emailField {
+    order: 3;
+  }
+
+  .emailNote {
+    order: 4;
+  }
+
+  .emailCodeButton {
+    order: 5;
+  }
+
   .phoneBreak {
     display: initial;
   }

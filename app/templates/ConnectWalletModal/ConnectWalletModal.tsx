@@ -582,7 +582,7 @@ export function ConnectWalletModal({
                 </>
               }
             />
-            <div className={styles.field}>
+            <div className={clsx(styles.field, styles.emailField)}>
               <label className={styles.label} htmlFor={emailInputId}>
                 Email
               </label>
@@ -601,9 +601,9 @@ export function ConnectWalletModal({
               />
               <ErrorText message={step.error} />
             </div>
-            <div className={clsx(styles.buttons, styles.footer)}>
+            <div className={clsx(styles.buttons, styles.emailButtons)}>
               <RButton
-                className={styles.primaryButton}
+                className={clsx(styles.primaryButton, styles.emailCodeButton)}
                 disabled={!email.trim() || isBusy}
                 isLoading={busy === "email" || busy === "start"}
                 size="medium"
@@ -613,9 +613,9 @@ export function ConnectWalletModal({
               >
                 Email Me A Code
               </RButton>
-              <Divider />
+              <Divider className={styles.emailDivider} />
               <RButton
-                className={styles.primaryButton}
+                className={clsx(styles.primaryButton, styles.emailGoogleButton)}
                 disabled={isBusy}
                 iconLeft={<RGoogleIcon />}
                 isLoading={busy === "google"}
@@ -628,7 +628,7 @@ export function ConnectWalletModal({
                 Continue With Google
               </RButton>
             </div>
-            <Note className={clsx(styles.beforeFooter, styles.pushDown)}>
+            <Note className={clsx(styles.emailNote, styles.pushDown)}>
               Your sign-in and keys are secured by Dynamic.
               <br />
               Equiteez never holds your keys.
@@ -1051,9 +1051,9 @@ function TextButton({
   );
 }
 
-function Divider() {
+function Divider({ className }: { className?: string }) {
   return (
-    <div className={styles.divider}>
+    <div className={clsx(styles.divider, className)}>
       <span aria-hidden className={styles.dividerLine} />
       <RText color="neutral-700" size="body-sm">
         or
