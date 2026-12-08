@@ -298,6 +298,11 @@
     display: none;
   }
 
+  /* Two classes: RButton's display loads later */
+  .primaryButton.notOnPhone {
+    display: none;
+  }
+
   /* Sign In (Figma "mobile – Sign in: email" 8667:1479): Google and "or"
      above the email field, the secured-by note low down and Email Me A Code
      at the bottom, 24px apart (desktop keeps code button, "or", Google) */

@@ -864,7 +864,11 @@ export function ConnectWalletModal({
               iconTone="yellow"
               title="Creating Your Account"
             />
-            <CancelButton className={styles.pushDown} onClick={close} />
+            {/* Phones: no Cancel (Figma), the back arrow leaves the flow */}
+            <CancelButton
+              className={clsx(styles.pushDown, styles.notOnPhone)}
+              onClick={close}
+            />
           </div>
         )}
 
