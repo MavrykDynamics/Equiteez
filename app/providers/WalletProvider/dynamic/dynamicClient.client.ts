@@ -154,6 +154,12 @@ function keepSessionAlive(client: DynamicClient): DynamicSessionRenewal {
     onRenewError: (error) => {
       console.warn("Dynamic session renewal failed:", describeError(error));
     },
+    isRetryable: (error) => {
+      // No answer (no connection) or a passing server problem
+      const status = getApiErrorStatus(error);
+
+      return status === null || status === 429 || status >= 500;
+    },
   });
 
   client.waitForInit().then(renewal.handleSessionChanged, () => undefined);

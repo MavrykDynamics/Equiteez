@@ -23,6 +23,10 @@ function start({
   };
   const activityTarget = new EventTarget();
   const onRenewError = vi.fn();
+  const isRetryable = vi.fn(
+    (error: unknown) =>
+      !(error instanceof Error && error.message === "Invalid session")
+  );
   const renewSpy = vi.fn(
     renew ??
       (async () => {
@@ -35,6 +39,7 @@ function start({
     getRenewableUntil: () => session.renewableUntil,
     renew: renewSpy,
     onRenewError,
+    isRetryable,
     activityTarget,
   });
 
@@ -160,6 +165,31 @@ describe("keepDynamicSessionAlive", () => {
     await vi.advanceTimersByTimeAsync(RENEW_RETRY_MS);
     expect(renew).toHaveBeenCalledTimes(2);
     expect(onRenewError).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops asking once Dynamic refuses the renewal, until the next sign-in", async () => {
+    const { session, renew, onRenewError, act } = start({
+      renew: async () => {
+        throw new Error("Invalid session");
+      },
+    });
+
+    act();
+    await vi.advanceTimersByTimeAsync(UNTIL_DUE);
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect(onRenewError).toHaveBeenCalledTimes(1);
+
+    // Neither the retry delay, activity nor another tab asks again
+    await vi.advanceTimersByTimeAsync(RENEW_RETRY_MS);
+    act();
+    await renewal!.renewNow();
+    expect(renew).toHaveBeenCalledTimes(1);
+
+    // A new sign-in is a new session
+    session.expiresAt = new Date(Date.now() + TWO_HOURS);
+    renewal!.handleSessionChanged();
+    await renewal!.renewNow();
+    expect(renew).toHaveBeenCalledTimes(2);
   });
 
   it("renews on request whether or not the user was active", async () => {

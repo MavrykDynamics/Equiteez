@@ -14,7 +14,10 @@
 
 /** How long before expiry the session is renewed */
 export const RENEW_BEFORE_EXPIRY_MS = 5 * 60_000;
-/** After a failed renewal, try again this much later (while still valid) */
+/**
+ * After a renewal failed for a passing reason (no connection, a server
+ * error), try again this much later while the session is still valid
+ */
 export const RENEW_RETRY_MS = 30_000;
 // setTimeout overflows past ~24.8 days; a longer wait is checked again
 const MAX_TIMER_MS = 24 * 60 * 60_000;
@@ -39,6 +42,7 @@ export function keepDynamicSessionAlive({
   getRenewableUntil,
   renew,
   onRenewError,
+  isRetryable,
   activityTarget = window,
   now = Date.now,
 }: {
@@ -46,6 +50,8 @@ export function keepDynamicSessionAlive({
   getRenewableUntil: () => Date | null;
   renew: () => Promise<void>;
   onRenewError: (error: unknown) => void;
+  /** False when Dynamic refused the renewal (e.g. a revoked session) */
+  isRetryable: (error: unknown) => boolean;
   activityTarget?: ActivityTarget;
   now?: () => number;
 }): DynamicSessionRenewal {
@@ -57,6 +63,8 @@ export function keepDynamicSessionAlive({
   // A renewal failed: the retry runs whether or not the user is active,
   // since one asked by another tab had no activity here to wait for
   let shouldRetry = false;
+  // Dynamic refused to renew this session: asking again cannot help
+  let isRefused = false;
   // The session the activity belongs to
   let knownExpiresAt = getSessionExpiresAt()?.getTime() ?? null;
 
@@ -72,6 +80,7 @@ export function keepDynamicSessionAlive({
     const expiresAt = getSessionExpiresAt()?.getTime();
     const renewableUntil = getRenewableUntil()?.getTime();
 
+    if (isRefused) return false;
     if (expiresAt === undefined || expiresAt <= now()) return false;
 
     return renewableUntil === undefined || now() < renewableUntil;
@@ -105,6 +114,12 @@ export function keepDynamicSessionAlive({
       })
       .catch((error: unknown) => {
         onRenewError(error);
+        if (!isRetryable(error)) {
+          // The session ends at its expiry, or sooner when the SDK finds it
+          // revoked
+          isRefused = true;
+          return;
+        }
         shouldRetry = true;
         schedule(RENEW_RETRY_MS);
       })
@@ -150,6 +165,7 @@ export function keepDynamicSessionAlive({
     knownExpiresAt = expiresAt;
     hasActivity = false;
     shouldRetry = false;
+    isRefused = false;
     schedule();
   };
 
