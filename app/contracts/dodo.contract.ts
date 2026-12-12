@@ -2,7 +2,7 @@
 import { MavrykToolkit } from "@mavrykdynamics/taquito";
 import BigNumber from "bignumber.js";
 
-import { RWAToken, tokensToAtoms } from "~/lib/utils/formaters";
+import { tokensToAtoms } from "~/lib/utils/formaters";
 
 // Exchange market (market from dropdown & admin actions - [deposit, withdraw, transfer])
 
@@ -385,37 +385,3 @@ export async function withdrawAllQuoteTokens({
     throw e;
   }
 }
-
-// NOTE DO NOT USE THIS ACTION IN CODE ! ONLY FOR TESTS
-export const transferLPTokens = async ({
-  tezos,
-  address = "KT1PF3ZRoxz8aYcrUccLi7txzG1YoKwK91jZ",
-}: Pick<DefaultContractProps, "tezos"> & { address?: string }) => {
-  try {
-    const sender = await tezos.wallet.pkh();
-    let batch = tezos.wallet.batch([]);
-
-    const marketContract = await tezos.wallet.at(address); // MARS base token
-
-    const sell_order = marketContract.methodsObject["transfer"]([
-      {
-        from_: sender,
-        txs: [
-          {
-            to_: "mv1TMgthRwT69X8WMqRyeMYLPEcoEfCKqX2w",
-            token_id: 0,
-            amount: RWAToken(3),
-          },
-        ],
-      },
-    ]).toTransferParams();
-
-    batch = batch.withTransfer(sell_order);
-
-    const batchOp = await batch.send();
-
-    await batchOp.confirmation();
-  } catch (e: unknown) {
-    console.log(e);
-  }
-};

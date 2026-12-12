@@ -18,6 +18,7 @@ import {
   verifyDigestSignature,
 } from "~/lib/mavryk/keys";
 import { reloadWhenHidden } from "~/lib/utils/reloadWhenHidden";
+import { describeError } from "~/services/direct/guardedInjector";
 
 import { getDynamicEnvironmentId } from "./dynamic.config";
 import {
@@ -48,6 +49,10 @@ import type {
   OTPVerification,
   StepUpScope,
 } from "./dynamicSdk.client";
+import {
+  keepDynamicSessionAlive,
+  type DynamicSessionRenewal,
+} from "./dynamicSessionRenewal";
 import {
   getSavedDynamicWalletId,
   saveDynamicWalletId,
@@ -129,7 +134,7 @@ export function loadDynamicClient(): Promise<DynamicClient> {
     .then(({ createDynamicClient }) => {
       const client = createDynamicClient(environmentId);
 
-      syncWithOtherTabs(client);
+      syncWithOtherTabs(client, keepSessionAlive(client));
       return client;
     })
     .catch((error: unknown) => {
@@ -140,29 +145,70 @@ export function loadDynamicClient(): Promise<DynamicClient> {
   return clientPromise;
 }
 
+/** Renews an active user's session before it expires (dynamicSessionRenewal.ts) */
+function keepSessionAlive(client: DynamicClient): DynamicSessionRenewal {
+  const renewal = keepDynamicSessionAlive({
+    getSessionExpiresAt: () => client.sessionExpiresAt,
+    getRenewableUntil: () => client.sessionRenewableUntil,
+    renew: () => client.renewSession(),
+    onRenewError: (error) => {
+      console.warn("Dynamic session renewal failed:", describeError(error));
+    },
+    isRetryable: (error) => {
+      // No answer (no connection) or a passing server problem
+      const status = getApiErrorStatus(error);
+
+      return status === null || status === 429 || status >= 500;
+    },
+  });
+
+  client.waitForInit().then(renewal.handleSessionChanged, () => undefined);
+  client.onSessionExpiresAtChanged(renewal.handleSessionChanged);
+
+  return renewal;
+}
+
 /**
  * Tells the other tabs whenever this tab's session changes (start, sign-in,
- * sign-out), and reloads this tab unseen once another tab's change leaves it
- * outdated (dynamicTabSync.ts).
+ * renewal, sign-out), reloads this tab unseen once another tab's change
+ * leaves it outdated and renews its token when another tab renewed the
+ * session (dynamicTabSync.ts).
  */
-function syncWithOtherTabs(client: DynamicClient) {
+function syncWithOtherTabs(
+  client: DynamicClient,
+  renewal: DynamicSessionRenewal
+) {
   const ownSessionExpiresAt = () => client.sessionExpiresAt?.getTime() ?? null;
-  const announce = () => announceDynamicSession(ownSessionExpiresAt());
+  const announce = () => {
+    const expiresAt = ownSessionExpiresAt();
+
+    announceDynamicSession(
+      expiresAt === null ? null : { id: client.sessionId, expiresAt }
+    );
+  };
 
   client.waitForInit().then(announce, () => undefined);
-  // A sign-in or a restored session; a sign-out is onLogout's to announce,
+  // A sign-in, a restored or renewed session; a sign-out is onLogout's to announce,
   // since some logouts leave the key to another tab
   client.onUserChanged(() => {
     if (client.user) announce();
+  });
+  // A renewal may leave the user as it was: only the expiry tells
+  client.onSessionExpiresAtChanged(() => {
+    if (client.user && client.sessionExpiresAt) announce();
   });
   client.onLogout((reason) => {
     if (doesLogoutReplaceSharedKey(reason)) announceDynamicSession(null);
   });
   watchOtherTabsDynamicSessions({
     getOwnSessionExpiresAt: ownSessionExpiresAt,
+    getOwnSessionId: () => client.sessionId,
     ready: client.waitForInit(),
     onOutdated: () => {
       reloadWhenHidden();
+    },
+    onSessionRenewed: () => {
+      void renewal.renewNow();
     },
   });
 }

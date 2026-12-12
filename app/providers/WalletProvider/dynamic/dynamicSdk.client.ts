@@ -35,6 +35,7 @@ import {
   logout,
   MfaInvalidOtpError,
   onEvent,
+  refreshAuth,
   refreshUser,
   registerPasskey,
   registerTotpMfaDevice,
@@ -77,6 +78,31 @@ const STEP_UP_SCOPES = {
 
 export type StepUpScope = keyof typeof STEP_UP_SCOPES;
 
+type SessionClaims = {
+  /** The session's id: the same for every token a renewal issues */
+  sid?: unknown;
+  /** When the session can no longer be renewed, in seconds */
+  refreshExp?: unknown;
+};
+
+/** The session claims of Dynamic's JWT; null when it cannot be read */
+function readSessionClaims(token: string | null): SessionClaims | null {
+  const payload = token?.split(".")[1];
+
+  if (!payload) return null;
+
+  try {
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const claims: unknown = JSON.parse(atob(base64));
+
+    return claims && typeof claims === "object"
+      ? (claims as SessionClaims)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createDynamicClient(environmentId: string) {
   const sdk = createSdkClient({
     environmentId,
@@ -109,6 +135,23 @@ export function createDynamicClient(environmentId: string) {
     get sessionExpiresAt() {
       return sdk.sessionExpiresAt;
     },
+    /** The session's id; renewing the session keeps it */
+    get sessionId() {
+      const sid = readSessionClaims(sdk.token)?.sid;
+
+      return typeof sid === "string" ? sid : null;
+    },
+    /**
+     * Until when the session can be renewed (30 days from sign-in); null when
+     * the token does not say
+     */
+    get sessionRenewableUntil() {
+      const refreshExp = readSessionClaims(sdk.token)?.refreshExp;
+
+      return typeof refreshExp === "number"
+        ? new Date(refreshExp * 1000)
+        : null;
+    },
     waitForInit: () => initialized,
 
     /** Each returns its unsubscribe function */
@@ -116,6 +159,9 @@ export function createDynamicClient(environmentId: string) {
       onEvent({ event: "userChanged", listener }, sdk),
     onWalletAccountsChanged: (listener: () => void) =>
       onEvent({ event: "walletAccountsChanged", listener }, sdk),
+    /** Sign-in, renewal, sign-out: whenever the session's expiry changes */
+    onSessionExpiresAtChanged: (listener: () => void) =>
+      onEvent({ event: "sessionExpiresAtChanged", listener }, sdk),
     /**
      * Every logout, including the SDK's own: at session expiry
      * ("token-expired"), a revoked device or a failed refresh
@@ -246,6 +292,33 @@ export function createDynamicClient(environmentId: string) {
       ),
     isGoogleDriveAccessError: (error: unknown) =>
       isInsufficientGoogleDriveScopesError(error),
+    /**
+     * Gets a new token for the same session: it expires the dashboard's JWT
+     * lifetime from now. The SDK does not do this by itself and signs the
+     * user out once the token expires.
+     */
+    renewSession: async () => {
+      // The answer restores the session it renews: a sign-out made while
+      // the request was pending must not be undone by it
+      let hasLoggedOut = false;
+      const stopWatching = onEvent(
+        {
+          event: "logout",
+          listener: () => {
+            hasLoggedOut = true;
+          },
+        },
+        sdk
+      );
+
+      try {
+        await refreshAuth(sdk);
+      } finally {
+        stopWatching();
+      }
+
+      if (hasLoggedOut && sdk.user) await logout(sdk);
+    },
     /** Re-reads the user, e.g. its wallets' backups after a backup */
     refreshUser: async () => {
       await refreshUser(sdk);
