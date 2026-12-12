@@ -16,7 +16,7 @@ export const USDT_BRIDGE = {
     decimals: 18,
   } as const satisfies AssetMetadataBase,
   destinationToken: {
-    address: "KT1Pn5Zpx1bJx5H51btk92pfwvUMCKtp2Q2v",
+    address: "KT1FhZmvucwzh7p4unyS6memW5hkpUivMmFA",
     id: "0",
     name: "Tether USDT",
     symbol: "wUSDT",
