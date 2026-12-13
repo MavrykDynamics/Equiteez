@@ -1,0 +1,2 @@
+# Byte-for-byte snapshot of the backend spec; scripts/rwa-openapi.mjs compares it as is.
+api-contract/rwaApi.openapi.yaml

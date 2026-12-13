@@ -7,6 +7,8 @@
   "scripts": {
     "generate:sitemap-routes": "node ./scripts/generate-sitemap-routes.mjs",
     "sync:bridge-allowlist": "node ./scripts/sync-bridge-allowlist.mjs",
+    "sync:rwa-openapi": "node ./scripts/rwa-openapi.mjs sync",
+    "check:rwa-openapi": "node ./scripts/rwa-openapi.mjs check",
     "prebuild": "npm run generate:sitemap-routes",
     "predev": "npm run generate:sitemap-routes",
     "build": "remix vite:build && node ./scripts/check-client-bundle.mjs",
@@ -19,6 +21,7 @@
     "typecheck": "tsc",
     "test": "vitest",
     "test:run": "vitest run",
+    "test:contract": "vitest run --config vitest.api-contract.config.ts",
     "typegen": "wrangler types",
     "preview": "npm run build && wrangler pages dev",
     "cf-typegen": "wrangler types",

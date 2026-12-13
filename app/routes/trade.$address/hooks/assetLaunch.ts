@@ -1,18 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import { z } from "zod";
 import { rwaApi } from "~/lib/apis/rwa/client";
-
-const launchCardsSchema = z.object({
-  address: z.string(),
-  launches: z.array(
-    z
-      .object({
-        name: z.string().min(1),
-        status: z.enum(["active", "inactive", "paused", "closed"]),
-      })
-      .passthrough()
-  ),
-});
+import { LaunchCardsSchema } from "./assetLaunch.schema";
 
 export function assetLaunchQueryOptions(assetAddress: string) {
   return queryOptions({
@@ -21,7 +9,7 @@ export function assetLaunchQueryOptions(assetAddress: string) {
       const response = await rwaApi.get(
         `/assets/${encodeURIComponent(assetAddress)}/launch`
       );
-      const cards = launchCardsSchema.parse(response.data);
+      const cards = LaunchCardsSchema.parse(response.data);
       if (cards.address !== assetAddress)
         throw new Error("The launch response does not match this asset.");
       // The endpoint is active-first/newest-first.
