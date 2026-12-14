@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BigNumber } from "bignumber.js";
 import { encodeFunctionData, hexToString, type Address, type Hash } from "viem";
 import { createConfig, http } from "wagmi";
-import { sepolia } from "wagmi/chains";
+import { arbitrumSepolia } from "wagmi/chains";
 
 import { USDT_BRIDGE } from "~/consts/usdtBridge";
 import {
@@ -24,8 +24,8 @@ const actions = vi.hoisted(() => ({
 vi.mock("wagmi/actions", () => actions);
 
 const config = createConfig({
-  chains: [sepolia],
-  transports: { [sepolia.id]: http() },
+  chains: [arbitrumSepolia],
+  transports: { [arbitrumSepolia.id]: http() },
 });
 const account: Address = "0x1111111111111111111111111111111111111111";
 const recipient = "mv19MAVgCDwzuNMWprbHrUZhznoH8n9NWGWt";
@@ -74,8 +74,8 @@ beforeEach(() => {
 describe("USDT bridge amount and deployed call", () => {
   it("encodes the deployed selector, exact 18-decimal amount, and UTF-8 Mavryk recipient", () => {
     const call = buildUsdtWrapCall(amount, ` ${recipient} `);
-    expect(call.address).toBe("0x476a30d098eD197c2b109abaBbf5135D49df0967");
-    expect(call.args[0]).toBe("0xada0b668c6598559c5c816a8b633efe714c5b5f3");
+    expect(call.address).toBe("0xB9ACe3a710373220164C1b0109D58610e1299F0E");
+    expect(call.args[0]).toBe("0x2f09069da0f963b57369af44bbe1cd9f30a41728");
     expect(call.args[1]).toBe(rawAmount);
     expect(hexToString(call.args[2])).toBe(recipient);
     expect(encodeFunctionData(call).slice(0, 10)).toBe("0xeb093ee8");
@@ -136,7 +136,7 @@ describe("USDT approval and lock execution", () => {
       requests.every(
         (request) =>
           request.value === undefined &&
-          request.chainId === sepolia.id &&
+          request.chainId === arbitrumSepolia.id &&
           request.account === account
       )
     ).toBe(true);

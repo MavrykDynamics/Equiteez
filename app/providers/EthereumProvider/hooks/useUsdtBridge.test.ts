@@ -252,7 +252,7 @@ it("re-checks the destination Mavryk wallet before every bridge step", async () 
     address: sender,
     isConnected: true,
     connector: {
-      getChainId: async () => 11155111,
+      getChainId: async () => 421614,
       getAccounts: async () => [sender],
     },
   };

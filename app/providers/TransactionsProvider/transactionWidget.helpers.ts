@@ -1,6 +1,6 @@
 import { BigNumber } from "bignumber.js";
-import { sepolia } from "wagmi/chains";
 import { USDT_BRIDGE } from "~/consts/usdtBridge";
+import { ETHEREUM_CHAIN } from "~/providers/EthereumProvider/ethereum.config";
 import { getBridgeDepositId } from "~/lib/apis/rwa/bridge/bridge.schema";
 import {
   getBridgeEventId,
@@ -189,8 +189,8 @@ export function toTransactionWidget(
     symbol,
     recipient: record.account,
     sourceExplorerUrl:
-      USDT_BRIDGE.chainId === sepolia.id
-        ? `${sepolia.blockExplorers.default.url}/tx/${event?.initial_tx_hash ?? backend?.evm_tx_hash ?? record.sourceHashes.at(-1)}`
+      USDT_BRIDGE.chainId === ETHEREUM_CHAIN.id
+        ? `${ETHEREUM_CHAIN.blockExplorers.default.url}/tx/${event?.initial_tx_hash ?? backend?.evm_tx_hash ?? record.sourceHashes.at(-1)}`
         : undefined,
     state,
     isTerminal: Boolean(event && state.status === "success"),
