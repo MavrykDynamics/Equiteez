@@ -12,6 +12,7 @@ import { useConfig } from "wagmi";
 import { getAccount } from "wagmi/actions";
 
 import { USDT_BRIDGE } from "~/consts/usdtBridge";
+import { ETHEREUM_CHAIN } from "~/providers/EthereumProvider/ethereum.config";
 import {
   BridgeConfirmationError,
   confirmUsdtBridgeTransaction,
@@ -153,7 +154,9 @@ export function useUsdtBridge(refreshBalance: () => Promise<void>) {
           const destination = getIdentity();
           assertCurrentRun();
           if (chainId !== USDT_BRIDGE.chainId)
-            throw new Error("Switch your Ethereum wallet to Sepolia.");
+            throw new Error(
+              `Switch your Ethereum wallet to ${ETHEREUM_CHAIN.name}.`
+            );
           if (accounts[0]?.toLowerCase() !== account.toLowerCase())
             throw new Error(
               "Your Ethereum account changed. Reconnect and try again."

@@ -48,5 +48,5 @@ export const signerEventSequence = [
   status,
   updated_at,
   amount: "1500000000000000000",
-  erc_token: "0xada0b668c6598559c5c816a8b633efe714c5b5f3",
+  erc_token: "0x2f09069da0f963b57369af44bbe1cd9f30a41728",
 }));

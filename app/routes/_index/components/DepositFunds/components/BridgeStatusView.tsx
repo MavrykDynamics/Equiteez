@@ -1,6 +1,7 @@
 import clsx from "clsx";
 
 import { USDT_BRIDGE } from "~/consts/usdtBridge";
+import { ETHEREUM_CHAIN } from "~/providers/EthereumProvider/ethereum.config";
 import { RButton } from "~/lib/atoms/RButton";
 import { RIcon, type RIconName } from "~/lib/atoms/RIcon";
 import { RHeading } from "~/lib/atoms/RTypography/RHeading";
@@ -281,7 +282,7 @@ export function BridgeTransactionLink({ state }: { state: UsdtBridgeState }) {
   return state.progress?.hash ? (
     <RButton
       as="a"
-      href={`https://sepolia.etherscan.io/tx/${state.progress.hash}`}
+      href={`${ETHEREUM_CHAIN.blockExplorers.default.url}/tx/${state.progress.hash}`}
       target="_blank"
       rel="noopener noreferrer"
       size="small"

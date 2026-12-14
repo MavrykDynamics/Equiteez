@@ -1,6 +1,8 @@
 import { BaseError, UserRejectedRequestError } from "viem";
 import { ProviderNotFoundError } from "wagmi";
 
+import { ETHEREUM_CHAIN } from "../ethereum.config";
+
 type EthereumAction = "connect" | "switchNetwork" | "disconnect";
 
 export function getEthereumErrorMessage(
@@ -20,8 +22,8 @@ export function getEthereumErrorMessage(
 
   if (action === "switchNetwork") {
     return isRejected
-      ? "Network switch was declined. Switch to Sepolia to continue."
-      : "Unable to switch networks. Select Sepolia in your wallet and try again.";
+      ? `Network switch was declined. Switch to ${ETHEREUM_CHAIN.name} to continue.`
+      : `Unable to switch networks. Select ${ETHEREUM_CHAIN.name} in your wallet and try again.`;
   }
 
   if (action === "disconnect")
