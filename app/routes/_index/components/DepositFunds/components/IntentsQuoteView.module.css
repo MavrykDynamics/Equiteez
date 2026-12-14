@@ -37,6 +37,10 @@
   composes: caption from "./DepositScreen.module.css";
 }
 
+.textAction {
+  composes: textAction from "./DepositScreen.module.css";
+}
+
 /* Deposit address QR: fixed size so the screen does not jump. */
 .qr {
   display: flex;

@@ -3,7 +3,7 @@
   right: var(--r-space-6);
   bottom: var(--r-space-6);
   z-index: 400; /* Above the shared popup overlay (300), below toasts. */
-  width: 284px;
+  width: 304px;
   max-width: calc(100vw - 2 * var(--r-space-6));
   max-height: calc(100dvh - 2 * var(--r-space-6));
   overflow-y: auto;

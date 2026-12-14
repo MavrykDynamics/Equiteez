@@ -74,6 +74,7 @@ import {
 } from "~/lib/intents/intentQuote";
 import type { EthereumContext } from "~/providers/EthereumProvider/ethereum.provider.types";
 import { useIntentSourceBalance } from "~/providers/EthereumProvider/hooks/useIntentSourceBalance";
+import { canIntentWalletSend } from "~/lib/intents/intentFunding";
 import { useIntentsFunding } from "~/providers/EthereumProvider/hooks/useIntentsFunding";
 import { useUsdtBridgeEstimate } from "~/providers/EthereumProvider/hooks/useUsdtBridgeEstimate";
 import { useIntentWalletsContext } from "~/providers/IntentWalletsProvider/IntentWalletsProvider";
@@ -908,6 +909,47 @@ export function useIntentsDeposit({
   );
 
   /**
+   * The design's one-click deposit: once the reviewed wallet can send the
+   * published instructions, Confirm goes straight to the wallet prompt
+   * ("Confirm In Your Wallet") instead of the deposit address screen. Asked
+   * once per operation; after a rejection the user retries from the review
+   * or opens the deposit address ("Pay from another wallet").
+   */
+  const [addressShownId, setAddressShownId] = useState<string | null>(null);
+  const autoSentIds = useRef(new Set<string>());
+  const reviewLocalId = "localId" in review ? review.localId : null;
+  const isAddressShown =
+    reviewLocalId !== null && addressShownId === reviewLocalId;
+  const isWalletSend = Boolean(
+    review.phase !== "form" &&
+      review.phase !== "tracking" &&
+      review.sourceWallet &&
+      api.env !== "mock" &&
+      !isAddressShown &&
+      (!activeRecord?.backend?.fundingInstructions ||
+        canIntentWalletSend(
+          activeRecord,
+          activeRecord.backend.fundingInstructions
+        ))
+  );
+  const shouldAutoSend = Boolean(
+    isWalletSend &&
+      review.phase === "operation" &&
+      operationView?.status === "ready" &&
+      activeRecord?.fundingState === "not_started" &&
+      !autoSentIds.current.has(activeRecord.localId)
+  );
+  useEffect(() => {
+    if (!shouldAutoSend || !reviewLocalId) return;
+    autoSentIds.current.add(reviewLocalId);
+    void fund();
+  }, [fund, reviewLocalId, shouldAutoSend]);
+  const showDepositAddress = useCallback(() => {
+    funding.clearError();
+    setAddressShownId(reviewLocalId);
+  }, [funding, reviewLocalId]);
+
+  /**
    * Reopening Deposit Funds shows the newest committed, unfinished operation
    * of this account instead of a new form. Returns whether one was found.
    */
@@ -1039,6 +1081,9 @@ export function useIntentsDeposit({
     fund,
     markSent,
     simulateFunding,
+    isWalletSend,
+    isAddressShown,
+    showDepositAddress,
     isFunding: Boolean(funding.busyId),
     fundingError: funding.error,
     bridgeEstimate,

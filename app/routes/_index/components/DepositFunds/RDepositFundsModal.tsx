@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "@remix-run/react";
 import { useAccount } from "wagmi";
 
 import { useIntentsDeposit } from "~/hooks/useIntentsDeposit";
@@ -183,6 +184,16 @@ export function RDepositFundsModal({
     onClose();
   };
 
+  // "Explore Assets" / "Minimize & Explore" / "Start Investing": close and go
+  // to the asset list, except on an asset's trade page, where the user is
+  // funding that asset and stays.
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const handleExplore = () => {
+    handleClose();
+    if (!pathname.startsWith("/trade/") && pathname !== "/") navigate("/");
+  };
+
   return (
     <CustomPopup
       className={styles.modal}
@@ -195,6 +206,7 @@ export function RDepositFundsModal({
       {bridgeReview && bridgeView === "tracking" ? (
         isBridgeSubmittedShown ? (
           <IntentsSubmittedView
+            onExplore={handleExplore}
             onMinimize={handleClose}
             onViewDetails={() => setSubmittedId(null)}
           />
@@ -203,6 +215,7 @@ export function RDepositFundsModal({
             model={bridgeModel}
             onCheckConfirmation={intents.checkBridgeConfirmation}
             onClose={handleClose}
+            onExplore={handleExplore}
             onStartNew={() => intents.closeBridgeReview()}
             review={bridgeReview}
             state={bridgeState}
@@ -223,6 +236,7 @@ export function RDepositFundsModal({
         />
       ) : trackedIntent && isSubmittedShown ? (
         <IntentsSubmittedView
+          onExplore={handleExplore}
           onMinimize={handleClose}
           onViewDetails={() => setSubmittedId(null)}
         />
@@ -231,6 +245,7 @@ export function RDepositFundsModal({
           record={trackedIntent}
           model={intents.trackedModel}
           onClose={handleClose}
+          onExplore={handleExplore}
           onStartNew={() => intents.cancelReview()}
         />
       ) : isIntentsReviewOpen ? (
@@ -246,6 +261,11 @@ export function RDepositFundsModal({
           onClose={handleClose}
           isBackDisabled={intents.isFunding}
           walletName={connector?.name}
+          isWalletSend={intents.isWalletSend}
+          isFunding={intents.isFunding}
+          fundingError={intents.fundingError}
+          onFund={intents.fund}
+          onShowAddress={intents.showDepositAddress}
           fundingSlot={
             <IntentsFundingPanel
               record={intents.activeRecord}

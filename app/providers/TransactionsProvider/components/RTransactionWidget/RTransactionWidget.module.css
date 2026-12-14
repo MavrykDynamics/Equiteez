@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--r-space-3);
-  width: 284px;
+  width: 304px;
   max-width: 100%;
   min-height: 107px;
   padding: var(--r-space-3);
@@ -15,18 +15,17 @@
   font-family: var(--r-font-body);
 }
 
+/* Fixed token field, 12px before the address (designer note: widget width). */
 .header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--r-space-1) var(--r-space-2);
+  gap: var(--r-space-3);
 }
 
 .amount {
   overflow-wrap: anywhere;
   min-width: 0;
-  flex: 1;
+  flex: 0 0 153px;
 }
 
 .tokenIcon {
@@ -46,10 +45,22 @@
 
 .recipient {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: var(--r-space-1);
   min-width: 0;
   max-width: 100%;
+}
+
+.link {
+  color: var(--r-color-neutral-black);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.link:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
 }
 
 .address {

@@ -26,7 +26,6 @@ import {
   hasIntentArrived,
   type IntentRecord,
 } from "~/lib/intents/intentOperation";
-import { formatRawAmount } from "~/lib/intents/intentCatalog";
 import { getIntentsApi } from "~/lib/apis/intents";
 import { IntentOperations, type IntentSnapshot } from "./intentOperations";
 import { IntentOperationsTracker } from "./intentOperationsTracker";
@@ -155,14 +154,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     if (!store || currentStore.current !== store) return;
     for (const { record, shouldNotify } of records) {
       if (!shouldNotify) continue;
-      // A 1Click operation announces its own arrival once (below).
+      // A 1Click operation reports its own state (below).
       if (isIntentOwnedBridgeRecord(record, intentForwardIds)) continue;
-      if (record.settlement === "executed")
-        toaster.success(
-          "Bridge deposit arrived",
-          "Your deposit has arrived on Mavryk."
-        );
-      else
+      // Arrival is shown by the widget card ("Deposit Complete"), not a toast.
+      if (record.settlement !== "executed")
         toaster.warning(
           "Bridge deposit stalled",
           record.backend?.reason ??
@@ -215,21 +210,15 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
         refreshedIntents.current.add(key);
         invalidateSettlementData();
       }
-      // The persisted marker dedupes across reloads, reconnects and Strict Mode.
+      // The persisted marker dedupes the arrival refresh across reloads,
+      // reconnects and Strict Mode. The widget card ("Deposit Complete")
+      // announces the arrival; there is no separate toast.
       if (
         hasIntentArrived(record) &&
         !intentStore.get(record.localId)?.announced &&
         intentStore.patch(record.localId, { announced: true })
-      ) {
-        const settled = record.backend?.settlement.confirmedAmount;
-        toaster.success(
-          "Deposit arrived",
-          settled && settled !== "0"
-            ? `${formatRawAmount(settled, record.destination.decimals)} ${record.destination.symbol} arrived in your Mavryk account.`
-            : "Your cross-chain deposit has arrived on Mavryk."
-        );
+      )
         invalidateSettlementData();
-      }
     }
   }, [
     intents,

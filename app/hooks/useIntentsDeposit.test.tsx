@@ -728,9 +728,34 @@ describe("funding hand-off", () => {
   });
 });
 
+describe("one-click wallet send", () => {
+  it("asks the reviewed wallet once, as soon as the address is published", async () => {
+    const record = await reachReady();
+    expect(mocks.result.isWalletSend).toBe(true);
+    expect(mocks.fund).toHaveBeenCalledOnce();
+    expect(mocks.fund).toHaveBeenCalledWith(
+      store(),
+      record.localId,
+      record.backend!.fundingInstructions!.quoteId,
+      expect.any(Function)
+    );
+    // Re-renders and polls never prompt again; a retry is the user's call.
+    await render();
+    await publishQuote(0);
+    expect(mocks.fund).toHaveBeenCalledOnce();
+  });
+});
+
 describe("manual deposit", () => {
   it("follows the operation once the user reports sending from another wallet", async () => {
-    const record = await reachReady();
+    await render();
+    await reachReview();
+    await act(async () => mocks.result.confirmRequest());
+    // "Pay from another wallet": the deposit address instead of a prompt.
+    await act(async () => mocks.result.showDepositAddress());
+    const record = await publishQuote();
+    expect(mocks.result.operationView).toEqual({ status: "ready" });
+    expect(mocks.result.isWalletSend).toBe(false);
     await act(async () => mocks.result.markSent());
     expect(store().get(record.localId)?.fundingState).toBe("external");
     expect(mocks.ctx.refreshIntent).toHaveBeenCalledWith(record.localId);

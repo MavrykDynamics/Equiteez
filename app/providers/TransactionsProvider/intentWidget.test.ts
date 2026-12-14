@@ -100,10 +100,10 @@ describe("intent widget model", () => {
     [
       "confirmed",
       { phase: "VERIFYING_DELIVERY", providerStatus: "SUCCESS" },
-      3,
+      2,
     ],
-    ["confirmed", { phase: "DELIVERY_VERIFIED" }, 3],
-    ["confirmed", { phase: "FORWARDING" }, 3],
+    ["confirmed", { phase: "DELIVERY_VERIFIED" }, 2],
+    ["confirmed", { phase: "FORWARDING" }, 2],
   ] as const)("maps %s / %o to step %i", (fundingState, backend, step) => {
     const item = record(fundingState, backend as Partial<IntentOperation>);
     expect(state(item)).toMatchObject({ status: "progress", step });
@@ -114,12 +114,12 @@ describe("intent widget model", () => {
     const pending = record("confirmed", wrappedOperation("PENDING"));
     expect(state(pending)).toMatchObject({
       status: "progress",
-      step: 4,
+      step: 3,
       description: expect.stringMatching(/Waiting for Mavryk confirmation/),
     });
     expect(getIntentWidgetState(pending).isTerminal).toBe(false);
     const untracked = record("confirmed", wrappedOperation("NOT_TRACKED"));
-    expect(state(untracked)).toMatchObject({ status: "progress", step: 4 });
+    expect(state(untracked)).toMatchObject({ status: "progress", step: 3 });
     // Neutral and dismissible: the service does not track this settlement.
     expect(getIntentWidgetState(untracked).isTerminal).toBe(true);
   });
@@ -129,7 +129,7 @@ describe("intent widget model", () => {
     expect(getIntentWidgetState(done)).toEqual({
       state: {
         status: "success",
-        description: "24.921 wUSDT arrived in your Mavryk account.",
+        description: "24.921 wUSDT is ready.",
       },
       isTerminal: true,
     });

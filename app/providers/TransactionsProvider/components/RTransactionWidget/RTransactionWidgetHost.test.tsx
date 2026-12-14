@@ -1,10 +1,15 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { RTransactionWidgetHost } from "./RTransactionWidgetHost";
 import { RTransactionWidget } from "./RTransactionWidget";
 import { toTransactionWidget } from "../../transactionWidget.helpers";
 import { deposit, localRecord } from "../../bridgeTransactions.fixtures";
+
+/** The success card links to the asset list. */
+const withRouter = (children: ReactNode) =>
+  createElement(MemoryRouter, null, children);
 
 const mocks = vi.hoisted(() => ({ context: {} as Record<string, unknown> }));
 vi.mock("../../TransactionWidgetProvider", () => ({
@@ -32,7 +37,9 @@ beforeEach(() => {
   };
 });
 it("renders no preview or empty panel", () => {
-  expect(renderToStaticMarkup(createElement(RTransactionWidgetHost))).toBe("");
+  expect(
+    renderToStaticMarkup(withRouter(createElement(RTransactionWidgetHost)))
+  ).toBe("");
 });
 it("renders concurrent cards, exact non-fiat quantities without surrounding controls or recovery text without effects", () => {
   const models = [
@@ -62,12 +69,14 @@ it("renders concurrent cards, exact non-fiat quantities without surrounding cont
     isOpen: true,
     storageError: "Recovery storage unavailable",
   };
-  const html = renderToStaticMarkup(createElement(RTransactionWidgetHost));
+  const html = renderToStaticMarkup(
+    withRouter(createElement(RTransactionWidgetHost))
+  );
   expect(html.match(/aria-label="Bridge transaction"/g)).toHaveLength(2);
   expect(html).toContain("12345678901234567890.123456789012345678");
   expect(html).toContain("Token amount");
   expect(html).toContain("Amount unavailable");
-  expect(html).toContain("Successfully transferred");
+  expect(html).toContain("Deposit Complete");
   expect(html).toContain("Deposit delayed");
   expect(html).toContain("&lt;script&gt;");
   expect(html).not.toContain("<script>");
@@ -86,11 +95,13 @@ it("renders concurrent cards, exact non-fiat quantities without surrounding cont
 });
 it("retains status announcements and legacy fiat props", () => {
   const html = renderToStaticMarkup(
-    createElement(RTransactionWidget, {
-      amount: "10",
-      recipient: "wallet-a",
-      state: { status: "progress", step: 2 },
-    })
+    withRouter(
+      createElement(RTransactionWidget, {
+        amount: "10",
+        recipient: "wallet-a",
+        state: { status: "progress", step: 2 },
+      })
+    )
   );
   expect(html).toContain('aria-live="polite"');
   expect(html).toContain('aria-current="step"');
@@ -123,11 +134,13 @@ it("renders bridge targets, unknown signer thresholds and raw units through the 
     visibleModels: models,
     isOpen: true,
   };
-  const html = renderToStaticMarkup(createElement(RTransactionWidgetHost));
+  const html = renderToStaticMarkup(
+    withRouter(createElement(RTransactionWidgetHost))
+  );
   expect(html).toContain("12 source confirmations");
   expect(html).toContain("Validators sign 1/?");
   expect(html).toContain("12345678901234567890 raw units");
   // The widget no longer links the source transaction (a640ba48).
   expect(html).toContain('data-status="waiting"');
-  expect(html).not.toContain("Successfully transferred");
+  expect(html).not.toContain("Deposit Complete");
 });

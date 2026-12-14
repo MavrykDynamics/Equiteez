@@ -147,12 +147,12 @@ describe("IntentsView wallets step", () => {
     const html = render({ step: "wallets" });
     expect(html).toMatch(/aria-current="step"[^>]*>Step 1\. Connect</);
     expect(html).toContain("Step 2. Deposit");
-    expect(html).toContain("Send From");
-    expect(html).toContain("Receive To");
+    expect(html).toContain("Send from");
+    expect(html).toContain("Deposit to");
     expect(html).toContain("0x1111…1111");
     expect(html).toContain("mv19MA…NWGWt".slice(0, 6));
     expect(html).toContain("MetaMask");
-    expect(html).toContain("Mavryk Wallet");
+    expect(html).toContain("Your Mavryk Wallet");
     expect(html).toContain("Disconnect");
     expect(html).not.toMatch(disabledButton("Continue"));
   });
@@ -162,8 +162,8 @@ describe("IntentsView wallets step", () => {
     expect(html).toContain("Any Wallet");
     expect(html).toContain("Not Connected");
     expect(html).toContain("Connect Wallet");
-    expect(html).toContain("Your Mavryk wallet is already connected.");
-    expect(html).toContain("pay from any wallet or exchange");
+    expect(html).toContain("Your Mavryk wallet is ready.");
+    expect(html).toContain("pay from another network or an exchange");
     expect(html).not.toMatch(disabledButton("Continue"));
   });
 
@@ -393,15 +393,15 @@ describe("IntentsView details step", () => {
       step: "wallets",
     });
     expect(bridgeOnly).toContain(
-      "Connect the external wallet you&#x27;ll send from."
+      "Connect the wallet you&#x27;re sending from."
     );
-    expect(bridgeOnly).not.toContain("any wallet or exchange");
+    expect(bridgeOnly).not.toContain("an exchange");
     const withIntents = render({
       deposit: controller(),
       ethereumWallet: disconnected,
       step: "wallets",
     });
-    expect(withIntents).toContain("any wallet or exchange");
+    expect(withIntents).toContain("another network or an exchange");
   });
 
   it("shows the bridge's 1:1 amount, network fee and time instead of a price", () => {

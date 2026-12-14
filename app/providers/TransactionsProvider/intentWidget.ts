@@ -9,15 +9,17 @@ import {
 import { formatRawAmount, fromRawAmount } from "~/lib/intents/intentCatalog";
 import { getIntentNetwork } from "~/lib/intents/intentNetworks";
 import { getIntentTokenIcon } from "~/lib/intents/intentAssetIcon";
-import type { RTransactionWidgetState } from "./components/RTransactionWidget/RTransactionWidget";
+import {
+  transactionWidgetStepLabels,
+  type RTransactionWidgetState,
+} from "./components/RTransactionWidget/RTransactionWidget";
 import type { TransactionWidgetModel } from "./transactionWidget.helpers";
 
-export const intentWidgetStepLabels = [
-  "Send Funds",
-  "Swap",
-  "Forward To Bridge",
-  "Bridge To Mavryk",
-] as const;
+/**
+ * Payment Confirmed (the transfer, until 1Click sees it) → Sending To Mavryk
+ * (swap, delivery check, sponsored forward) → Complete (Mavryk mint).
+ */
+export const intentWidgetStepLabels = transactionWidgetStepLabels;
 
 /** Composite widget identity; never collides with a bridge hash/log ID. */
 export const getIntentWidgetId = (record: Pick<IntentRecord, "localId">) =>
@@ -89,7 +91,7 @@ export function getIntentWidgetState(record: IntentRecord): {
     return {
       state: {
         status: "success",
-        description: `${destinationAmount(record)} arrived in your Mavryk account.`,
+        description: `${destinationAmount(record)} is ready.`,
       },
       isTerminal: true,
     };
@@ -169,7 +171,7 @@ export function getIntentWidgetState(record: IntentRecord): {
           ? {
               state: {
                 status: "progress",
-                step: 4,
+                step: 3,
                 description:
                   "Handed to the Mavryk bridge. Tokens will appear in your balance shortly; arrival is not confirmed yet.",
               },
@@ -179,7 +181,7 @@ export function getIntentWidgetState(record: IntentRecord): {
           : {
               state: {
                 status: "progress",
-                step: 4,
+                step: 3,
                 description: withAttention(
                   record,
                   "Waiting for Mavryk confirmation."
@@ -194,7 +196,7 @@ export function getIntentWidgetState(record: IntentRecord): {
           isTerminal: false,
           state: {
             status: "progress",
-            step: 3,
+            step: 2,
             description: withAttention(
               record,
               backend.phase === "FORWARDING"

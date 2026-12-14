@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MemoryRouter } from "react-router-dom";
 import { QueryClient } from "@tanstack/react-query";
 import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -98,13 +99,17 @@ const render = () =>
         StrictMode,
         null,
         createElement(
-          TransactionsProvider,
+          MemoryRouter,
           null,
           createElement(
-            TransactionWidgetProvider,
+            TransactionsProvider,
             null,
-            createElement(Probe),
-            createElement(RTransactionWidgetHost)
+            createElement(
+              TransactionWidgetProvider,
+              null,
+              createElement(Probe),
+              createElement(RTransactionWidgetHost)
+            )
           )
         )
       )
@@ -187,12 +192,12 @@ afterEach(async () => {
 });
 
 describe("1Click operations in the global widget", () => {
-  it("recovers after reload, never presents WRAPPED as receipt, and announces settlement once", async () => {
+  it("recovers after reload, never presents WRAPPED as receipt, and completes the card once", async () => {
     await seedFundedOperation();
     await render();
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(cards()).toHaveLength(1);
-    expect(element.textContent).toContain("Send Funds");
+    expect(element.textContent).toContain("Payment Confirmed");
 
     await act(async () => vi.advanceTimersByTimeAsync(6_000));
     expect(intentModels()[0].state).toMatchObject({
@@ -203,7 +208,7 @@ describe("1Click operations in the global widget", () => {
     await act(async () => vi.advanceTimersByTimeAsync(20_000));
     expect(intentModels()[0].state).toMatchObject({
       status: "progress",
-      step: 4,
+      step: 3,
       description: expect.stringMatching(/Waiting for Mavryk confirmation/),
     });
     expect(intentModels()[0].isTerminal).toBe(false);
@@ -213,22 +218,21 @@ describe("1Click operations in the global widget", () => {
     await act(async () => vi.advanceTimersByTimeAsync(15_000));
     expect(intentModels()[0].state).toEqual({
       status: "success",
-      description: "24.921 wUSDT arrived in your Mavryk account.",
+      description: "24.921 wUSDT is ready.",
     });
-    expect(mocks.success).toHaveBeenCalledOnce();
-    expect(mocks.success).toHaveBeenCalledWith(
-      "Deposit arrived",
-      "24.921 wUSDT arrived in your Mavryk account."
-    );
+    // The widget card ("Deposit Complete") announces it; no toast.
+    expect(mocks.success).not.toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalled();
     expect(storedRecord()).toMatchObject({ announced: true });
 
-    // Reconnect/remount: no second announcement.
+    // Reconnect/remount: no second refresh.
+    invalidate.mockClear();
     await act(async () => root.unmount());
     root = createRoot(element);
     await render();
     await act(async () => vi.advanceTimersByTimeAsync(5_000));
-    expect(mocks.success).toHaveBeenCalledOnce();
+    expect(mocks.success).not.toHaveBeenCalled();
+    expect(storedRecord()).toMatchObject({ announced: true });
   });
 
   it("never shows another account's operation and does not duplicate on return", async () => {
@@ -272,7 +276,7 @@ describe("1Click operations in the global widget", () => {
     await render();
     await act(async () => vi.advanceTimersByTimeAsync(90_000));
     const model = intentModels()[0];
-    expect(model.state).toMatchObject({ status: "progress", step: 4 });
+    expect(model.state).toMatchObject({ status: "progress", step: 3 });
     expect(element.textContent).toContain("arrival is not confirmed yet");
     expect(model.isTerminal).toBe(true);
     await act(async () => widgets.dismiss(model.backendId!));
@@ -303,7 +307,7 @@ describe("1Click operations in the global widget", () => {
       receipt: "correlated",
       announced: true,
     });
-    expect(mocks.success).toHaveBeenCalledOnce();
+    expect(mocks.success).not.toHaveBeenCalled();
     // The forwarded bridge deposit is not a second card or toast.
     expect(
       widgets.models.filter((model) => model.kind !== "intent")
@@ -322,7 +326,7 @@ describe("1Click operations in the global widget", () => {
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(intentModels()[0].state).toMatchObject({
       status: "progress",
-      step: 4,
+      step: 3,
     });
     expect(mocks.success).not.toHaveBeenCalled();
   });

@@ -7,12 +7,15 @@ import styles from "./IntentsSubmittedView.module.css";
 type IntentsSubmittedViewProps = {
   /** Closes the modal; the widget card keeps following the deposit. */
   onMinimize: () => void;
+  /** "Explore Assets": close and explore assets. */
+  onExplore: () => void;
   onViewDetails: () => void;
 };
 
 /** Shown once, right after the deposit was sent from this modal. */
 export function IntentsSubmittedView({
   onMinimize,
+  onExplore,
   onViewDetails,
 }: IntentsSubmittedViewProps) {
   return (
@@ -42,15 +45,15 @@ export function IntentsSubmittedView({
       <hr className={styles.divider} />
       <div className={styles.actions}>
         <RButton
-          onClick={onMinimize}
+          onClick={onViewDetails}
           size="large"
           tone="black"
           variant="secondary"
         >
-          Minimize
-        </RButton>
-        <RButton onClick={onViewDetails} size="large" tone="black">
           View Details
+        </RButton>
+        <RButton onClick={onExplore} size="large" tone="black">
+          Explore Assets
         </RButton>
       </div>
     </div>

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { RButton } from "~/lib/atoms/RButton";
 import type { IntentRecord } from "~/lib/intents/intentOperation";
 import { formatRawAmount } from "~/lib/intents/intentCatalog";
-import { getEvmFundingBlocker } from "~/lib/intents/intentFunding";
+import { canIntentWalletSend } from "~/lib/intents/intentFunding";
 import { getIntentNetwork } from "~/lib/intents/intentNetworks";
 import { RAlert } from "~/templates/Alert/RAlert";
 
@@ -50,14 +50,8 @@ export function IntentsFundingPanel({
     : undefined;
   // A wallet reviewed with the deposit sends it, unless it cannot attach the
   // memo (non-EVM) or the transfer is not a plain EVM one.
-  const canWalletSend = Boolean(
-    record.sourceWallet &&
-      !onSimulate &&
-      instructions &&
-      (record.source.family === "evm"
-        ? !getEvmFundingBlocker(record.source, instructions)
-        : Boolean(record.sourceWalletId) && instructions.depositMemo === null)
-  );
+  const canWalletSend =
+    !onSimulate && canIntentWalletSend(record, instructions);
   const walletLabel = record.sourceWalletName ?? "wallet";
   const link = (isWarning: boolean): ReactNode =>
     txUrl ? (

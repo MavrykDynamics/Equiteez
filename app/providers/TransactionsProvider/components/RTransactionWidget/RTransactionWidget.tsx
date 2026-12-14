@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import { Link } from "@remix-run/react";
 import clsx from "clsx";
 
 import Money from "~/lib/atoms/Money";
@@ -10,17 +11,17 @@ import { RText } from "~/lib/atoms/RTypography/RText";
 
 import styles from "./RTransactionWidget.module.css";
 
+/** The three deposit steps of the design, for both deposit routes. */
 export const transactionWidgetStepLabels = [
-  "Lock on Ethereum",
-  "Validators Sign",
-  "Mint on Mavryk",
-  "Transferring",
+  "Payment Confirmed",
+  "Sending To Mavryk",
+  "Complete",
 ] as const;
 
 export type RTransactionWidgetState =
   | {
       status: "progress";
-      step: 1 | 2 | 3 | 4;
+      step: 1 | 2 | 3;
       title?: string;
       description?: string;
     }
@@ -45,7 +46,7 @@ export type RTransactionWidgetProps = {
   state: RTransactionWidgetState;
   sourceExplorerUrl?: string;
   className?: string;
-  /** Four step labels; defaults to the direct bridge labels. */
+  /** Step labels; defaults to the three deposit steps. */
   steps?: readonly string[];
   /** Accessible name of the card. */
   label?: string;
@@ -196,15 +197,26 @@ export function RTransactionWidget({
             <div className={styles.messageCopy}>
               <RText size="body-s">
                 {state.status === "success"
-                  ? "Successfully transferred"
+                  ? "Deposit Complete"
                   : (state.title ??
                     (state.status === "error"
                       ? "Transfer failed"
                       : "Confirmation pending"))}
               </RText>
               <RText color="neutral-700" size="body-s">
-                {state.description ??
-                  "Your funds are now available in your Mavryk wallet."}
+                {state.status === "success" ? (
+                  <>
+                    {state.description ??
+                      (amount !== null && amountMode === "token"
+                        ? `${amount.toString()} ${symbol} is ready.`
+                        : "Your funds are ready.")}{" "}
+                    <Link className={styles.link} to="/">
+                      Explore assets
+                    </Link>
+                  </>
+                ) : (
+                  state.description
+                )}
               </RText>
             </div>
           </div>

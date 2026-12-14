@@ -28,6 +28,25 @@
   text-align: center;
 }
 
+/* Small underlined secondary action, e.g. "Start a new deposit". */
+.textAction {
+  align-self: center;
+  padding: 0;
+  color: var(--r-color-neutral-700);
+  background: transparent;
+  border: 0;
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  line-height: var(--r-line-height-body-s);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.textAction:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
+}
+
 @media (--media-phone) {
   .screen {
     padding-right: var(--r-space-4);

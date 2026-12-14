@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MemoryRouter } from "react-router-dom";
 import { QueryClient } from "@tanstack/react-query";
 import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -88,13 +89,17 @@ const render = async (showHost = true) => {
         StrictMode,
         null,
         createElement(
-          TransactionsProvider,
+          MemoryRouter,
           null,
           createElement(
-            TransactionWidgetProvider,
+            TransactionsProvider,
             null,
-            createElement(Probe),
-            showHost ? createElement(RTransactionWidgetHost) : null
+            createElement(
+              TransactionWidgetProvider,
+              null,
+              createElement(Probe),
+              showHost ? createElement(RTransactionWidgetHost) : null
+            )
           )
         )
       )
@@ -198,10 +203,10 @@ it("replays events.md into one stable widget, ignoring duplicates and API errors
         [...card.querySelectorAll("li")].findIndex(
           (step) => step.getAttribute("aria-current") === "step"
         )
-      ).toBe(Math.min(index, 3));
+      ).toBe(1); // Signer events: Sending To Mavryk.
     } else {
       expect(card.getAttribute("data-status")).toBe("success");
-      expect(card.textContent).toContain("Successfully transferred");
+      expect(card.textContent).toContain("Deposit Complete");
     }
     const snapshot = transactions.transactions;
     await event(`copy-${index}`, "wallet-a", {
@@ -325,7 +330,7 @@ it("retains event progress through hidden/foreground API recovery and storage er
   expect(element.querySelector('[data-status="progress"]')).not.toBeNull();
   expect(element.querySelector('[data-status="warning"]')).toBeNull();
   expect(element.querySelector('[aria-current="step"]')?.textContent).toContain(
-    "Validators Sign"
+    "Sending To Mavryk"
   );
 });
 
@@ -476,7 +481,7 @@ it("holds only the popup deposit and releases an immediate waiting card before W
   expect(waitingCard?.getAttribute("data-status")).toBe("progress");
   expect(
     widgets.models.find((model) => model.operationId === "operation-1")?.state
-  ).toEqual({ status: "progress", step: 1 });
+  ).toEqual({ status: "progress", step: 2 });
   expect(element.querySelector('[data-status="waiting"]')).toBeNull();
 });
 
@@ -535,11 +540,7 @@ it.each([0, 3, 6])(
     }
     expect(widgets.visibleModels).toHaveLength(1);
     expect(widgets.visibleModels[0].state).toMatchObject(
-      count === 0
-        ? { status: "progress", step: 1 }
-        : count === 6
-          ? { status: "success" }
-          : { status: "progress", step: 3 }
+      count === 6 ? { status: "success" } : { status: "progress", step: 2 }
     );
     if (count === 6) {
       await act(async () => vi.advanceTimersByTimeAsync(5_360));
