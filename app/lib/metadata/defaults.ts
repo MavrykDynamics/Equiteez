@@ -1,5 +1,6 @@
 import { TokenMetadata, TokenStandardsEnum } from "./types";
 import { stablecoinContract } from "~/consts/contracts";
+import { USDT_ICON_URI } from "~/consts/usdtBridge";
 import { toTokenSlug } from "~/lib/assets";
 import { Asset, FA2Token } from "~/lib/assets/types";
 import mvrkSvg from "app/icons/mvrkToken.svg?raw";
@@ -66,6 +67,7 @@ export const STABLECOIN_METADATA: TokenMetadata = createFallbackTokenMetadata({
   name: "USDT",
   standard: TokenStandardsEnum.Fa2,
   symbol: "USDT",
+  thumbnailUri: USDT_ICON_URI,
 });
 
 export const MBG_CONTRACT_ADDRESS = "mbg2ZZZZZZZZZZZZZZZZZZZZZZZZZZDXMF11";

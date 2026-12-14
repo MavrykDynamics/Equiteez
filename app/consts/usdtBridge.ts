@@ -1,6 +1,11 @@
 import type { AssetMetadataBase, TokenMetadata } from "~/lib/metadata/types";
 import { TokenStandardsEnum } from "~/lib/metadata/types";
 
+// Mock: the API returns no icon for wUSDT yet, so this is the thumbnailUri of
+// the token's own on-chain metadata. Remove once the API sends it.
+export const USDT_ICON_URI =
+  "https://mavryk-web-content.s3.ap-southeast-1.amazonaws.com/assets/USDT.png";
+
 // mavryk-bridge/app/config/bridge.ts: ETH_ERC20_1 -> MAV_WRAPPED_ERC20.
 // USDT / wUSDT pair from the basenet bridge allowlist (Arbitrum Sepolia).
 export const USDT_BRIDGE = {
@@ -22,6 +27,7 @@ export const USDT_BRIDGE = {
     symbol: "wUSDT",
     decimals: 6,
     standard: TokenStandardsEnum.Fa2,
+    thumbnailUri: USDT_ICON_URI,
   } as const satisfies TokenMetadata,
 } as const;
 
