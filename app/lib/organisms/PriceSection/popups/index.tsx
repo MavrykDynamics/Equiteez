@@ -769,6 +769,17 @@ const BuySellForm: FC<
         if (cancelled) return;
 
         if (!res.actionSuccess) {
+          // Too little MVRK for the fee or storage burn: say how much, not
+          // "try again", which cannot help until the wallet is topped up
+          if (res.insufficientMvrk) {
+            setNetworkFee({
+              status: "ready",
+              costMumav: new BigNumber(res.insufficientMvrk.requiredMumav),
+              balanceMumav: new BigNumber(res.insufficientMvrk.balanceMumav),
+            });
+            return;
+          }
+
           throw new Error("Network fee estimate failed");
         }
 
