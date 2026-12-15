@@ -2,7 +2,7 @@ import { RSkeletonReveal } from "~/lib/atoms/RSkeleton";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 
-import { fetchWalletOrderHistory } from "~/lib/apis/rwa/orders/orders";
+import { fetchWalletTransactionHistory } from "~/lib/apis/rwa/orders/orders";
 import { useFreshQuery } from "~/lib/apis/rwa/freshness";
 import { Spinner } from "~/lib/atoms/Spinner";
 import { RPagination, RPaginationSummary } from "~/lib/molecules/RPagination";
@@ -77,13 +77,14 @@ export function TransactionHistoryTab({
   const transactionHistoryQuery = useFreshQuery({
     queryKey: [
       "fetchWalletOrderHistory",
+      "transactions",
       userAddress,
       searchValueDebounced,
       serverSort,
       page,
     ],
     queryFn: () =>
-      fetchWalletOrderHistory({
+      fetchWalletTransactionHistory({
         page,
         perPage: TRANSACTION_HISTORY_PER_PAGE,
         search: searchValueDebounced || undefined,

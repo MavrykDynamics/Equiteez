@@ -195,6 +195,7 @@ describe("asset profile content", () => {
     expect(parsed.why_invest).toBeUndefined();
     expect(parsed.how_it_works).toBeUndefined();
     expect(parsed.redemption).toBeUndefined();
+    expect(parsed.origin).toBeUndefined();
     expect(parsed.location).toBeUndefined();
   });
 
@@ -238,6 +239,20 @@ describe("asset profile content", () => {
       title: "Physical redemption",
       description: "Redeem for physical gold.",
     });
+  });
+
+  it("parses origin and drops a malformed one", () => {
+    const origin = { title: "Origin", description: "Mined in Ghana." };
+
+    expect(
+      AssetSchema.shape.profile.parse({ ...profile, origin }).origin
+    ).toEqual(origin);
+    expect(
+      AssetSchema.shape.profile.parse({
+        ...profile,
+        origin: { title: "Origin" },
+      }).origin
+    ).toBeUndefined();
   });
 
   it("drops malformed redemption without rejecting the profile", () => {

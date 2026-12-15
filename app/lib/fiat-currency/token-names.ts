@@ -1,8 +1,4 @@
-import {
-  MARS1_TOKEN_ADDRESS,
-  OCEAN_TOKEN_ADDRESS,
-  stablecoinContract,
-} from "~/consts/contracts";
+import { stablecoinContract } from "~/consts/contracts";
 
 /**
  *
@@ -22,14 +18,6 @@ export const getTokenSlugByFeed = (tokenGqlSymbol: string) => {
     case "mvrk/usd":
     case "mvrk":
       return "mav";
-
-    case "ocean/usd":
-    case "ocean":
-      return OCEAN_TOKEN_ADDRESS.concat("_0");
-
-    case "mars1/usd":
-    case "mars1":
-      return MARS1_TOKEN_ADDRESS.concat("_0");
 
     default:
       return null;

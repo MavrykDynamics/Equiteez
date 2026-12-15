@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import BigNumber from "bignumber.js";
 import { Link } from "@remix-run/react";
 import clsx from "clsx";
 
@@ -9,15 +10,15 @@ import { RIcon } from "~/lib/atoms/RIcon";
 import { RSkeleton } from "~/lib/atoms/RSkeleton";
 import { RTooltip } from "~/lib/atoms/RTooltip";
 import { RText } from "~/lib/atoms/RTypography/RText";
-import { toFiatPrice } from "~/lib/formaters/formaters";
+import { toFiatPrice, toLocalFormat } from "~/lib/formaters/formaters";
 import { formatTime } from "~/lib/utils/date";
 import { getTrimmedHash } from "~/lib/utils/hash";
 import { usePortfolioContext } from "~/providers/PortfolioProvider/portfolio.provider";
+import { OperationHash } from "~/routes/portfolio.activity/components/TransactionHistoryTab/OperationHash";
 import { AssetIcon } from "~/templates/AssetIcon";
 
 import type { WalletPanelView } from "./DynamicWalletPanel";
 import {
-  AddressWithActions,
   AssetBadge,
   BuyMvrkLink,
   hasPrice,
@@ -93,16 +94,25 @@ export function HomeView({
             {isPortfolioLoading ? (
               <RSkeleton className={styles.portfolioValueSkeleton} />
             ) : (
-              <span className={styles.portfolioValue}>
+              <span
+                className={styles.portfolioValue}
+                // The other state, drawn invisibly underneath: both take the
+                // wider of the two, so the eye button does not move
+                data-width={
+                  isValueHidden
+                    ? toWidthPlaceholder(totalValue)
+                    : HIDDEN_PORTFOLIO_VALUE
+                }
+              >
                 {isValueHidden ? (
-                  "$******"
+                  <span>{HIDDEN_PORTFOLIO_VALUE}</span>
                 ) : (
-                  <>
+                  <span>
                     $
                     <Money fiat tooltip={false}>
                       {totalValue}
                     </Money>
-                  </>
+                  </span>
                 )}
               </span>
             )}
@@ -124,11 +134,17 @@ export function HomeView({
           </div>
         </div>
         <div className={styles.addressRow}>
-          <AddressWithActions address={address}>
-            <RText className={styles.fullAddress} size="body-s">
-              {address}
-            </RText>
-          </AddressWithActions>
+          {/* Copy and Nexus as everywhere in Portfolio (Figma
+              "wallet/portfolio card": copy · arrow right after the address) */}
+          <OperationHash
+            className={styles.cardAddress}
+            copyIconSize="medium"
+            copyLabel="Copy address"
+            display="full"
+            hasBlackIcons
+            operationHash={address}
+            textSize="body-s"
+          />
         </div>
       </div>
 
@@ -223,7 +239,7 @@ export function HomeView({
           to={ROUTES.portfolioWallet}
         >
           <RIcon aria-hidden="true" name="settings" size="small" />
-          Wallet settings
+          Account settings
         </Link>
         <button className={styles.footerLink} onClick={onSignOut} type="button">
           <RIcon aria-hidden="true" name="sign-out" size="small" />
@@ -363,4 +379,20 @@ function AssetRow({
       </span>
     </div>
   );
+}
+
+const HIDDEN_PORTFOLIO_VALUE = "$*****";
+
+/**
+ * The value as Money shows it in fiat with every digit a "0", e.g.
+ * "$00,000.00": as wide as the value (digits are tabular), without the real
+ * amount on the page
+ */
+function toWidthPlaceholder(value: BigNumber.Value) {
+  const formatted = toLocalFormat(value, {
+    decimalPlaces: 2,
+    roundingMode: BigNumber.ROUND_DOWN,
+  });
+
+  return `$${formatted.replace(/\d/g, "0")}`;
 }

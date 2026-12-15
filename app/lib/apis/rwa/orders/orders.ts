@@ -2,11 +2,13 @@ import { rwaApi } from "~/lib/apis/rwa/client";
 import {
   OpenOrdersSchema,
   OrderHistorySchema,
+  TransactionHistorySchema,
   TransferHistorySchema,
 } from "~/lib/apis/rwa/orders/orders.schema";
 import {
   OpenOrdersResponseType,
   OrderHistoryResponseType,
+  TransactionHistoryResponseType,
   TransferHistoryResponseType,
   WalletTransferHistoryParams,
 } from "~/lib/apis/rwa/orders/orders.types";
@@ -75,14 +77,20 @@ export const fetchWalletOpenOrders = async ({
   return parsedData;
 };
 
-export const fetchWalletOrderHistory = async ({
-  walletAddress,
-  page,
-  perPage,
-  search,
-  sort,
-  tokenAddress,
-}: WalletOrdersParams): Promise<OrderHistoryResponseType> => {
+const ORDER_TYPES = ["limit_sell", "limit_buy", "market_buy", "market_sell"];
+
+/** `/transactions` of the given types, under the order-history freshness key */
+const fetchWalletTransactions = async (
+  {
+    walletAddress,
+    page,
+    perPage,
+    search,
+    sort,
+    tokenAddress,
+  }: WalletOrdersParams,
+  types: string[]
+): Promise<unknown> => {
   const query = new URLSearchParams();
 
   if (page) {
@@ -105,9 +113,7 @@ export const fetchWalletOrderHistory = async ({
     query.set("token_address", tokenAddress);
   }
 
-  ["limit_sell", "limit_buy", "market_buy", "market_sell"].forEach((type) =>
-    query.append("types", type)
-  );
+  types.forEach((type) => query.append("types", type));
 
   const { data } = await requestFreshQuery({
     api: rwaApi,
@@ -117,8 +123,24 @@ export const fetchWalletOrderHistory = async ({
     url: `/wallets/${walletAddress}/transactions`,
   });
 
-  return OrderHistorySchema.parse(data);
+  return data;
 };
+
+export const fetchWalletOrderHistory = async (
+  params: WalletOrdersParams
+): Promise<OrderHistoryResponseType> =>
+  OrderHistorySchema.parse(await fetchWalletTransactions(params, ORDER_TYPES));
+
+/**
+ * Orders plus launchpad purchases (`primary_buy`, API v0.25.0). Their
+ * `primary_payment` legs stay out: the buy's total already includes them.
+ */
+export const fetchWalletTransactionHistory = async (
+  params: WalletOrdersParams
+): Promise<TransactionHistoryResponseType> =>
+  TransactionHistorySchema.parse(
+    await fetchWalletTransactions(params, [...ORDER_TYPES, "primary_buy"])
+  );
 
 export const fetchWalletTransferHistoryResponse = async ({
   types = ["deposit", "withdrawal"],

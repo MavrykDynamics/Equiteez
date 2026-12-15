@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   connect: vi.fn(),
   login: vi.fn(),
   onClose: vi.fn(),
+  appConfig: undefined as { walletProviders?: string[] } | undefined,
 }));
 
 vi.mock("~/providers/WalletProvider/wallet.provider", () => ({
@@ -39,6 +40,9 @@ vi.mock("~/providers/UserProvider/user.provider", () => ({
       await mocks.login();
     },
   }),
+}));
+vi.mock("~/lib/apis/rwa/appConfig", () => ({
+  useAppConfig: () => mocks.appConfig,
 }));
 vi.mock("~/lib/organisms/OrderBookPopup/OrderBookPopup", () => ({
   useIsMobileViewport: () => false,
@@ -106,6 +110,7 @@ beforeEach(() => {
     globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
   vi.clearAllMocks();
+  mocks.appConfig = undefined;
   mocks.dynamic.start.mockResolvedValue("needs-email");
   mocks.dynamic.sendOtp.mockResolvedValue("sent");
   mocks.dynamic.verifyOtp.mockResolvedValue(undefined);
@@ -218,11 +223,11 @@ describe("ConnectWalletModal", () => {
     await flush();
 
     expect(mocks.login).toHaveBeenCalledOnce();
-    expect(text()).toContain("Your Account Is Ready");
+    expect(text()).toContain("You're In. Welcome to Equiteez!");
     expect(text()).toContain(address);
     expect(mocks.onClose).not.toHaveBeenCalled();
 
-    await click("Continue");
+    await click("Start Exploring");
     expect(mocks.onClose).toHaveBeenCalledOnce();
   });
 
@@ -316,9 +321,9 @@ describe("ConnectWalletModal", () => {
     expect(text()).toContain(CONNECT_ERROR_MESSAGES.network);
     expect(text()).not.toContain(CONNECT_ERROR_MESSAGES.invalidCode);
 
-    // Try again reopens the wallet from the live session, without a code
+    // Try Again reopens the wallet from the live session, without a code
     mocks.dynamic.start.mockResolvedValueOnce("connected");
-    await click("Try again");
+    await click("Try Again");
 
     expect(mocks.dynamic.verifyOtp).toHaveBeenCalledOnce();
     expect(mocks.login).toHaveBeenCalledOnce();
@@ -371,7 +376,7 @@ describe("ConnectWalletModal", () => {
 
     expect(text()).toContain(CONNECT_ERROR_MESSAGES.unavailable);
 
-    await click("Try again");
+    await click("Try Again");
     expect(mocks.dynamic.start).toHaveBeenCalledTimes(2);
     expect(text()).toContain(
       "New here? We’ll create your account automatically."
@@ -410,6 +415,23 @@ describe("ConnectWalletModal", () => {
     expect(text()).not.toContain("Mavryk Wallet");
     // Nothing to go back to
     expect(container.querySelector('button[aria-label="Back"]')).toBeNull();
+  });
+
+  it("shows the wallet choice when the backend offers both providers", async () => {
+    mocks.appConfig = { walletProviders: ["mavryk_extension", "dynamic"] };
+    await render("email");
+
+    expect(mocks.dynamic.start).not.toHaveBeenCalled();
+    expect(text()).toContain("Mavryk Wallet");
+    expect(text()).toContain("Continue with email");
+  });
+
+  it("opens on the email wallet when the backend offers only it", async () => {
+    mocks.appConfig = { walletProviders: ["dynamic"] };
+    await render("choice");
+
+    expect(mocks.dynamic.start).toHaveBeenCalledOnce();
+    expect(text()).not.toContain("Mavryk Wallet");
   });
 
   it("goes back from the email step to the wallet choice", async () => {

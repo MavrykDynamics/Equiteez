@@ -6,11 +6,22 @@
 }
 .operationHashText {
   display: inline-flex;
+  min-width: 0;
   gap: var(--r-space-1);
   align-items: center;
   padding: 0 2px 0 4px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
   border-radius: 4px;
   cursor: pointer;
+}
+
+.operationHashText:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
 }
 .operationHashText:hover {
   background: var(--r-color-neutral-100);
@@ -91,4 +102,9 @@
 .action:focus-visible {
   outline: none;
   box-shadow: var(--r-focus-ring);
+}
+
+.blackIcons .action,
+.blackIcons .actionLink {
+  color: var(--r-color-neutral-black);
 }

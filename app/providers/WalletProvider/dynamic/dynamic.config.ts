@@ -14,7 +14,8 @@
  * WALLET_CHOICE_ENABLED: "true" to let the user choose between Mavryk Wallet
  *   and the email wallet when signing in; otherwise sign-in opens the email
  *   wallet straight away (Mavryk Wallet stays the only option while email
- *   wallets are off)
+ *   wallets are off). Only a fallback: the backend's `walletProviders`
+ *   (`/app/config`) decides when it sends them (see signInOptions.ts)
  */
 const PLACEHOLDER_ENVIRONMENT_ID = "YOUR_DYNAMIC_ENVIRONMENT_ID";
 

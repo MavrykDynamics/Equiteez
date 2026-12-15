@@ -62,6 +62,11 @@ if (allowlist.mavryk.network !== "basenet")
 const sourceToken = findToken(allowlist.evm, "USDT", "erc20");
 const destinationToken = findToken(allowlist.mavryk, "wUSDT", "fa2");
 
+// Mock: the API returns no icon for wUSDT yet, so this is the thumbnailUri of
+// the token's own on-chain metadata. Remove once the API sends it.
+export const USDT_ICON_URI =
+  "https://mavryk-web-content.s3.ap-southeast-1.amazonaws.com/assets/USDT.png";
+
 // Bridge Basenet/ArbSep deployment: Mock USDT (Arbitrum Sepolia) -> wUSDT (Basenet).
 export const USDT_BRIDGE = {
   approvalConfirmations: 1,

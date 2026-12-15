@@ -18,11 +18,7 @@ export function DynamicWalletMenu({ address }: { address: string }) {
 
   return (
     // Outside clicks and Escape close it, as for any RCustomDropdown
-    <RCustomDropdown
-      className={styles.dropdown}
-      isOpen={isOpen}
-      onOpenChange={setIsOpen}
-    >
+    <RCustomDropdown isOpen={isOpen} onOpenChange={setIsOpen}>
       <RDropdownFaceContent className={styles.trigger}>
         <WalletFace address={address} />
       </RDropdownFaceContent>

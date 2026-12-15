@@ -1,5 +1,6 @@
 import { TokenMetadata, TokenStandardsEnum } from "./types";
 import { stablecoinContract } from "~/consts/contracts";
+import { USDT_ICON_URI } from "~/consts/usdtBridge";
 import { toTokenSlug } from "~/lib/assets";
 import { Asset, FA2Token } from "~/lib/assets/types";
 import mvrkSvg from "app/icons/mvrkToken.svg?raw";
@@ -66,6 +67,7 @@ export const STABLECOIN_METADATA: TokenMetadata = createFallbackTokenMetadata({
   name: "USDT",
   standard: TokenStandardsEnum.Fa2,
   symbol: "USDT",
+  thumbnailUri: USDT_ICON_URI,
 });
 
 export const MBG_CONTRACT_ADDRESS = "mbg2ZZZZZZZZZZZZZZZZZZZZZZZZZZDXMF11";
@@ -80,35 +82,4 @@ export const MBG_METADATA: TokenMetadata = {
     "ipfs://bafkreiggfphjwug5y2uw2we6kfxkyvgqlvbxugnkq33dgslwqg27a6puem",
   address: MBG_CONTRACT_ADDRESS,
   id: "0",
-};
-
-// MOCKED ASSETS
-
-export const MOCKED_ASSET_ADDRESSES = [
-  "KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ1",
-  "KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ2",
-  "KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ3",
-  "KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ4",
-  "KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ5",
-  "KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ6",
-  "KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ7",
-  "KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ8",
-];
-
-export const MOCKED_ASSET_SYMBOLS = {
-  KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ1: "NBTM",
-  KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ2: "SPH",
-  KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ3: "NTBM",
-  KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ4: "UTB",
-  KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ5: "LMB",
-  KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ6: "GLD",
-  KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ7: "QTM",
-  KT1CgLvrzj5MziwPWWzPkZj1eDeEpRAsYvQ8: "KTL",
-};
-export const getMockedMetadata = (address: string, symbol: string) => {
-  return {
-    ...MVRK_METADATA,
-    address,
-    symbol,
-  };
 };

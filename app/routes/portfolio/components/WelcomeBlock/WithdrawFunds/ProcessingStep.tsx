@@ -64,7 +64,7 @@ export function ProcessingStep({
 
       <RButton className={styles.closeAction} onClick={onClose} tone="white" size="medium">
         <RText weight="medium" size="body-sm">
-        Close and Go to Portfolio
+        Close And Go To Portfolio
         </RText>
       </RButton>
     </div>

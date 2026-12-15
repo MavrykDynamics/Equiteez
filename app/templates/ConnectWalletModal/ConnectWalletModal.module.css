@@ -141,7 +141,14 @@
   cursor: default;
 }
 
-/* Verification code: six 52×60 cells over one real input */
+/* Verification code: six 52×60 cells over one real input. The width is set
+   on the field too: the Account page's code dialogs use it without the block */
+.codeBlock,
+.codeField {
+  /* Six 52px cells with 8px between them */
+  --code-field-max-width: calc(52px * 6 + var(--r-space-2) * 5);
+}
+
 .codeBlock {
   display: flex;
   flex-direction: column;
@@ -153,7 +160,7 @@
   position: relative;
   display: flex;
   width: 100%;
-  max-width: calc(52px * 6 + var(--r-space-2) * 5);
+  max-width: var(--code-field-max-width);
   gap: var(--r-space-2);
 }
 
@@ -252,7 +259,7 @@
 }
 
 /* Phones (Figma "Mobile – Sign-in, restore, expired" 8665:1458): the sheet
-   takes the whole screen, 16px top and sides, 24px bottom (tablets keep the
+   takes the whole screen, 24px top and bottom, 16px sides (tablets keep the
    bottom sheet). Each step's buttons sit at the bottom: `pushDown` takes the
    free room above the first bottom block; `beforeFooter` (a note) and
    `footer` (the buttons) move after the rest. */
@@ -270,7 +277,18 @@
 
   .content {
     min-height: 100%;
-    padding: var(--r-space-4) var(--r-space-4) var(--r-space-6);
+    padding: var(--r-space-6) var(--r-space-4);
+  }
+
+  /*
+   * The error under the code cells is as wide as the cells and starts at
+   * their left edge on phones
+   */
+  .codeBlock .errorCentered {
+    width: 100%;
+    max-width: var(--code-field-max-width);
+    justify-content: flex-start;
+    text-align: left;
   }
 
   .form {
@@ -296,6 +314,49 @@
 
   .desktopBreak {
     display: none;
+  }
+
+  /* Two classes: RButton's display loads later */
+  .primaryButton.notOnPhone {
+    display: none;
+  }
+
+  /* Sign In (Figma "mobile – Sign in: email" 8667:1479): Google and "or"
+     above the email field, the secured-by note low down and Email Me A Code
+     at the bottom, 24px apart (desktop keeps code button, "or", Google) */
+  /* Two classes: .buttons (display: flex) comes later in the file */
+  .buttons.emailButtons {
+    display: contents;
+  }
+
+  .emailGoogleButton {
+    order: 1;
+  }
+
+  /* Figma: 45px tall with the 24px G, 16px left / 24px right, light
+     #e6e6e6 stroke (hover keeps RButton's). Three classes: RButton's
+     .medium.hasLeftIcon loads later */
+  .form .buttons .emailGoogleButton {
+    height: 45px;
+    min-height: 45px;
+    padding: 10px 24px 10px 16px;
+    border-color: var(--r-color-neutral-100);
+  }
+
+  .emailDivider {
+    order: 2;
+  }
+
+  .emailField {
+    order: 3;
+  }
+
+  .emailNote {
+    order: 4;
+  }
+
+  .emailCodeButton {
+    order: 5;
   }
 
   .phoneBreak {

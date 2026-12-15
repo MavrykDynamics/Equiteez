@@ -1,13 +1,14 @@
 /**
  * Sign-in modal: Mavryk Wallet (extension) or an email wallet (Dynamic).
- * The choice between them shows only with WALLET_CHOICE_ENABLED; otherwise
- * the modal opens on the email wallet. Email and code steps follow the
+ * The choice between them shows when both are offered (backend
+ * `walletProviders`, else WALLET_CHOICE_ENABLED); otherwise the modal opens
+ * on the email wallet. Email and code steps follow the
  * Figma "Sign-in, restore, expired" designs.
  *
  * Email flow: email → code → wallet set-up → RWA sign-in, each step with a
  * recoverable error. While a step runs its button shows a loader and the
  * form is locked; once the wallet set-up is known, a new account shows
- * "Creating Your Account" and then "Your Account Is Ready", an existing one
+ * "Creating Your Account" and then "You're In. Welcome to Equiteez!", an existing one
  * "Restoring Your Account" until the sign-in is done. "Continue with Google" leaves for Google; on return the
  * modal reopens and finishes the sign-in. A password-protected wallet that
  * comes locked asks for the password ("Unlock Your Account").
@@ -37,12 +38,12 @@ import CustomPopup from "~/lib/organisms/CustomPopup/CustomPopup";
 import { formatDayMonthYear } from "~/lib/utils/date";
 import { useIsMobileViewport } from "~/lib/organisms/OrderBookPopup/OrderBookPopup";
 import { useUserContext } from "~/providers/UserProvider/user.provider";
-import { isWalletChoiceEnabled } from "~/providers/WalletProvider/dynamic/dynamic.config";
 import type { DynamicWalletOption } from "~/providers/WalletProvider/dynamic/dynamic.errors";
 import type { SecondFactor } from "~/providers/WalletProvider/dynamic/dynamicClient.client";
 import { useWalletContext } from "~/providers/WalletProvider/wallet.provider";
 import type { WalletSetupListener } from "~/providers/WalletProvider/wallet.types";
 
+import { useSignInOptions } from "./useSignInOptions";
 import {
   describeConnectError,
   isValidEmail,
@@ -129,7 +130,7 @@ export function ConnectWalletModal({
   const { dynamic } = useWalletContext();
   const { connect, connectWithWallet } = useUserContext();
   const isMobile = useIsMobileViewport();
-  const canChooseWallet = isWalletChoiceEnabled();
+  const { canChooseWallet } = useSignInOptions();
   const emailInputId = useId();
   const passwordInputId = useId();
 
@@ -155,7 +156,7 @@ export function ConnectWalletModal({
 
   /**
    * Connects with `connectStep`, then signs in. A new account ends on
-   * "Your Account Is Ready"; an existing one closes the modal.
+   * "You're In. Welcome to Equiteez!"; an existing one closes the modal.
    */
   const connectAndSignIn = useCallback(
     async ({
@@ -243,7 +244,7 @@ export function ConnectWalletModal({
 
   /**
    * Uses a live Dynamic session if there is one, otherwise asks for email.
-   * Runs on the email step (its button loads) or from "Try again".
+   * Runs on the email step (its button loads) or from "Try Again".
    */
   const startEmail = useCallback(() => {
     if (!dynamic) return;
@@ -358,7 +359,7 @@ export function ConnectWalletModal({
 
     // Dynamic accepts a code once. A failure after that (network, wallet,
     // RWA sign-in) must not send the user back to re-enter a used-up code:
-    // "Try again" reopens the wallet from the live session instead.
+    // "Try Again" reopens the wallet from the live session instead.
     let codeAccepted = false;
 
     void connectAndSignIn({
@@ -514,16 +515,22 @@ export function ConnectWalletModal({
   // Figma: only "Unlock on a new device" has a back arrow (to another
   // email); the code step has its own "Use a different email" link. The
   // email step goes back to the wallet choice when that choice is on.
-  const back = isBusy
-    ? undefined
-    : step.name === "unlock"
+  const stepBack =
+    step.name === "unlock"
       ? handleUseDifferentEmail
       : step.name === "email" && canChooseWallet
         ? () => setStep({ name: "choose" })
         : undefined;
+  const back = isBusy ? undefined : stepBack;
 
-  // Back (when the step has one) and close live in every step's header
-  const nav = { onBack: back, onClose: close };
+  // Back (when the step has one) and close live in every step's header.
+  // Phones: while a step with a back is busy its arrow is hidden, as on
+  // desktop, rather than turning into "leave the flow".
+  const nav = {
+    onBack: back,
+    onClose: close,
+    ...(isBusy && stepBack ? { hasPhoneExit: false } : {}),
+  };
 
   return (
     <CustomPopup
@@ -532,6 +539,7 @@ export function ConnectWalletModal({
       contentPosition={isMobile ? "bottom" : "center"}
       isOpen={isOpen}
       onRequestClose={close}
+      portalClassName="pageOnPhone"
     >
       <div aria-busy={isBusy} className={styles.content} ref={contentRef}>
         {step.name === "choose" && (
@@ -574,7 +582,7 @@ export function ConnectWalletModal({
                 </>
               }
             />
-            <div className={styles.field}>
+            <div className={clsx(styles.field, styles.emailField)}>
               <label className={styles.label} htmlFor={emailInputId}>
                 Email
               </label>
@@ -593,9 +601,9 @@ export function ConnectWalletModal({
               />
               <ErrorText message={step.error} />
             </div>
-            <div className={clsx(styles.buttons, styles.footer)}>
+            <div className={clsx(styles.buttons, styles.emailButtons)}>
               <RButton
-                className={styles.primaryButton}
+                className={clsx(styles.primaryButton, styles.emailCodeButton)}
                 disabled={!email.trim() || isBusy}
                 isLoading={busy === "email" || busy === "start"}
                 size="medium"
@@ -605,9 +613,9 @@ export function ConnectWalletModal({
               >
                 Email Me A Code
               </RButton>
-              <Divider />
+              <Divider className={styles.emailDivider} />
               <RButton
-                className={styles.primaryButton}
+                className={clsx(styles.primaryButton, styles.emailGoogleButton)}
                 disabled={isBusy}
                 iconLeft={<RGoogleIcon />}
                 isLoading={busy === "google"}
@@ -620,7 +628,7 @@ export function ConnectWalletModal({
                 Continue With Google
               </RButton>
             </div>
-            <Note className={clsx(styles.beforeFooter, styles.pushDown)}>
+            <Note className={clsx(styles.emailNote, styles.pushDown)}>
               Your sign-in and keys are secured by Dynamic.
               <br />
               Equiteez never holds your keys.
@@ -636,6 +644,8 @@ export function ConnectWalletModal({
           >
             <RPopupHeader
               {...nav}
+              // A form step: on phones the arrow leaves, as on Sign In
+              hasPhoneExit
               icon="lock"
               title="Confirm Your Sign-In"
               description={
@@ -848,11 +858,17 @@ export function ConnectWalletModal({
             <RPopupHeader
               {...nav}
               description="Your account is being created. This may take a few moments, so please keep this window open."
+              // Figma "mobile – First sign-in: creating account": back arrow
+              hasPhoneExit
               icon="loading-progress"
               iconTone="yellow"
               title="Creating Your Account"
             />
-            <CancelButton className={styles.pushDown} onClick={close} />
+            {/* Phones: no Cancel (Figma), the back arrow leaves the flow */}
+            <CancelButton
+              className={clsx(styles.pushDown, styles.notOnPhone)}
+              onClick={close}
+            />
           </div>
         )}
 
@@ -908,10 +924,10 @@ export function ConnectWalletModal({
           <div className={styles.form}>
             <RPopupHeader
               {...nav}
-              description="This is your Mavryk address, and only you can sign transactions from it."
+              description="Your Mavryk address is set up, and only you can sign transactions from it."
               icon="check"
               iconTone="green"
-              title="Your Account Is Ready"
+              title="You're In. Welcome to Equiteez!"
             />
             <AddressField address={step.address} />
             <RButton
@@ -921,7 +937,7 @@ export function ConnectWalletModal({
               tone="black"
               variant="primary"
             >
-              Continue
+              Start Exploring
             </RButton>
           </div>
         )}
@@ -963,7 +979,7 @@ export function ConnectWalletModal({
               tone="black"
               variant="primary"
             >
-              Try again
+              Try Again
             </RButton>
             {canChooseWallet && (
               <TextButton
@@ -1039,9 +1055,9 @@ function TextButton({
   );
 }
 
-function Divider() {
+function Divider({ className }: { className?: string }) {
   return (
-    <div className={styles.divider}>
+    <div className={clsx(styles.divider, className)}>
       <span aria-hidden className={styles.dividerLine} />
       <RText color="neutral-700" size="body-sm">
         or

@@ -17,7 +17,7 @@ export function MavrykWalletMenu({ address }: { address: string }) {
   const { changeUser, signOut } = useUserContext();
 
   return (
-    <RCustomDropdown className={styles.dropdown}>
+    <RCustomDropdown>
       <RDropdownFaceContent className={styles.trigger}>
         <WalletFace address={address} />
       </RDropdownFaceContent>

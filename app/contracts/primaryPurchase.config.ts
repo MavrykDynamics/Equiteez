@@ -7,7 +7,7 @@ const deployments: Record<
   { launchpad: string; membershipKyc: string }
 > = {
   [basenetNetRpcnode]: {
-    launchpad: "KT1U6KXwy8vduoq86HBjGp9m2Czc8rZM85MN",
+    launchpad: "KT1GRZrH63eLQk1SZP1uhk2THMZ2ZTjZCo7g",
     membershipKyc: "KT1U6z4YZPswGHcw7xAJsGZn4Wb7CZUKN1HL",
   },
 };
