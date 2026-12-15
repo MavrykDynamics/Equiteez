@@ -45,6 +45,7 @@ export function IntentsSubmittedView({
       <hr className={styles.divider} />
       <div className={styles.actions}>
         <RButton
+          className={styles.action}
           onClick={onViewDetails}
           size="large"
           tone="black"
@@ -52,7 +53,12 @@ export function IntentsSubmittedView({
         >
           View Details
         </RButton>
-        <RButton onClick={onExplore} size="large" tone="black">
+        <RButton
+          className={styles.action}
+          onClick={onExplore}
+          size="large"
+          tone="black"
+        >
           Explore Assets
         </RButton>
       </div>
