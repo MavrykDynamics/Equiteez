@@ -227,7 +227,7 @@ export function BridgeStatusView({
       </ol>
       <div className={clsx(styles.notice, styles.statusNotice)}>
         <div className={styles.statusNoticeIcon}>
-          <RIcon aria-hidden="true" name="info" size="small" />
+          <RIcon aria-hidden="true" name="info-16" size="small" />
         </div>
         <RText className={styles.statusNoticeText} size="body-sm">
           {deposit
