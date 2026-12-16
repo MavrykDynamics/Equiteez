@@ -1,3 +1,5 @@
+@import "../../../styles/breakpoints.css";
+
 .panel {
   position: absolute;
   z-index: 20;
@@ -104,4 +106,44 @@
   place-items: center;
   color: var(--r-color-neutral-700);
   background: rgb(255 255 255 / 75%);
+}
+
+/* Phones (Figma "mobile – Top bar · Notifications dropdown" 8786:12354): a
+   CustomPopup modal. Its overlay starts under the top bar (top set inline)
+   and dims the rest, bottom navigation included, in rgb(1 1 1 / 20%); the
+   panel spans the width, 16px bottom corners, no border or shadow, no zoom;
+   12 / 16px header, 8 / 16px rows. Classes doubled to beat CustomPopup's
+   Tailwind classes */
+.overlay.overlay {
+  display: block;
+  background-color: rgb(1 1 1 / 20%);
+}
+
+.modal.modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  padding: 0;
+  background: var(--r-color-neutral-white);
+  border-radius: 0 0 var(--r-radius-md) var(--r-radius-md);
+  box-shadow: none;
+  outline: none;
+  transform: none;
+  transition: none;
+}
+
+.modal .list {
+  overflow-y: auto;
+}
+
+@media (--media-phone-max) {
+  .header {
+    padding: var(--r-space-3) var(--r-space-4);
+  }
+
+  .notification {
+    padding: var(--r-space-2) var(--r-space-4);
+  }
 }

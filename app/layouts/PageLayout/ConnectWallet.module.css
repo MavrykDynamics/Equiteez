@@ -1,17 +1,70 @@
-.dropdown {
-  min-width: 164px;
-}
+@import "../../styles/breakpoints.css";
 
-.trigger {
+/* Figma "top bar" → "Wallet" (8134:523, mobile 8629:966): as wide as its
+   content, avatar · address (· chevron on desktop) 8px apart, 8px at the
+   sides, 38px tall with the content centred. Doubled to beat
+   RCustomDropdown's own trigger (space-between, side padding), which loads
+   later. RHeaderWalletSkeleton mirrors this pill. */
+.trigger.trigger {
   gap: var(--r-space-2);
   justify-content: flex-start;
-  padding-right: var(--r-space-2);
-  min-height: 38px !important;
+  min-height: 38px;
+  padding: 0 var(--r-space-2);
 }
+
 .connectWalletBtn {
   padding: 9px 14px 9px var(--r-space-4) !important;
   min-height: auto !important;
   border: var(--r-border-width-sm) solid var(--r-color-neutral-100) !important;
+}
+
+/* Figma "Creating / Restoring wallet": grey, disabled, dots then text */
+.setupPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--r-space-2);
+  padding: var(--r-space-2) 14px;
+  color: var(--r-color-neutral-700);
+  white-space: nowrap;
+  background: var(--r-color-neutral-50);
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: var(--r-radius-pill);
+  cursor: default;
+}
+
+.signInLabels {
+  display: grid;
+}
+
+.signInLabel {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--r-space-1);
+}
+
+.signInLabel[data-hidden] {
+  visibility: hidden;
+}
+
+/* Phones (Figma "mobile – top bar states" 8633:12463): Sign In 10 / 16px
+   around its 12px label (9 / 15px inside the 1px border), as wide as
+   "Sign In" alone (the hidden "Signing in" leaves the layout) */
+@media (--media-phone-max) {
+  .connectWalletBtn {
+    padding: 9px 15px !important;
+  }
+
+  .signInLabel[data-hidden] {
+    display: none;
+  }
+
+  /* Figma "top bar": no dropdown chevron on the wallet pill (RCustomDropdown
+     renders it as the trigger's last icon) */
+  .trigger > svg:last-child {
+    display: none;
+  }
 }
 
 .address {

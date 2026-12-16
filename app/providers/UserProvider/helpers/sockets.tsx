@@ -18,6 +18,11 @@ import { useAppContext } from "~/providers/AppProvider/AppProvider";
 // types
 import type { HubConnection } from "@microsoft/signalr";
 import { TokenMetadata } from "~/lib/metadata";
+import type BigNumber from "bignumber.js";
+
+const BALANCES_LOAD_ATTEMPTS = 3;
+const BALANCES_RETRY_DELAY_MS = 1000;
+
 type UseUserSocketsType = {
   setIsTzktBalancesLoading: (newLoading: boolean) => void;
 
@@ -46,27 +51,40 @@ export const useUserSockets = ({
     []
   );
 
+  // Socket handlers read the latest metadata from here, so a metadata update
+  // does not reopen the socket
+  const tokensMetadataRef = useRef(tokensMetadata);
+  tokensMetadataRef.current = tokensMetadata;
+
   /**
    * update user's tzkt tokens in userProvider context
    */
   const updateUserTzktTokenBalances = useCallback(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     (userAddress: string) => (userTokens: UserTzktTokensBalancesType) => {
       const normalizedTzktUserTokens = normalizeUserTzktTokensBalances({
         indexerData: userTokens,
         userAddress,
-        tokensMetadata,
+        tokensMetadata: tokensMetadataRef.current,
       });
-      setUserTzktTokens((prev) => ({
-        ...prev,
-        tokens: {
-          ...prev.tokens,
-          ...normalizedTzktUserTokens,
-        },
-      }));
+      setUserTzktTokens((prev) =>
+        // an update for another account (e.g. a socket of the previous one)
+        prev.userAddress !== userAddress
+          ? prev
+          : {
+              ...prev,
+              tokens: {
+                ...prev.tokens,
+                ...normalizedTzktUserTokens,
+              },
+            }
+      );
     },
-    [setUserTzktTokens, tokensMetadata]
+    [setUserTzktTokens]
   );
+
+  // Only the latest load may write: an older one that resolves later would
+  // overwrite fresh balances
+  const balancesRequestIdRef = useRef(0);
 
   /**
    * when user connects wallet or changing wallet we need to load all his tokens from tzkt, cuz ws does not return full tokens, only updated
@@ -92,18 +110,47 @@ export const useUserSockets = ({
           : prev
       );
 
-      const fetchedTokens = await fetchTzktUserBalances({
-        userAddress,
-        tokensMetadata,
-      });
+      const requestId = ++balancesRequestIdRef.current;
+      const isStale = () => requestId !== balancesRequestIdRef.current;
 
-      setUserTzktTokens({
-        userAddress,
+      try {
+        // Without metadata every balance is dropped: wait for it (this runs
+        // again once it is loaded)
+        if (Object.keys(tokensMetadata).length === 0) return;
 
-        tokens: fetchedTokens ?? {},
-      });
+        let fetchedTokens: StringRecord<BigNumber> | undefined;
 
-      if (isUsingLoader) setIsTzktBalancesLoading(false);
+        for (let attempt = 0; attempt < BALANCES_LOAD_ATTEMPTS; attempt++) {
+          if (attempt > 0) await sleep(BALANCES_RETRY_DELAY_MS * attempt);
+          if (isStale()) return;
+
+          fetchedTokens = await fetchTzktUserBalances({
+            userAddress,
+            tokensMetadata,
+          });
+          if (fetchedTokens) break;
+        }
+
+        if (isStale()) return;
+
+        if (!fetchedTokens) {
+          // Keep what is shown rather than replacing it with zeros
+          console.error("Couldn't load tzkt balances for", userAddress);
+          return;
+        }
+
+        const tokens = fetchedTokens;
+        setUserTzktTokens((prev) => ({
+          userAddress,
+          // keep socket updates that arrived during the load
+          tokens:
+            prev.userAddress === userAddress
+              ? { ...prev.tokens, ...tokens }
+              : tokens,
+        }));
+      } finally {
+        if (isUsingLoader && !isStale()) setIsTzktBalancesLoading(false);
+      }
     },
     [setIsTzktBalancesLoading, setUserCtxState, setUserTzktTokens]
   );
@@ -134,14 +181,14 @@ export const useUserSockets = ({
       // );
       await loadInitialTzktTokensForNewlyConnectedUser({
         userAddress,
-        tokensMetadata,
+        tokensMetadata: tokensMetadataRef.current,
       });
 
       await sleep(500);
       // hideToasterMessage(loadingToasterId);
       console.log("TZKT tokens balances has been updated", "TZKT connection");
     },
-    [loadInitialTzktTokensForNewlyConnectedUser, tokensMetadata]
+    [loadInitialTzktTokensForNewlyConnectedUser]
   );
 
   const attachSocketListeners = useCallback(
@@ -159,17 +206,29 @@ export const useUserSockets = ({
 
   // set socket
   useEffect(() => {
-    if (IS_WEB && userAddress) {
-      openTzktWebSocket()
-        .then((socket) => {
-          tzktSocketRef.current = socket;
-          attachSocketListeners(socket, userAddress);
-        })
-        .catch((e) => console.error(e));
-    }
+    if (!IS_WEB || !userAddress) return;
+
+    let isCancelled = false;
+    let socket: HubConnection | null = null;
+
+    openTzktWebSocket()
+      .then((openedSocket) => {
+        // the account changed while the socket was opening
+        if (isCancelled) {
+          void openedSocket.stop();
+          return;
+        }
+
+        socket = openedSocket;
+        tzktSocketRef.current = openedSocket;
+        attachSocketListeners(openedSocket, userAddress);
+      })
+      .catch((e) => console.error(e));
 
     return () => {
-      tzktSocketRef?.current?.stop();
+      isCancelled = true;
+      void socket?.stop();
+      if (tzktSocketRef.current === socket) tzktSocketRef.current = null;
     };
   }, [IS_WEB, userAddress, attachSocketListeners]);
 

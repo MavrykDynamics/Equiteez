@@ -3,16 +3,16 @@ import type {
   FatalError,
   ValidationError,
   WalletOperationError,
-} from './error';
-import { ERROR_TYPE_FATAL, ERROR_TYPE_ROUTER } from './error.const';
-import { z } from 'zod';
+} from "./error";
+import { ERROR_TYPE_FATAL, ERROR_TYPE_ROUTER } from "./error.const";
+import { z } from "zod";
 import {
   walletErrorPayload,
   walletOparationErrorPayload,
   walletOperationErrorPayloadErrorItemSchema,
-} from './error.schema';
-import { WALLTET_ERROR_FIELD } from './consts/error.const';
-import { WalletActionType } from '~/contracts/actions.type';
+} from "./error.schema";
+import { WALLTET_ERROR_FIELD } from "./consts/error.const";
+import { WalletActionType } from "~/contracts/actions.type";
 
 export type InputPayload = {
   field?: string;
@@ -50,6 +50,8 @@ export type EstimatedOperation = {
   minimalFeeMumav: number;
   storageLimit: number;
   suggestedFeeMumav: number;
+  /** Storage/allocation burn of the operation */
+  burnFeeMumav: number;
   totalCost: number;
   usingBaseFeeMumav: number;
   error?: WalletErrorPayload;
@@ -62,6 +64,15 @@ export type EstimatedBatchCall = {
   totalMinimalFeeMutez: number;
   totalSuggestedFeeMutez: number;
   error?: WalletErrorPayload;
+  /** Set when the simulation failed because an account lacks MVRK */
+  insufficientMvrk?: InsufficientMvrk;
+};
+
+export type InsufficientMvrk = {
+  /** The account's MVRK balance, in mumav */
+  balanceMumav: string;
+  /** The amount the failing step needed at that point, in mumav */
+  requiredMumav: string;
 };
 
 export type SharedErrorFileds = typeof WALLTET_ERROR_FIELD;

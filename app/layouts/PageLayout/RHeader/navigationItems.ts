@@ -9,6 +9,8 @@ export type RHeaderNavigationItem = {
   desktopLabel: string;
   mobileLabel: string;
   mobileIcon: RIconName;
+  /** The selected tab's icon (Figma "TabBar": filled) */
+  mobileActiveIcon: RIconName;
   to: string;
   activePathPrefix?: string;
 };
@@ -21,12 +23,14 @@ export function getRHeaderNavigationItems(
       desktopLabel: "Discover",
       mobileLabel: "Discover",
       mobileIcon: "nav-discovery",
+      mobileActiveIcon: "nav-discovery-filled",
       to: ROUTES.home,
     },
     {
       desktopLabel: "Trade",
       mobileLabel: "Trade",
       mobileIcon: "nav-trade",
+      mobileActiveIcon: "nav-trade-filled",
       to: generatePath(ROUTES.trade, { address: tradeAddress ?? "" }),
       activePathPrefix: TRADE_PATH_PREFIX,
     },
@@ -34,9 +38,27 @@ export function getRHeaderNavigationItems(
       desktopLabel: "Portfolio",
       mobileLabel: "Portfolio",
       mobileIcon: "nav-portfolio",
+      mobileActiveIcon: "nav-portfolio-filled",
       to: ROUTES.portfolio,
     },
   ];
+}
+
+/**
+ * As NavLink matches: "/" only on itself, other links on their path and the
+ * pages under it. For a path the app is not on yet, e.g. the one a tap is
+ * navigating to.
+ */
+export function isRHeaderNavigationItemActiveAt(
+  item: RHeaderNavigationItem,
+  pathname: string
+): boolean {
+  const matchesLink =
+    item.to === "/"
+      ? pathname === "/"
+      : pathname === item.to || pathname.startsWith(`${item.to}/`);
+
+  return isRHeaderNavigationItemActive(item, pathname, matchesLink);
 }
 
 export function isRHeaderNavigationItemActive(

@@ -1,10 +1,12 @@
-import { FC, memo, useEffect, useState } from "react";
+import { FC, memo } from "react";
 
 import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
 
 import CloseIcon from "app/icons/cross.svg?react";
 import MenuListIcon from "app/icons/menu-list.svg?react";
+
+import { useIsMobileViewport } from "~/hooks/useIsMobileViewport";
 
 import { OrderBookTable } from "./OrderBookTable";
 import type { OrderBookToggleLabels } from "./orderBook.types";
@@ -16,7 +18,6 @@ const PANEL_TRANSITION = {
 } as const;
 
 const DESKTOP_PANEL_WIDTH = 359;
-const MOBILE_BREAKPOINT = 820;
 
 export const ORDER_BOOK_TOGGLE_LABELS = {
   hide: "Hide Order Book",
@@ -46,28 +47,9 @@ type OrderBookToggleButtonProps = {
   onClick: () => void;
 };
 
-const getIsMobileViewport = () =>
-  typeof window !== "undefined" && window.innerWidth <= MOBILE_BREAKPOINT;
-
-export const useIsMobileViewport = () => {
-  const [isMobileViewport, setIsMobileViewport] = useState(getIsMobileViewport);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-
-    const handleResize = () => {
-      setIsMobileViewport(getIsMobileViewport());
-    };
-
-    window.addEventListener("resize", handleResize);
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, []);
-
-  return isMobileViewport;
-};
+// Moved to ~/hooks so light components can use it without this module's
+// imports; re-exported for the existing callers
+export { useIsMobileViewport };
 
 export const OrderBookToggleButton: FC<OrderBookToggleButtonProps> = ({
   className,

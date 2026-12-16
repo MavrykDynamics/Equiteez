@@ -10,6 +10,8 @@ export type CopyButtonProps = HTMLAttributes<HTMLButtonElement> & {
   text: string;
   small?: boolean;
   type?: 'button' | 'link' | 'block';
+  /** A tippy theme in place of the legacy ones, e.g. the redesign's white "operation-hash" */
+  tooltipTheme?: string;
 };
 
 export const CopyButton: FC<CopyButtonProps> = ({
@@ -20,9 +22,11 @@ export const CopyButton: FC<CopyButtonProps> = ({
   className,
   type = 'button',
   rounded = 'sm',
+  tooltipTheme,
   ...rest
 }) => {
-  const { fieldRef, copy, copied, setCopied } = useCopyToClipboard();
+  const { fieldRef, copy, copied, setCopied } =
+    useCopyToClipboard<HTMLTextAreaElement>();
 
   const tippyProps = useMemo(
     () => ({
@@ -30,12 +34,13 @@ export const CopyButton: FC<CopyButtonProps> = ({
       hideOnClick: false,
       content: copied ? 'Copied!' : 'Copy',
       animation: 'shift-away-subtle',
-      theme: mode === 'reverse' ? 'equiteez reverse' : 'equiteez',
+      theme:
+        tooltipTheme ?? (mode === 'reverse' ? 'equiteez reverse' : 'equiteez'),
       onHidden() {
         setCopied(false);
       },
     }),
-    [copied, mode, setCopied]
+    [copied, mode, setCopied, tooltipTheme]
   );
 
   const buttonRef = useTippy<HTMLButtonElement>(tippyProps);
@@ -72,7 +77,8 @@ export const CopyButton: FC<CopyButtonProps> = ({
         {children}
       </button>
 
-      <input ref={fieldRef} value={text} readOnly className="sr-only" />
+      {/* A textarea, not an input: an input drops line breaks from `text` */}
+      <textarea ref={fieldRef} value={text} readOnly className="sr-only" />
     </>
   );
 };

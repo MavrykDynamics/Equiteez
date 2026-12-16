@@ -48,6 +48,13 @@ export const WalletPortfolioAssetSchema = z.object({
   profit_pct: z.number().nullable(),
   yield_pct: z.number().nullable(),
   price_change_30d_pct: z.number().nullable(),
+  /**
+   * v0.26.0: "mrc-10" | "mrc-20" | "mrc-30", null for none. A string, so a
+   * new standard does not fail the response; optional for older backends.
+   */
+  token_standard: z.string().nullable().optional(),
+  /** v0.26.0: false for a token the platform does not vouch for */
+  listed: z.boolean().optional(),
 });
 
 export const WalletPortfolioSchema = z.object({
@@ -55,25 +62,6 @@ export const WalletPortfolioSchema = z.object({
   total_value: z.number(),
   est_net_yield_pct: z.number().nullable(),
   assets: z.array(WalletPortfolioAssetSchema),
-});
-
-export const PublicWalletPortfolioAssetSchema = z.object({
-  token_address: z.string(),
-  symbol: z.string(),
-  name: z.string(),
-  icon: z.string().nullable(),
-  balance: z.number(),
-  value: z.number(),
-  price: z.number(),
-});
-
-export const PublicWalletPortfolioSchema = z.object({
-  currency: z.string(),
-  total_value: z.number(),
-  change_24h_abs: z.number().nullable(),
-  change_24h_pct: z.number().nullable(),
-  est_net_yield_pct: z.number().nullable(),
-  assets: z.array(PublicWalletPortfolioAssetSchema),
 });
 
 export const WalletPortfolioHistoryPointSchema = z.object({

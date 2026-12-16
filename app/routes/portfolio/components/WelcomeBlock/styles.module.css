@@ -1,3 +1,5 @@
+@import "../../../../styles/breakpoints.css";
+
 .wrapper {
   display: flex;
   flex-direction: column;
@@ -11,8 +13,74 @@
   width: 100%;
 }
 
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--r-space-3);
+}
+
+/* Only holds the ref for the tab strip's scroll */
+.tabsHolder {
+  display: contents;
+}
+
 .actions {
   display: flex;
   gap: var(--r-space-3);
   align-items: center;
+}
+
+/* Phones (Figma "mobile landing" 6210:28899): 16px under the top bar and
+   above the first card; the title in Inter 20 / 30; no Deposit / Withdraw
+   (the wallet pill has them); the tabs scroll sideways edge to edge */
+@media (--media-phone-max) {
+  .wrapper {
+    padding: var(--r-space-4) 0;
+  }
+
+  /* The KYC badge moves to a second line when it doesn't fit next to the
+     title */
+  .identity {
+    flex-wrap: wrap;
+    min-width: 0;
+    row-gap: var(--r-space-2);
+  }
+
+  .welcome .title {
+    font-family: var(--r-font-body);
+    font-size: var(--r-font-size-body-l);
+    line-height: var(--r-line-height-body-l);
+    white-space: nowrap;
+  }
+
+  .actions {
+    display: none;
+  }
+
+  /* Out to both screen edges: scrolled tabs pass under the page padding on
+     the left as well as the right. The Container pads 32px here, 16px on
+     narrow phones (below) */
+  .tabs {
+    --page-padding: 32px;
+    display: flex;
+    margin: 0 calc(-1 * var(--page-padding));
+    padding: 0 var(--page-padding);
+    scroll-padding: 0 var(--page-padding);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabs > * {
+    flex-shrink: 0;
+  }
+}
+
+@media (--media-phone) {
+  .tabs {
+    --page-padding: 16px;
+  }
 }

@@ -9,9 +9,6 @@ import {
 } from "react";
 import { TokensProviderCtx, TokenType } from "./tokens.provider.types";
 import {
-  getMockedMetadata,
-  MOCKED_ASSET_ADDRESSES,
-  MOCKED_ASSET_SYMBOLS,
   MVRK_ASSET_SLUG,
   MVRK_CONTRACT_ADDRESS,
   MVRK_METADATA,
@@ -101,17 +98,11 @@ export const TokensProvider: FC<TokensProviderProps> = ({
         .concat({
           contract: MVRK_CONTRACT_ADDRESS,
           id: MVRK_METADATA.id,
-        })
-        // .concat({
-        //   contract: STABLECOIN_METADATA.address,
-        //   id: STABLECOIN_METADATA.id,
-        // })
-        // .concat(
-        //   MOCKED_ASSET_ADDRESSES.map((address) => ({
-        //     contract: address,
-        //     id: "0",
-        //   }))
-        // );
+        });
+      // .concat({
+      //   contract: STABLECOIN_METADATA.address,
+      //   id: STABLECOIN_METADATA.id,
+      // })
 
       const nextTokensMetadata = {
         [USDT_BRIDGE_DESTINATION_SLUG]: USDT_BRIDGE.destinationToken,
@@ -119,19 +110,6 @@ export const TokensProvider: FC<TokensProviderProps> = ({
         [MVRK_ASSET_SLUG]: MVRK_METADATA,
         [toTokenSlug(MVRK_CONTRACT_ADDRESS, 0)]: MVRK_METADATA,
         [STABLECOIN_ASSET_SLUG]: STABLECOIN_METADATA,
-        // ...MOCKED_ASSET_ADDRESSES.reduce<StringRecord<TokenMetadata>>(
-        //   (acc, address) => {
-        //     const slug = toTokenSlug(address);
-        //     const symbol =
-        //       MOCKED_ASSET_SYMBOLS[
-        //         address as keyof typeof MOCKED_ASSET_SYMBOLS
-        //       ] ?? "NMDT";
-        //
-        //     acc[slug] = getMockedMetadata(address, symbol);
-        //     return acc;
-        //   },
-        //   {}
-        // ),
       };
 
       setTokens((currentTokens) => mergeTokens(currentTokens, nextTokens));

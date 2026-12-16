@@ -1,3 +1,5 @@
+@import "../../../../../styles/breakpoints.css";
+
 .overlay {
   display: flex;
   align-items: center;
@@ -184,6 +186,30 @@
   color: var(--r-color-yellow-900);
   stroke-width: 1px;
 }
+/* Figma "No Funds" (8944:107433): red "message", 16px warning icon 3px
+   down and 8px from the text, medium title 4px over the details */
+.nothingNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--r-space-2);
+  padding: var(--r-space-3);
+  background: #fde3e3;
+  border-radius: var(--r-radius-12);
+}
+
+.nothingNotice svg {
+  flex: none;
+  margin-top: 3px;
+  stroke-width: 1px;
+}
+
+.nothingNoticeText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--r-space-1);
+}
+
 .noticeText strong {
   color: var(--r-color-neutral-black);
   font-weight: var(--r-font-weight-regular);
@@ -205,8 +231,10 @@
   width: 100%;
 }
 .assetTrigger {
+  box-sizing: border-box;
+  height: var(--r-size-control-medium);
   min-height: var(--r-size-control-medium);
-  padding: 10px var(--r-space-3);
+  padding: 0 var(--r-space-3);
   border-radius: var(--r-radius-sm);
 }
 .assetFace {
@@ -215,7 +243,7 @@
   align-items: center;
   min-width: 0;
 }
-.modal .assetFaceImage {
+.assetFace .assetFaceImage {
   display: block;
   width: 24px !important;
   height: 24px !important;
@@ -575,9 +603,22 @@
   background: var(--r-color-neutral-100);
 }
 .transaction {
+  min-width: 0;
   color: var(--r-color-neutral-700);
 }
+.confirmed,
+.transactionDivider,
+.transaction button svg {
+  flex: none;
+}
+/* On a screen narrower than the pill the hash is cut, not wrapped */
+.transactionHash {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .transaction button {
+  min-width: 0;
   padding: 0;
   color: var(--r-color-neutral-black);
   background: transparent;
@@ -589,4 +630,78 @@
 .successDivider {
   width: 100%;
   border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+}
+
+/* The header wallet panel already pads its content: no modal padding */
+.panel .content,
+.panel .statusContent {
+  gap: var(--r-space-4);
+  padding: 0;
+}
+
+/*
+ * The pill needs ~400px on one line: in the 384px wallet panel and on
+ * phones "Confirmed on-chain" and the hash go on two rows, so the hash
+ * stays on one line
+ */
+.panel .transactionPill {
+  flex-direction: column;
+  gap: var(--r-space-1);
+  padding: var(--r-space-2) var(--r-space-4);
+  border-radius: var(--r-radius-md);
+}
+
+.panel .transactionDivider {
+  display: none;
+}
+
+@media (--media-phone-max) {
+  .transactionPill {
+    flex-direction: column;
+    gap: var(--r-space-1);
+    border-radius: var(--r-radius-md);
+  }
+
+  .transactionDivider {
+    display: none;
+  }
+}
+
+/* The flow fills the wallet panel (a full-screen page on phones), and its
+   buttons sit at the bottom when the content leaves room: Withdraw Funds,
+   Close And Go To Portfolio, and the divider with OK */
+.panel {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.panel .content,
+.panel .statusContent {
+  flex: 1 0 auto;
+}
+
+.panel .submitButton,
+.panel .closeAction,
+.panel .successDivider {
+  margin-top: auto;
+}
+
+.panel .successDivider + .submitButton {
+  margin-top: 0;
+}
+
+/* No room below the asset select in the header panel: open the menu upwards */
+.panel .assetMenu {
+  top: auto;
+  bottom: 100%;
+  margin-top: 0;
+  margin-bottom: var(--r-space-2);
+}
+
+/* Touch screens: 16px, or iOS zooms the page in when the field takes focus */
+@media (pointer: coarse) {
+  .input {
+    font-size: 16px;
+  }
 }

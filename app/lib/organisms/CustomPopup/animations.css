@@ -1,3 +1,5 @@
+@import "../../../styles/breakpoints.css";
+
 /* General popup styles */
 .ReactModal__Overlay {
   opacity: 0;
@@ -66,4 +68,32 @@
 
 .zoomPopup .ReactModal__Overlay--before-close .ReactModal__Content {
   transform: scale(0.5);
+}
+
+/* Bottom sheet on phones: a centred (zooming) popup that slides up from the
+   bottom on phones instead. Add the global class "sheetOnPhone" through the
+   popup's portalClassName. */
+@media (--media-phone-max) {
+  .zoomPopup.sheetOnPhone .ReactModal__Content {
+    transform: translateY(100%);
+  }
+
+  .zoomPopup.sheetOnPhone .ReactModal__Overlay--after-open .ReactModal__Content {
+    transform: translateY(0);
+  }
+
+  .zoomPopup.sheetOnPhone .ReactModal__Overlay--before-close .ReactModal__Content {
+    transform: translateY(100%);
+  }
+}
+
+/* Full-screen page on phones: a popup that takes the whole screen on phones
+   (sign-in, Wallet page security) opens like a page, fading in with the
+   overlay, not sliding or zooming. Add the global class "pageOnPhone"
+   through the popup's portalClassName. */
+@media (--media-phone-max) {
+  .pageOnPhone .ReactModal__Overlay .ReactModal__Content {
+    transform: none;
+    transition: none;
+  }
 }

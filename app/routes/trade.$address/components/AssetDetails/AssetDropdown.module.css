@@ -2,6 +2,8 @@
 
 .dropdown {
   width: auto;
+  min-width: 0;
+  max-width: 400px;
 }
 
 .trigger {
@@ -22,6 +24,13 @@
 .trigger svg {
   width: var(--r-size-icon-medium);
   height: var(--r-size-icon-medium);
+  flex-shrink: 0;
+}
+
+/* A long name truncates: the arrow stays next to it, never past the cap */
+.trigger > span,
+.trigger .assetLabels {
+  min-width: 0;
 }
 
 .menu {
@@ -257,6 +266,12 @@
 }
 
 @media (--media-phone-max) {
+  /* Leaves room for the favourite / upload buttons pinned top-right */
+  .dropdown {
+    min-width: 0;
+    max-width: calc(100% - 76px - var(--r-space-2));
+  }
+
   .sheet.sheet {
     padding: var(--r-space-4) var(--r-space-4) var(--r-space-6);
   }

@@ -7,24 +7,86 @@
   min-width: 100%;
 }
 
-.orderBookPopup {
-  max-width: 453px;
-}
-
-.orderBookPopupContent {
+/* Mobile Order Book sheet (Figma "Trade Mobile · Order Book" 8828:96926):
+   16px top radius, 16px padding and gaps; the book scrolls inside while
+   the header and the bottom row stay. Doubled to beat CustomPopup's own
+   padding. */
+.orderBookSheet.orderBookSheet {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: min(592px, calc(100dvh - var(--r-space-16)));
+  padding: 0;
   overflow: hidden;
-  padding: var(--r-space-3);
+  background: var(--r-color-neutral-white);
+  border-radius: var(--r-radius-md) var(--r-radius-md) 0 0;
+  box-shadow: none;
+  outline: none;
 }
 
-.orderBookPopupContent > div:first-child {
-  position: absolute;
-  right: var(--r-space-3);
-  top: var(--r-space-3);
+.orderBookSheetBody {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--r-space-4);
+  min-height: 0;
+  padding: var(--r-space-4);
 }
 
-.orderBookPopupContent > div:first-child svg {
-  height: var(--r-space-4);
-  width: var(--r-space-4);
+/* Empty slot · asset name · close, 24px tall */
+.orderBookSheetHeader {
+  align-items: center;
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+}
+
+.orderBookSheetSlot,
+.orderBookSheetClose {
+  flex: none;
+  height: var(--r-size-icon-medium);
+  width: var(--r-size-icon-medium);
+}
+
+.orderBookSheetTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orderBookSheetClose {
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-radius-xs);
+  color: var(--r-color-neutral-black);
+  cursor: pointer;
+  display: grid;
+  padding: 0;
+  place-items: center;
+}
+
+.orderBookSheetClose:focus-visible {
+  box-shadow: var(--r-focus-ring);
+  outline: none;
+}
+
+.orderBookSheetTable {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Opened from the asset page: Buy / Sell, 12px / 16px / 24px around */
+.orderBookSheetFooter {
+  background: var(--r-color-neutral-white);
+  border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  flex: none;
+  padding: var(--r-space-3) var(--r-space-4) var(--r-space-6);
 }
 
 .inlineOrderBookPanel {
@@ -69,10 +131,6 @@
   .tabsWrapper {
     background: var(--color-sand-200);
   }
-
-  .orderBookPopup {
-    max-width: 100%;
-  }
 }
 
 .buySellRoot {
@@ -88,75 +146,68 @@
 }
 
 .tradeControls {
-  align-items: center;
-  display: grid;
+  align-items: flex-end;
+  display: flex;
   gap: var(--r-space-2);
-  grid-template-columns: 119px minmax(0, 1fr);
+  justify-content: space-between;
   margin-bottom: var(--r-space-4);
   position: relative;
 }
 
-.marketDropdown {
-  width: 100%;
-}
-
-.marketDropdownTrigger {
-  border: 0;
-  border-radius: var(--r-radius-pill);
-  height: 40px;
-  min-height: 40px;
-  padding: 0 var(--r-space-3) 0 var(--r-space-4);
-}
-
-.marketDropdownTrigger :global(span) {
-  flex: 0 0 59px;
-  overflow: hidden;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.marketDropdownMenu {
-  z-index: 30;
+.tradeControls::after {
+  background: var(--r-color-neutral-100);
+  bottom: 0;
+  content: "";
+  height: 1px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
 }
 
 .sideTabs {
-  background: transparent !important;
-  display: grid;
+  display: flex;
   gap: var(--r-space-2);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   min-width: 0;
-  padding: 0;
-  width: 100% !important;
 }
 
-.tradeControls .sideTab {
-  background: var(--r-color-neutral-white) !important;
+.sideTab {
+  background: transparent;
   border: 0;
-  border-radius: var(--r-radius-pill);
-  box-sizing: border-box;
-  height: 37px;
-  min-width: 0;
-  padding: var(--r-space-2) var(--r-space-4);
-  width: 100%;
-}
-
-.tradeControls .sideTab p {
-  color: var(--r-color-neutral-black) !important;
+  border-bottom: 1px solid transparent;
+  color: var(--r-color-neutral-500);
+  cursor: pointer;
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-sm);
-  font-weight: var(--r-font-weight-regular);
+  font-weight: var(--r-font-weight-medium);
   line-height: var(--r-line-height-body-sm);
+  min-width: 36px;
+  padding: 0 0 var(--r-space-2);
+  position: relative;
+  text-align: center;
   white-space: nowrap;
+  z-index: 1;
 }
 
-.tradeControls .sideTabActive {
-  background: var(--r-color-neutral-black) !important;
-  border-color: var(--r-color-neutral-black);
+.sideTab:hover:not(.sideTabActive) {
+  border-bottom-color: var(--r-color-neutral-500);
 }
 
-.tradeControls .sideTabActive p {
-  color: var(--r-color-neutral-white) !important;
+.sideTab:focus-visible {
+  border-radius: var(--r-radius-xs);
+  box-shadow: var(--r-focus-ring);
+  outline: none;
+}
+
+.sideTabActive {
+  border-bottom-color: var(--r-color-neutral-black);
+  color: var(--r-color-neutral-black);
+}
+
+.marketDropdown {
+  align-self: flex-start;
+  flex-shrink: 0;
+  width: auto;
 }
 
 .visuallyHidden {
@@ -169,8 +220,15 @@
   width: 1px;
 }
 
-@media (--media-tablet-max) {
-  .tradeControls {
-    grid-template-columns: 1fr;
+/* Mobile ticket: the panel grows with its content; Buy / Sell tabs 44px
+   wide (Figma "Underlined tabs") */
+@media (--media-tablet) {
+  .buySellRoot {
+    flex: 1 0 auto;
+    min-height: auto;
+  }
+
+  .sideTab {
+    min-width: 44px;
   }
 }

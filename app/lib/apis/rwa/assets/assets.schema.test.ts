@@ -169,3 +169,121 @@ describe("asset profile details", () => {
     expect(parsed.amenities?.[0]?.name).toBe("Backup Power");
   });
 });
+
+describe("asset profile content", () => {
+  const profile = {
+    description: "About text",
+    asset_type: "commodity",
+    status: "active",
+    lifecycle: "secondary_market",
+    gallery: [],
+  };
+
+  it("treats an omitted gallery as empty", () => {
+    const parsed = AssetSchema.shape.profile.parse({
+      ...profile,
+      gallery: undefined,
+    });
+
+    expect(parsed.gallery).toEqual([]);
+  });
+
+  it("omits absent optional content", () => {
+    const parsed = AssetSchema.shape.profile.parse(profile);
+
+    expect(parsed.tagline).toBeUndefined();
+    expect(parsed.why_invest).toBeUndefined();
+    expect(parsed.how_it_works).toBeUndefined();
+    expect(parsed.redemption).toBeUndefined();
+    expect(parsed.origin).toBeUndefined();
+    expect(parsed.location).toBeUndefined();
+  });
+
+  it("keeps investment reasons in order and skips malformed ones", () => {
+    const parsed = AssetSchema.shape.profile.parse({
+      ...profile,
+      why_invest: [
+        { title: "First", description: "One" },
+        { title: " ", description: "Blank title" },
+        { title: "Blank description", description: "" },
+        "malformed",
+        { title: "Second", description: "Two" },
+      ],
+    });
+
+    expect(parsed.why_invest).toEqual([
+      { title: "First", description: "One" },
+      { title: "Second", description: "Two" },
+    ]);
+  });
+
+  it("parses how it works steps and redemption", () => {
+    const parsed = AssetSchema.shape.profile.parse({
+      ...profile,
+      how_it_works: [
+        { title: "Gold is vaulted", description: "Vaulted in Dubai." },
+        { title: "", description: "Blank title" },
+        { title: "XAUG is minted", description: "One per ounce." },
+      ],
+      redemption: {
+        title: "Physical redemption",
+        description: "Redeem for physical gold.",
+      },
+    });
+
+    expect(parsed.how_it_works).toEqual([
+      { title: "Gold is vaulted", description: "Vaulted in Dubai." },
+      { title: "XAUG is minted", description: "One per ounce." },
+    ]);
+    expect(parsed.redemption).toEqual({
+      title: "Physical redemption",
+      description: "Redeem for physical gold.",
+    });
+  });
+
+  it("parses origin and drops a malformed one", () => {
+    const origin = { title: "Origin", description: "Mined in Ghana." };
+
+    expect(
+      AssetSchema.shape.profile.parse({ ...profile, origin }).origin
+    ).toEqual(origin);
+    expect(
+      AssetSchema.shape.profile.parse({
+        ...profile,
+        origin: { title: "Origin" },
+      }).origin
+    ).toBeUndefined();
+  });
+
+  it("drops malformed redemption without rejecting the profile", () => {
+    const parsed = AssetSchema.shape.profile.parse({
+      ...profile,
+      redemption: { title: "Physical redemption" },
+    });
+
+    expect(parsed.redemption).toBeUndefined();
+  });
+
+  it("drops malformed tagline and location fields without rejecting the profile", () => {
+    const parsed = AssetSchema.shape.profile.parse({
+      ...profile,
+      tagline: 42,
+      features: [{ id: "a", name: "Feature" }],
+      location: {
+        description: { text: "bad" },
+        name: "Emirates Gold, DMCC",
+        city: "Dubai",
+        country: "AE",
+        coordinates: { lat: "25" },
+      },
+    });
+
+    expect(parsed.tagline).toBeUndefined();
+    expect(parsed.features).toEqual([{ id: "a", name: "Feature" }]);
+    expect(parsed.location).toEqual({
+      name: "Emirates Gold, DMCC",
+      city: "Dubai",
+      country: "AE",
+    });
+  });
+});

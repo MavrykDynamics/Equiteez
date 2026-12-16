@@ -3,7 +3,8 @@ import { RHeading } from "~/lib/atoms/RTypography/RHeading";
 import { RText } from "~/lib/atoms/RTypography/RText";
 import styles from "./styles.module.css";
 import { RIcon } from "~/lib/atoms/RIcon";
-import { RWhyInvest } from "./RWhyInvest";
+import { RAssetContentItems } from "./RAssetContentItems";
+import { RAssetContentSection } from "./RAssetContentSection";
 import { RAssetLocation } from "./RAssetLocation";
 
 type DetailGroup = {
@@ -12,6 +13,7 @@ type DetailGroup = {
 };
 
 export function AssetOverviewTab({ asset }: { asset: AssetType }) {
+  const tagline = asset.profile.tagline?.trim();
   const detailGroups: DetailGroup[] = [
     {
       title: "Features",
@@ -29,12 +31,33 @@ export function AssetOverviewTab({ asset }: { asset: AssetType }) {
         <RHeading size="h6" weight="medium">
           About {asset.metadata.name}
         </RHeading>
-        <RText color="neutral-700" size="body-sm">
+        {tagline ? (
+          <RText className={styles.tagline} size="body-sm">
+            {tagline}
+          </RText>
+        ) : null}
+        <RText
+          className={styles.multilineText}
+          color="neutral-700"
+          size="body-sm"
+        >
           {asset.profile.description}
         </RText>
       </div>
 
-      <RWhyInvest asset={asset} />
+      <RAssetContentItems
+        title="Why Invest"
+        items={asset.profile.why_invest}
+      />
+
+      <RAssetContentItems
+        title="How it works"
+        items={asset.profile.how_it_works}
+      />
+
+      <RAssetContentSection section={asset.profile.redemption} />
+
+      <RAssetContentSection section={asset.profile.origin} />
 
       {detailGroups.length > 0 && (
         <div className={styles.details}>

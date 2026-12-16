@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
+import { TABLET_WIDTH } from "~/hooks/useWindowDimensions";
+import { useIsMobileViewport } from "~/hooks/useIsMobileViewport";
 import { RButton } from "~/lib/atoms/RButton";
 import { RHeading } from "~/lib/atoms/RTypography/RHeading";
 import { RText } from "~/lib/atoms/RTypography/RText";
@@ -27,6 +29,9 @@ export function TradeConfirmationPopup({
   onContinue,
 }: TradeConfirmationPopupProps) {
   const [isAccepted, setIsAccepted] = useState(false);
+  // Mobile trade page (Figma "Trade Mobile · Before Your First Investment"):
+  // a bottom sheet over the ticket, closed by its X
+  const isMobile = useIsMobileViewport(TABLET_WIDTH);
 
   useEffect(() => {
     if (!isOpen) {
@@ -54,7 +59,7 @@ export function TradeConfirmationPopup({
       className={styles.popup}
       contentClassName={styles.content}
       contentLabel={title}
-      contentPosition="center"
+      contentPosition={isMobile ? "bottom" : "center"}
       isOpen={isOpen}
       onRequestClose={handleCancel}
     >

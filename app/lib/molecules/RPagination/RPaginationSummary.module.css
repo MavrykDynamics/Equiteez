@@ -1,0 +1,12 @@
+@import "../../../styles/breakpoints.css";
+
+.summary {
+  display: none;
+  white-space: nowrap;
+}
+
+@media (--media-phone-max) {
+  .summary {
+    display: inline;
+  }
+}

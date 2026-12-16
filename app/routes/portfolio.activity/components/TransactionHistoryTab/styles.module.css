@@ -145,7 +145,37 @@
 }
 
 @media (--media-tablet-max) {
+  /* The columns' minimum sum (136 + 172 + 116 + 146 + 150 + 160 + 132), so
+     no column leaves the row */
   .table {
-    min-width: 1000px;
+    min-width: 1012px;
+  }
+}
+
+/* Phones (Figma "mobile – Activity" 8631:11058): the table scrolls sideways
+   over a 4px grey scrollbar 12px under it; "Showing …" left of the pages */
+@media (--media-phone-max) {
+  .viewport {
+    padding-bottom: var(--r-space-3);
+    scrollbar-color: var(--r-color-neutral-500) var(--r-color-neutral-100);
+    scrollbar-width: thin;
+  }
+
+  .viewport::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .viewport::-webkit-scrollbar-track {
+    background: var(--r-color-neutral-100);
+    border-radius: 4px;
+  }
+
+  .viewport::-webkit-scrollbar-thumb {
+    background: var(--r-color-neutral-500);
+    border-radius: 4px;
+  }
+
+  .paginationFooter {
+    justify-content: space-between;
   }
 }

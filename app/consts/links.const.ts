@@ -4,7 +4,7 @@ export const MAVRYK_ORG_LINK = "https://mavryk.org";
 
 export const NEXUS_LINK = "https://basenet.nexus.mavryk.org";
 
-export const TRADE_MVRK_LINK = "https://www.gate.com/uk/trade/MVRK_USDT";
+export const TRADE_MVRK_LINK = "https://www.gate.com/trade/MVRK_USDT";
 
 export const EXTERNAL_LINK_REL = "noopener noreferrer";
 export const NEW_TAB_TARGET = "_blank";

@@ -10,6 +10,7 @@ import {
 import {
   EstimatedBatchCall,
   EstimatedOperation,
+  InsufficientMvrk,
   WalletErrorPayload,
 } from "../error.type";
 import { isWalletOperationError } from "../error";
@@ -73,6 +74,7 @@ export const estimateExecution = async (
     minimalFeeMumav: 0,
     storageLimit: 0,
     suggestedFeeMumav: 0,
+    burnFeeMumav: 0,
     totalCost: 0,
     usingBaseFeeMumav: 0,
   };
@@ -97,6 +99,38 @@ export const estimateExecution = async (
  * @param tezosBatchOperation
  * @returns estimation info with OR without error
  */
+/**
+ * The node's "balance_too_low" for an implicit account (mv...): the sender
+ * cannot pay a fee or the storage burn. A contract's own balance is not MVRK
+ * the user can top up, so it is left to the generic error.
+ */
+export const getInsufficientMvrk = (
+  error: unknown
+): InsufficientMvrk | undefined => {
+  if (!(error instanceof MavrykOperationError)) return undefined;
+
+  for (const item of error.errors) {
+    const { id, contract, balance, amount } = item as {
+      id?: string;
+      contract?: unknown;
+      balance?: unknown;
+      amount?: unknown;
+    };
+
+    if (
+      id?.endsWith(".contract.balance_too_low") &&
+      typeof contract === "string" &&
+      /^mv[1-3]/.test(contract) &&
+      typeof balance === "string" &&
+      typeof amount === "string"
+    ) {
+      return { balanceMumav: balance, requiredMumav: amount };
+    }
+  }
+
+  return undefined;
+};
+
 export const estimateBatchOperation = async (
   tezos: MavrykToolkit | null,
   tezosBatchOperation: (TransferParams & { kind: OpKind.TRANSACTION })[]
@@ -122,12 +156,17 @@ export const estimateBatchOperation = async (
         acc.totalSuggestedFeeMutez += estimateData.suggestedFeeMumav;
         return acc;
       },
-      { ...defaultEstimatedBatchCalls }
+      // Each estimate is kept: callers sum fees and storage burn from them
+      { ...defaultEstimatedBatchCalls, batchOperations: [] }
     );
 
     return estimatedBatchCalls;
   } catch (e) {
-    return { ...defaultEstimatedBatchCalls, error: getContractErrorMessage(e) };
+    return {
+      ...defaultEstimatedBatchCalls,
+      error: getContractErrorMessage(e),
+      insufficientMvrk: getInsufficientMvrk(e),
+    };
   }
 };
 /**

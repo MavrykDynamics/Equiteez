@@ -57,9 +57,6 @@
   padding-top: var(--r-space-10);
 }
 
-.viewOnlyNotice {
-  display: none;
-}
 .notFoundWrapper {
   display: flex;
   align-items: center;
@@ -110,6 +107,12 @@
   display: contents;
 }
 
+/* Stats sit below the chart (outside the mobile slider) */
+.chartStats {
+  width: 100%;
+  container-type: inline-size;
+}
+
 @media (--media-tablet-max) {
   .contentBlock {
     flex-direction: column;
@@ -129,14 +132,9 @@
 }
 
 @media (--media-tablet) {
+  /* Room between the header and the asset row */
   .contentBlock {
-    padding-top: 0;
-  }
-
-  .viewOnlyNotice {
-    display: block;
-    padding: var(--r-space-4) 0;
-    text-align: center;
+    padding-top: var(--r-space-4);
   }
 
   .primary.contentBlock {
@@ -155,13 +153,6 @@
     order: 2;
   }
 
-  .primary .buySellContainer {
-    display: none;
-  }
-
-  .buySellContainer {
-    display: none;
-  }
   .primaryGallery > section:last-child {
     margin-bottom: var(--r-space-8);
   }
@@ -184,13 +175,19 @@
   }
 }
 
+@media (--media-tablet) {
+  /* Room under the content for the Buy / Sell bar stuck above the tab bar
+     (69px) */
+  .contentBlock.contentBlock {
+    padding-bottom: calc(69px + var(--r-space-4));
+  }
+}
+
 @media (--media-phone-max) {
   .tradeContainer.tradeContainer {
     padding-inline: var(--r-space-4);
   }
-  .viewOnlyNotice {
-    padding: var(--r-space-3) 0;
-  }
+
   .primaryGallery > section:last-child {
     margin-bottom: var(--r-space-5);
   }

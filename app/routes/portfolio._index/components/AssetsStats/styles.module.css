@@ -1,3 +1,5 @@
+@import "../../../../styles/breakpoints.css";
+
 .stats {
   display: grid;
   grid-template-columns: minmax(0, 881px) minmax(263px, 1fr);
@@ -56,20 +58,65 @@
   overflow-x: auto;
 }
 
-.sectionLoader {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+/* Right-aligned 16px under the table; RPagination renders nothing for a
+   single page, so no empty gap is left */
+.tableFooter {
   display: flex;
   align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.7);
+  justify-content: flex-end;
+  gap: var(--r-space-3);
 }
 
+.tableSection .pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--r-space-4);
+}
+
+.skeletonCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.skeletonAssetName {
+  width: 65px;
+  height: 18px;
+}
+
+.skeletonAssetSymbol {
+  width: 80px;
+  height: 15px;
+}
+
+.skeletonLine {
+  width: 60px;
+  height: 15px;
+}
+
+.skeletonLineShort {
+  width: 32px;
+  height: 15px;
+}
+
+.skeletonSubLine {
+  width: 36px;
+  height: 13px;
+}
+
+.skeletonLegendItem {
+  width: 183px;
+  max-width: 100%;
+  height: 36px;
+}
+
+/* Fixed layout: column widths come from the header, not from the cell
+   content, so skeleton rows and loaded rows share the same columns and nothing shifts while the portfolio loads. */
 .table {
   width: 100%;
   min-width: 760px;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 
 .table th,
@@ -94,9 +141,10 @@
   text-transform: uppercase;
 }
 
+/* Asset takes what the value columns leave */
 .table th:first-child,
 .table td:first-child {
-  width: 20.2%;
+  width: auto;
   padding-left: var(--r-space-2);
 }
 
@@ -134,12 +182,20 @@
 }
 
 .tokenIcon {
+  flex: 0 0 30px;
+  overflow: hidden;
   background: var(--r-color-accent-green-500);
   color: var(--r-color-neutral-white);
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-s);
 }
 
+.assetText {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.assetSymbol,
 .assetName {
   display: block;
   overflow: hidden;
@@ -152,32 +208,9 @@
   text-transform: capitalize;
 }
 
-.pagination {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--r-space-1);
-  margin-top: var(--r-space-4);
-}
-
-.pagination button {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border: 0;
-  border-radius: var(--r-radius-sm);
-  background: transparent;
-  color: var(--r-color-neutral-700);
-  font: var(--r-font-weight-medium) 13px / 1 var(--r-font-body);
-}
-
-.pagination button:not(.currentPage):hover {
-  background: var(--r-color-neutral-50);
-}
-
-.pagination .currentPage {
-  background: var(--r-color-neutral-black);
-  color: var(--r-color-neutral-white);
+/* A token symbol keeps its own case (e.g. wUSDT), unlike .blockText */
+.legendSymbol {
+  display: block;
 }
 
 .chartPanel {
@@ -185,13 +218,6 @@
   min-width: 0;
   padding-left: var(--r-space-6);
   border-left: var(--r-border-width-sm) solid var(--r-color-neutral-100);
-}
-
-.chartSectionLoader {
-  display: flex;
-  min-height: 263px;
-  align-items: center;
-  justify-content: center;
 }
 
 .chartSwitcher {
@@ -240,21 +266,30 @@
   transform: translateX(16px);
 }
 
+/* Shrinks with a column narrower than 263px; the SVG and the centre scale
+   with it */
 .donut {
   position: relative;
   display: grid;
   width: 263px;
-  height: 263px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  height: auto;
   place-items: center;
   border-radius: 50%;
 }
 
+/* The SVG box is padded by the 6px hover growth (see the viewBox) so the
+   slices never draw outside it. With overflow: visible Chrome mis-rasterised
+   slices touching the box edge whenever the SVG got its own GPU layer (e.g.
+   while skeleton crossfades were animating), leaving them shifted. */
 .donutSvg {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+  /* 6 / 263: the padding scales with the donut on small screens */
+  inset: calc(-100% * 6 / 263);
+  width: calc(100% * 275 / 263);
+  height: calc(100% * 275 / 263);
+  overflow: hidden;
 }
 
 .donutTrack {
@@ -272,8 +307,9 @@
 
 .donutCenter {
   display: flex;
-  width: 116px;
-  height: 116px;
+  /* 116 / 263 of the donut */
+  width: calc(100% * 116 / 263);
+  aspect-ratio: 1;
   justify-content: center;
   align-items: center;
   border-radius: 50%;
@@ -283,8 +319,9 @@
 .donutCenterBg {
   content: "";
   position: absolute;
-  width: 185px;
-  height: 185px;
+  /* 185px on a 263px donut: sized against .donutCenter (116px) */
+  width: calc(100% * 185 / 116);
+  aspect-ratio: 1;
   background: rgba(255, 255, 255, 0.5);
   border-radius: 50%;
   z-index: 0;
@@ -406,18 +443,92 @@
   flex-direction: column;
 }
 
+/* Phones (Figma "mobile landing" 6211:29154): a 16px-radius card, 20 / 16px
+   padding; "Portfolio" then the search 12px under it, the table 16px lower.
+   The table scrolls sideways (the asset column 178px, 760px in all) over a
+   4px grey scrollbar 12px under it; "Showing …" and the pages 16px lower.
+   No allocation chart. */
 @media (--media-phone-max) {
   .stats {
-    padding: var(--r-space-4);
+    padding: var(--r-space-5) var(--r-space-4);
+    border-radius: var(--r-radius-md);
+  }
+
+  /* Figma "mobile landing": the ticker in Body/S-M Regular. Two classes:
+     beat RText's medium weight */
+  .assetText .assetSymbol {
+    font-weight: var(--r-font-weight-regular);
   }
 
   .tableToolbar {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
+    gap: var(--r-space-3);
+    margin-bottom: var(--r-space-4);
   }
 
   .search {
     width: 100%;
+  }
+
+  .tableViewport {
+    min-height: 0;
+    padding-bottom: var(--r-space-3);
+    scrollbar-color: var(--r-color-neutral-500) var(--r-color-neutral-100);
+    scrollbar-width: thin;
+  }
+
+  .tableViewport::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .tableViewport::-webkit-scrollbar-track {
+    background: var(--r-color-neutral-100);
+    border-radius: 4px;
+  }
+
+  .tableViewport::-webkit-scrollbar-thumb {
+    background: var(--r-color-neutral-500);
+    border-radius: 4px;
+  }
+
+  .table {
+    min-width: 760px;
+  }
+
+  .table th,
+  .table td,
+  .table th:first-child,
+  .table td:first-child {
+    padding: 0 var(--r-space-3);
+  }
+
+  .table th:first-child,
+  .table td:first-child {
+    width: 178px;
+  }
+
+  /* The other columns share the rest equally */
+  .table th:not(:first-child),
+  .table td:not(:first-child) {
+    width: auto;
+  }
+
+  .table th {
+    font-weight: var(--r-font-weight-medium);
+  }
+
+  .tableFooter {
+    justify-content: space-between;
+    margin-top: var(--r-space-4);
+  }
+
+  .tableSection .pagination {
+    margin-top: 0;
+  }
+
+  .chartPanel {
+    display: none;
   }
 
   .chartPanel {
@@ -425,10 +536,6 @@
   }
 
   .donut {
-    width: 100%;
-    max-width: 263px;
-    aspect-ratio: 1;
-    height: auto;
     justify-self: center;
   }
 
@@ -441,5 +548,12 @@
     right: auto;
     left: 0;
     transform: none;
+  }
+}
+
+/* Touch screens: 16px, or iOS zooms the page in when the field takes focus */
+@media (pointer: coarse) {
+  .search input {
+    font-size: 16px;
   }
 }

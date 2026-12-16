@@ -107,6 +107,11 @@
     gap: var(--r-space-1);
   }
 
+  /* Mobile: APY comes before the asset type */
+  .apyBadge {
+    order: -1;
+  }
+
   .apyBadge,
   .typeBadge {
     padding: var(--r-space-1) var(--r-space-3);

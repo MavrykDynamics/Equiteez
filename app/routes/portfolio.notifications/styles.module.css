@@ -1,3 +1,5 @@
+@import "../../styles/breakpoints.css";
+
 .wrapper {
   display: flex;
   flex-direction: column;
@@ -18,11 +20,14 @@
   align-items: center;
 }
 
+/* Stable gutter: the scrollbar showing up once the second page loads (or not
+   at all for the skeleton) must not change the rows' width */
 .list {
   position: relative;
   min-height: 220px;
   max-height: 720px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .notification {
@@ -38,7 +43,8 @@
   border-bottom: var(--r-border-width-sm) solid var(--r-color-neutral-100);
 }
 
-.notification:last-child {
+/* "of .notification": the reveal overlay briefly follows the last row */
+.notification:nth-last-child(1 of .notification) {
   border-bottom: 0;
 }
 
@@ -92,4 +98,64 @@
   display: grid;
   min-height: 48px;
   place-items: center;
+}
+
+/* Skeleton rows keep the 59px notification height: two 21px text lines,
+   each 17px bar centred in its line (2 + 17 + 4 + 17 + 2 = 42) */
+.skeletonLines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.skeletonTitle {
+  width: 187px;
+  max-width: 100%;
+  height: 17px;
+}
+
+.skeletonDescription {
+  max-width: 100%;
+  height: 17px;
+}
+
+.skeletonDate {
+  width: 106px;
+  height: 17px;
+  margin-bottom: 2px;
+}
+
+/* Phones (Figma "mobile – Notifications" 8632:12107): 20 / 16px padding,
+   16px from the title to the list, "X ago" at the top right of each row,
+   32px under the card. The list keeps its own scroll: it is the root of the
+   load-more observer. */
+@media (--media-phone-max) {
+  .wrapper {
+    padding-bottom: var(--r-space-8);
+  }
+
+  .notifications {
+    gap: var(--r-space-4);
+    padding: var(--r-space-5) var(--r-space-4);
+  }
+
+  /* Still scrolls, without the scrollbar or its reserved gutter */
+  .list {
+    scrollbar-gutter: auto;
+    scrollbar-width: none;
+  }
+
+  .list::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Figma has a short "X ago"; the real date ("Nov 26, 10:47 AM") goes
+     over two lines so the message keeps its room */
+  .meta {
+    max-width: 72px;
+    flex-shrink: 1;
+    align-self: flex-start;
+    text-align: right;
+  }
 }

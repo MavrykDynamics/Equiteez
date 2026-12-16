@@ -89,15 +89,66 @@ const AssetProfileItemSchema = z.object({
   name: z.string(),
 });
 
+// Optional profile content is parsed leniently: a malformed field is dropped
+// instead of rejecting the whole asset.
+const OptionalTextSchema = z.string().optional().catch(undefined);
+
+const AssetContentItemSchema = z.object({
+  title: z.string().trim().min(1),
+  description: z.string().trim().min(1),
+});
+
+type AssetContentItem = z.infer<typeof AssetContentItemSchema>;
+
+// Keeps valid items in order and skips malformed ones.
+const AssetContentItemsSchema = z
+  .array(z.unknown())
+  .transform((items) =>
+    items.flatMap((item): AssetContentItem[] => {
+      const result = AssetContentItemSchema.safeParse(item);
+
+      return result.success ? [result.data] : [];
+    })
+  )
+  .optional()
+  .catch(undefined);
+
+/** One titled text block (Redemption, Origin); omitted when malformed */
+const AssetContentSectionSchema = AssetContentItemSchema.optional().catch(
+  undefined
+);
+
+const AssetLocationSchema = z
+  .object({
+    description: OptionalTextSchema,
+    name: OptionalTextSchema,
+    city: OptionalTextSchema,
+    country: OptionalTextSchema,
+    coordinates: z
+      .object({ lat: z.number(), lng: z.number() })
+      .optional()
+      .catch(undefined),
+  })
+  .optional()
+  .catch(undefined);
+
 const AssetProfileSchema = z.object({
   description: z.string(),
+  tagline: OptionalTextSchema,
   asset_type: z.string(),
   status: z.string(),
   lifecycle: z.string(),
   image_url: z.string().optional(),
-  gallery: z.array(z.object({ kind: z.string(), url: z.string() })),
+  // The API omits `gallery` for assets without one; an empty gallery renders nothing.
+  gallery: z.array(z.object({ kind: z.string(), url: z.string() })).default([]),
   features: z.array(AssetProfileItemSchema).optional(),
   amenities: z.array(AssetProfileItemSchema).optional(),
+  why_invest: AssetContentItemsSchema,
+  how_it_works: AssetContentItemsSchema,
+  redemption: AssetContentSectionSchema,
+  // API v0.25.0; for XAUG it holds the text Location used to carry
+  origin: AssetContentSectionSchema,
+  location: AssetLocationSchema,
 });
 
 const AssetFinanceSchema = z.object({

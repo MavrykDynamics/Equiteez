@@ -1,3 +1,5 @@
+@import "../../styles/breakpoints.css";
+
 .wrapper {
   display: flex;
   flex-direction: column;
@@ -62,12 +64,25 @@
   min-height: 1px;
 }
 
+/* Phones (Figma "mobile – Activity" 8631:11058): cards 16px apart with a
+   16px radius; the three counts stacked, 20 / 16px padding, values 20 / 30px
+   (Body/L Medium);
+   History 20 / 16px padding, its tabs scrolling sideways to the card's
+   edges, the search under them */
 @media (--media-phone-max) {
+  .content {
+    gap: var(--r-space-4);
+    padding-bottom: var(--r-space-8);
+  }
+
   .statsWrapper {
     grid-template-columns: 1fr;
+    overflow: hidden;
+    border-radius: var(--r-radius-md);
   }
 
   .statsItem {
+    padding: var(--r-space-5) var(--r-space-4);
     border-right: 0;
     border-bottom: var(--r-border-width-sm) solid var(--r-color-neutral-100);
   }
@@ -76,13 +91,54 @@
     border-bottom: 0;
   }
 
+  /* Two classes: the 44px default comes later in this file */
+  .statsItem .statValueSkeleton {
+    height: var(--r-line-height-body-l);
+  }
+
+  /* Two classes: beat RHeading's own size */
+  .statsItem .statValue {
+    font-family: var(--r-font-body);
+    font-size: var(--r-font-size-body-l);
+    line-height: var(--r-line-height-body-l);
+    letter-spacing: 0;
+  }
+
+  .history {
+    overflow: hidden;
+    padding: var(--r-space-5) var(--r-space-4);
+    border-radius: var(--r-radius-md);
+  }
+
   .historyControls {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .tabSwitcher {
+    display: flex;
+    margin: 0 calc(-1 * var(--r-space-4));
+    padding: 0 var(--r-space-4);
+    scroll-padding: 0 var(--r-space-4);
+    scrollbar-width: none;
+  }
+
+  .tabSwitcher::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabSwitcher > * {
+    flex-shrink: 0;
   }
 
   .search {
     width: 100%;
     flex-basis: auto;
   }
+}
+
+/* Matches the h4 counter line height */
+.statValueSkeleton {
+  width: 72px;
+  height: 44px;
 }
