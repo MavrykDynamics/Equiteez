@@ -26,7 +26,7 @@ unchanged by this feature.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `INTENTS_API` | — | Required. Backend origin (`https://basenet.bridge-api.mavryk.network`) or `/intents-api` with the dev proxy. |
+| `INTENTS_API` | — | Required. Backend origin (`https://bridge-api.mavryk.network`) or `/intents-api` with the dev proxy. |
 | `INTENTS_API_PROXY_TARGET` | — | Dev only: Vite proxies `/intents-api/*` here (the Gateway CORS allowlist has no localhost). |
 | `INTENTS_ENV` | origin of the API | Scope of persisted operations; override only if two URLs are the same backend. |
 | `INTENTS_API_MODE` | `http` | `mock` uses the in-browser simulator. |
