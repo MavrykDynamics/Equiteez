@@ -6,6 +6,7 @@ import type {
   intentErrorCodes,
   intentFundingInstructionsSchema,
   intentFundingStatusSchema,
+  intentIssueSchema,
   intentOperationRequestSchema,
   intentOperationSchema,
   intentPhaseSchema,
@@ -45,6 +46,7 @@ export type IntentPhase = z.infer<typeof intentPhaseSchema>;
 export type IntentAttention = z.infer<typeof intentAttentionSchema>;
 export type IntentClosure = z.infer<typeof intentClosureSchema>;
 export type IntentFundingStatus = z.infer<typeof intentFundingStatusSchema>;
+export type IntentIssue = z.infer<typeof intentIssueSchema>;
 export type IntentProviderStatus = z.infer<typeof intentProviderStatusSchema>;
 
 /** Backend codes plus client-side transport/validation failures. */

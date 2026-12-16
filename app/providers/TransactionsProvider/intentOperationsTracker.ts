@@ -12,7 +12,14 @@ import {
 } from "~/lib/intents/intentOperation";
 import type { IntentOperations } from "./intentOperations";
 
-type Schedule = { nextAt: number; errorDelay: number };
+type Schedule = {
+  nextAt: number;
+  errorDelay: number;
+  /** The server asked for no request before this (`Retry-After`). */
+  blockedUntil: number;
+  /** An update was announced while a request was in flight: read once more. */
+  isStale: boolean;
+};
 
 /**
  * A deposit address was shown: the user may pay it from any wallet or
@@ -68,8 +75,9 @@ const clamp = (ms: number) =>
  * for open operations of one session. The interval follows the operation's
  * `retryAfterMs` with jitter; errors back off exponentially, and 429/503
  * honour `Retry-After`. One request in flight per operation. The owner
- * pauses it while the tab is hidden. There is no webhook/WebSocket in this
- * backend release and NotificationsProvider stays the only socket.
+ * pauses it while the tab is hidden. `INTENT_OPERATION_UPDATED` frames only
+ * bring the next read forward (`refreshOperation`); polling stays, because
+ * frames are sent at most once and the backend may publish none.
  */
 export class IntentOperationsTracker {
   private schedules = new Map<string, Schedule>();
@@ -116,6 +124,20 @@ export class IntentOperationsTracker {
     if (this.isRunning) void this.tick();
   }
 
+  /**
+   * The backend announced a change of this operation: read it now. Operations
+   * this session does not hold, or no longer tracks, are ignored.
+   */
+  refreshOperation(operationId: string) {
+    const record = this.open().find((item) => item.operationId === operationId);
+    const schedule = record && this.schedules.get(record.localId);
+    if (!schedule) return;
+    // The response under way may predate the change.
+    if (this.inFlight.has(record.localId)) schedule.isStale = true;
+    schedule.nextAt = schedule.blockedUntil;
+    if (this.isRunning) void this.tick();
+  }
+
   private open() {
     const at = this.now();
     return [...this.store.getSnapshot().records.values()].filter((record) =>
@@ -124,7 +146,12 @@ export class IntentOperationsTracker {
   }
 
   private newSchedule(): Schedule {
-    return { nextAt: 0, errorDelay: INTENTS_POLL_INTERVALS.errorInitialMs };
+    return {
+      nextAt: 0,
+      errorDelay: INTENTS_POLL_INTERVALS.errorInitialMs,
+      blockedUntil: 0,
+      isStale: false,
+    };
   }
 
   private schedule() {
@@ -195,13 +222,17 @@ export class IntentOperationsTracker {
         );
       }
       delay = this.random(clamp(apiError?.retryAfterMs ?? schedule.errorDelay));
+      if (apiError?.retryAfterMs) schedule.blockedUntil = this.now() + delay;
       schedule.errorDelay = Math.min(
         schedule.errorDelay * 2,
         INTENTS_POLL_INTERVALS.maxMs
       );
     } finally {
       this.inFlight.delete(record.localId);
-      schedule.nextAt = this.now() + delay;
+      schedule.nextAt = schedule.isStale
+        ? schedule.blockedUntil
+        : this.now() + delay;
+      schedule.isStale = false;
       this.schedule();
     }
   }

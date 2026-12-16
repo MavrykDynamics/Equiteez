@@ -165,6 +165,10 @@ export function hasIntentFundsObserved(operation: IntentOperation | undefined) {
   );
 }
 
+/** The swap itself was refunded; returned surplus leaves the deposit going. */
+export const isIntentRefunded = (operation: IntentOperation) =>
+  operation.refund !== null && operation.refund.scope !== "EXCESS";
+
 /**
  * Verified Mavryk receipt from the backend's settlement evidence: CONFIRMED,
  * at least one mint, and the verified destination asset is the one this
@@ -211,7 +215,7 @@ export function isIntentClosed(record: IntentRecord) {
   if (!backend) return false;
   if (getIntentSettlementReceipt(record) === "mismatch") return true;
   if (backend.closure === "QUOTE_REJECTED") return true;
-  if (backend.refund !== null) return true;
+  if (isIntentRefunded(backend)) return true;
   return (
     backend.fundingStatus === "EXPIRED" &&
     !hasIntentFundsObserved(backend) &&

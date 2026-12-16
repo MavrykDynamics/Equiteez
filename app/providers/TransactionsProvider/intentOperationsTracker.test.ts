@@ -230,6 +230,69 @@ describe("intent tracker", () => {
     instance.stop();
   });
 
+  it("reads an announced operation at once and leaves the others alone", async () => {
+    seed("a", "confirmed");
+    seed("b", "confirmed");
+    getOperation.mockImplementation(async (_capability, id) =>
+      operation({ id, retryAfterMs: 30_000 })
+    );
+    const instance = tracker();
+    instance.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getOperation).toHaveBeenCalledTimes(2);
+
+    instance.refreshOperation(idFor("b"));
+    instance.refreshOperation("00000000-0000-4000-8000-ffffffffffff");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getOperation).toHaveBeenCalledTimes(3);
+    expect(getOperation.mock.lastCall?.[1]).toBe(idFor("b"));
+    // Polling continues on the backend's interval.
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(getOperation).toHaveBeenCalledTimes(5);
+    instance.stop();
+  });
+
+  it("reads once more when a change is announced during a request", async () => {
+    seed("a", "confirmed");
+    const pending: ((value: IntentOperation) => void)[] = [];
+    getOperation.mockImplementation(
+      () => new Promise<IntentOperation>((res) => pending.push(res))
+    );
+    const instance = tracker();
+    instance.start();
+    await vi.advanceTimersByTimeAsync(0);
+    instance.refreshOperation(idFor("a"));
+    instance.refreshOperation(idFor("a"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getOperation).toHaveBeenCalledTimes(1);
+
+    pending[0](reply("a", { retryAfterMs: 30_000 }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getOperation).toHaveBeenCalledTimes(2);
+    pending[1](reply("a", { retryAfterMs: 30_000 }));
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(getOperation).toHaveBeenCalledTimes(2);
+    instance.stop();
+  });
+
+  it("does not let an announced change bypass Retry-After", async () => {
+    seed("a", "confirmed");
+    getOperation
+      .mockRejectedValueOnce(
+        new IntentsApiError("RATE_LIMITED", "", 429, "r", 40_000)
+      )
+      .mockResolvedValue(reply("a"));
+    const instance = tracker();
+    instance.start();
+    await vi.advanceTimersByTimeAsync(0);
+    instance.refreshOperation(idFor("a"));
+    await vi.advanceTimersByTimeAsync(39_999);
+    expect(getOperation).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(getOperation).toHaveBeenCalledTimes(2);
+    instance.stop();
+  });
+
   it("drops responses after the session ended and aborts on stop()", async () => {
     seed("a", "confirmed");
     let resolve!: (value: IntentOperation) => void;
