@@ -1,9 +1,10 @@
-import type { IntentAttention } from "~/lib/apis/intents";
+import type { IntentAttention, IntentIssue } from "~/lib/apis/intents";
 import {
   getIntentSettlementReceipt,
   hasIntentArrived,
   hasIntentFundingStarted,
   hasIntentFundsObserved,
+  isIntentRefunded,
   type IntentRecord,
 } from "~/lib/intents/intentOperation";
 import { formatRawAmount, fromRawAmount } from "~/lib/intents/intentCatalog";
@@ -60,8 +61,21 @@ const attentionCopy: Partial<Record<IntentAttention, string>> = {
   REFUND_PENDING: "1Click is preparing a refund to your source wallet.",
 };
 
+/** Delays the backend reads off the clock; attention stays "NONE" for them. */
+const issueCopy: Partial<Record<IntentIssue["code"], string>> = {
+  CHAIN_CHECK_RETRYING: "A network check is being retried automatically.",
+  FORWARDING_DELAYED:
+    "This is taking longer than usual. The swap is done; nothing to do.",
+  MINT_DELAYED:
+    "This is taking longer than usual. The bridge has your deposit; nothing to do.",
+};
+
 const withAttention = (record: IntentRecord, description: string) => {
-  const extra = record.backend && attentionCopy[record.backend.attention];
+  const { backend } = record;
+  const extra =
+    backend &&
+    ((backend.issue && issueCopy[backend.issue.code]) ??
+      attentionCopy[backend.attention]);
   return extra ? `${description} ${extra}` : description;
 };
 
@@ -112,7 +126,7 @@ export function getIntentWidgetState(record: IntentRecord): {
           description: `The bridge reported a mint that could not be matched to ${record.destination.symbol}.${support(record)}`,
         },
       };
-    if (backend.refund)
+    if (backend.refund && isIntentRefunded(backend))
       return {
         isTerminal: true,
         state: {
@@ -126,6 +140,7 @@ export function getIntentWidgetState(record: IntentRecord): {
       };
     if (
       reviewAttention.has(backend.attention) ||
+      backend.issue?.userAction === "CONTACT_SUPPORT" ||
       backend.delivery.status === "AMBIGUOUS" ||
       backend.delivery.status === "RECONCILE_REQUIRED" ||
       backend.forwarding.status === "RECONCILE_REQUIRED" ||
@@ -137,6 +152,19 @@ export function getIntentWidgetState(record: IntentRecord): {
           status: "warning",
           title: "Deposit under review",
           description: `Your deposit needs a manual check. Do not send another deposit.${support(record)}`,
+        },
+      };
+    // Reported refunded before 1Click gave the refunded amount.
+    if (backend.issue?.code === "REFUND_REPORTED")
+      return {
+        isTerminal: false,
+        state: {
+          status: "warning",
+          title: "Refund reported",
+          description: withChain(
+            record,
+            "1Click reported a refund to your {chain} refund address. This is the provider's report; check your wallet to confirm it arrived."
+          ),
         },
       };
     if (backend.attention === "DEPOSIT_INCOMPLETE")

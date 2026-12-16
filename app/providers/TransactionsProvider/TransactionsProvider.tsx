@@ -27,6 +27,7 @@ import {
   type IntentRecord,
 } from "~/lib/intents/intentOperation";
 import { formatRawAmount } from "~/lib/intents/intentCatalog";
+import { getIntentEventOperationId } from "~/lib/intents/intentOperationEvent";
 import { getIntentsApi } from "~/lib/apis/intents";
 import { IntentOperations, type IntentSnapshot } from "./intentOperations";
 import { IntentOperationsTracker } from "./intentOperationsTracker";
@@ -274,6 +275,11 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       status === NotifierConnectionStatus.Connected && wallet === account
     );
   }, [account, reconciler, status, wallet]);
+  // Frames sent while the socket was down are lost: read once on (re)connect.
+  useEffect(() => {
+    if (status === NotifierConnectionStatus.Connected && wallet === account)
+      intentTracker?.refresh();
+  }, [account, intentTracker, status, wallet]);
   const handleBridgeEvent = useCallback(
     (frame: NotifierEventFrame, authenticatedWallet: string) => {
       if (
@@ -286,11 +292,24 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     },
     [account, store]
   );
-  // Exactly one adapter, active for the entire authenticated session.
+  // One adapter per event type, active for the entire authenticated session.
   useNotifierEvent(
     account ? NotifierChannel.Wallet : null,
     NotifierWalletEvent.BridgeDepositUpdated,
     handleBridgeEvent
+  );
+  const handleIntentEvent = useCallback(
+    (frame: NotifierEventFrame, authenticatedWallet: string) => {
+      if (!account || authenticatedWallet !== account) return;
+      const operationId = getIntentEventOperationId(frame.payload);
+      if (operationId) intentTracker?.refreshOperation(operationId);
+    },
+    [account, intentTracker]
+  );
+  useNotifierEvent(
+    account ? NotifierChannel.Wallet : null,
+    NotifierWalletEvent.IntentOperationUpdated,
+    handleIntentEvent
   );
   const value = useMemo(
     () => ({

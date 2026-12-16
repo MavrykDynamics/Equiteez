@@ -196,6 +196,64 @@ describe("intent widget model", () => {
     expect(getIntentWidgetState(item).isTerminal).toBe(true);
   });
 
+  it("keeps a deposit going when only a surplus was refunded", () => {
+    const item = record("confirmed", {
+      phase: "FORWARDING",
+      fundingStatus: "OBSERVED",
+      providerStatus: "SUCCESS",
+      refund: {
+        status: "REPORTED",
+        amount: "10",
+        asset: "a",
+        recipient: "0x1111111111111111111111111111111111111111",
+        scope: "EXCESS",
+      },
+    });
+    expect(state(item)).toMatchObject({ status: "progress", step: 3 });
+    expect(getIntentWidgetState(item).isTerminal).toBe(false);
+  });
+
+  it("shows the problems only the issue reports", () => {
+    const issue = (
+      code: "MINT_DELAYED" | "PROVIDER_FAILED" | "REFUND_REPORTED",
+      userAction: "WAIT" | "CONTACT_SUPPORT" | "CHECK_REFUND"
+    ) => ({ stage: "SWAP" as const, code, userAction, since: null });
+    const swap = {
+      phase: "SWAP_IN_PROGRESS",
+      fundingStatus: "OBSERVED",
+    } as const;
+    expect(
+      state(
+        record("confirmed", {
+          ...swap,
+          phase: "WRAPPED",
+          settlement: { ...operation().settlement, status: "PENDING" },
+          issue: issue("MINT_DELAYED", "WAIT"),
+        })
+      )
+    ).toMatchObject({
+      status: "progress",
+      step: 4,
+      description: expect.stringMatching(/longer than usual/),
+    });
+    expect(
+      state(
+        record("confirmed", {
+          ...swap,
+          issue: issue("PROVIDER_FAILED", "CONTACT_SUPPORT"),
+        })
+      )
+    ).toMatchObject({ status: "warning", title: "Deposit under review" });
+    expect(
+      state(
+        record("confirmed", {
+          ...swap,
+          issue: issue("REFUND_REPORTED", "CHECK_REFUND"),
+        })
+      )
+    ).toMatchObject({ status: "warning", title: "Refund reported" });
+  });
+
   it("adds non-blocking attention copy to progress", () => {
     expect(
       state(

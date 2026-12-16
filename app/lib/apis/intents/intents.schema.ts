@@ -293,6 +293,57 @@ export const intentRefundSchema = z.object({
   asset: z.string(),
   /** The refund address, on the source network. */
   recipient: z.string(),
+  /**
+   * `FULL`: the swap itself was refunded. `EXCESS`: a surplus came back while
+   * the deposit goes on. Absent before backend v0.1.5.
+   */
+  scope: withUnknown(["FULL", "EXCESS"]).optional(),
+});
+
+export const intentStageSchema = withUnknown([
+  "QUOTE",
+  "DEPOSIT",
+  "SWAP",
+  "DELIVERY",
+  "FORWARDING",
+  "MINT",
+]);
+
+/** The one problem that matters most now (backend v0.1.5). */
+export const intentIssueSchema = z.object({
+  stage: intentStageSchema,
+  code: withUnknown([
+    "QUOTE_BELOW_ACCEPTED_MINIMUM",
+    "QUOTE_BELOW_BRIDGE_MINIMUM",
+    "SOURCE_ASSET_CHANGED",
+    "SETTLEMENT_ASSET_CHANGED",
+    "QUOTE_PREPARATION_EXPIRED",
+    "QUOTE_RETRYING",
+    "QUOTE_UNDER_REVIEW",
+    "FUNDING_PAUSED",
+    "FUNDING_EXPIRED",
+    "DEPOSIT_INCOMPLETE",
+    "PROVIDER_UNAVAILABLE",
+    "PROVIDER_FAILED",
+    "PROVIDER_REPORT_REJECTED",
+    "SWAP_UNDER_REVIEW",
+    "REFUND_REPORTED",
+    "CHAIN_CHECK_RETRYING",
+    "DELIVERY_UNDER_REVIEW",
+    "CUSTODY_UNDER_REVIEW",
+    "FORWARDING_DELAYED",
+    "FORWARDING_UNDER_REVIEW",
+    "MINT_DELAYED",
+    "MINT_UNDER_REVIEW",
+  ]),
+  userAction: withUnknown([
+    "WAIT",
+    "NEW_TRANSFER",
+    "CHECK_REFUND",
+    "CONTACT_SUPPORT",
+  ]),
+  /** When the problem began; null when the backend has no record of it. */
+  since: dateSchema.nullable(),
 });
 
 export const intentOperationSchema = intentOperationRequestSchema.extend({
@@ -310,6 +361,8 @@ export const intentOperationSchema = intentOperationRequestSchema.extend({
   forwarding: intentForwardingSchema,
   settlement: intentSettlementSchema,
   refund: intentRefundSchema.nullable(),
+  /** Absent before backend v0.1.5, and in records saved from it. */
+  issue: intentIssueSchema.nullable().optional(),
   createdAt: dateSchema,
   updatedAt: dateSchema,
   lastCheckedAt: dateSchema.nullable(),
