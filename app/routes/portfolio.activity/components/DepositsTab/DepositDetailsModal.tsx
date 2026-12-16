@@ -71,7 +71,7 @@ export function DepositDetailsModal({
             {formatOrderDate(deposit.datetime) || "-"}
           </Detail>
           <Detail label="Source">
-            {deposit.chain_from?.toUpperCase() || "-"}
+            {deposit.chain_from?.split("_").join(" ").toUpperCase() || "-"}
           </Detail>
           <Detail label="Action">
             <span
