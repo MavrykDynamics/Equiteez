@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
       }
     | undefined,
   gasless: vi.fn(),
+  credits: {} as Record<string, unknown>,
   lastActionOptions: undefined as
     | { getExecutionOverrides?: () => Record<string, unknown> }
     | undefined,
@@ -79,6 +80,13 @@ vi.mock("~/hooks/useOrderbookExecution", () => ({
       ...mocks.execution,
     };
   },
+}));
+vi.mock("~/lib/credits/useCredits", () => ({
+  useCredits: () => ({ progress: null, ...mocks.credits }),
+}));
+vi.mock("~/templates/AddCreditsModal/AddGasCredits", () => ({
+  AddGasCredits: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? <div data-add-credits /> : null,
 }));
 vi.mock("@remix-run/react", () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => (
@@ -291,6 +299,7 @@ beforeEach(() => {
   mocks.isDirectEnabled = true;
   mocks.method = "mvrk";
   mocks.execution = {};
+  mocks.credits = {};
   mocks.toolkit = {};
   mocks.openConnectWallet.mockReset();
   vi.clearAllMocks();
@@ -713,11 +722,31 @@ describe("Gas Credits", () => {
     message: reason,
   });
 
+  const relayConfig = (isCharged: boolean) => ({
+    state: "ready",
+    config: {
+      enabled: true,
+      contracts: [],
+      gaslessThresholdMumav: "0",
+      fee: isCharged
+        ? {
+            enabled: true,
+            decimals: 6,
+            feeSchedule: {
+              permitPlaceBuyOrder: "1000000",
+              permitPlaceSellOrder: "1000000",
+            },
+          }
+        : { enabled: false },
+    },
+  });
+
   beforeEach(() => {
     mocks.method = "gasless";
     // An email wallet without MVRK, whose MVRK trading is not enabled
     mocks.walletProvider = "dynamic";
     mocks.isDirectEnabled = false;
+    mocks.execution = { relayConfig: relayConfig(false) };
   });
 
   it.each([BUY, SELL] as const)(
@@ -746,10 +775,44 @@ describe("Gas Credits", () => {
     }
   );
 
-  it("names Gas Credits once the backend charges for orders", () => {
-    mocks.execution = { isCharged: true };
+  it("names the charge once the backend charges for orders", () => {
+    mocks.execution = { relayConfig: relayConfig(true) };
     render(BUY);
-    expect(gasLabel()).toBe("Gas Credits");
+    expect(gasLabel()).toBe("1 Gas Credit");
+  });
+
+  const addCreditsButton = () =>
+    Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "Add Gas Credits"
+    );
+
+  it("warns about a low balance without blocking the order", () => {
+    mocks.execution = { relayConfig: relayConfig(true) };
+    mocks.credits = { summary: { tone: "low" } };
+    render(BUY);
+    change("Pay with", "29");
+    expect(text()).toContain("Running low on Gas Credits.");
+    act(() => addCreditsButton()!.click());
+    expect(container.querySelector("[data-add-credits]")).not.toBeNull();
+    expect(submit().disabled).toBe(false);
+  });
+
+  it("blocks an order without Credits and offers to add them", () => {
+    mocks.execution = { relayConfig: relayConfig(true) };
+    mocks.credits = { summary: { tone: "empty" } };
+    render(BUY);
+    change("Pay with", "29");
+    expect(text()).toContain("out of Gas Credits");
+    expect(addCreditsButton()).toBeDefined();
+    expect(submit().disabled).toBe(true);
+    expect(mocks.gasless).not.toHaveBeenCalled();
+  });
+
+  it("needs no Credits while orders are sponsored", () => {
+    mocks.credits = { summary: { tone: "empty" } };
+    render(BUY);
+    change("Pay with", "29");
+    expect(submit().disabled).toBe(false);
   });
 
   it("keeps the same input key while only the orderbook moves", () => {

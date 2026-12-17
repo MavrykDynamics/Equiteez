@@ -64,6 +64,8 @@ type BuySellScreenProps = {
   validationMessage?: ReactNode;
   /** The last attempt failed: shown, but the order can be submitted again */
   failureMessage?: ReactNode;
+  /** Good to know; blocks nothing */
+  warningMessage?: ReactNode;
   /** How gas is paid, for what the wallet may do; defaults to MVRK */
   paymentMode?: PaymentMode;
   /** Gas Credits: shown instead of a fee in MVRK */
@@ -98,6 +100,7 @@ export const BuySellScreen: FC<BuySellScreenProps> = ({
   isOrderDataLoading = false,
   validationMessage: formValidationMessage,
   failureMessage,
+  warningMessage,
   paymentMode,
   gasLabel,
   isEstimatingFee = false,
@@ -428,6 +431,17 @@ export const BuySellScreen: FC<BuySellScreenProps> = ({
           </RAlert>
         </div>
       )}
+
+      {!isDisconnected &&
+        !validationMessage &&
+        !failureMessage &&
+        warningMessage && (
+          <div className={styles.alertBlock}>
+            <RAlert type="warning" header="Low Gas Credits">
+              {warningMessage}
+            </RAlert>
+          </div>
+        )}
 
       {/* Mobile ticket: sticks to the bottom while the form scrolls */}
       <div className={styles.submitBar}>

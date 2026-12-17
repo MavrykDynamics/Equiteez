@@ -17,6 +17,7 @@ import { usePortfolioContext } from "~/providers/PortfolioProvider/portfolio.pro
 import { OperationHash } from "~/routes/portfolio.activity/components/TransactionHistoryTab/OperationHash";
 import { AssetIcon } from "~/templates/AssetIcon";
 
+import { GasCreditsBlock } from "../GasCreditsBlock";
 import type { WalletPanelView } from "./DynamicWalletPanel";
 import {
   AssetBadge,
@@ -42,6 +43,7 @@ const ASSETS_HINT =
 type HomeViewProps = {
   address: string;
   isValueHidden: boolean;
+  onAddCredits: () => void;
   onClose: () => void;
   onNavigate: (view: WalletPanelView) => void;
   onSignOut: () => void;
@@ -51,6 +53,7 @@ type HomeViewProps = {
 export function HomeView({
   address,
   isValueHidden,
+  onAddCredits,
   onClose,
   onNavigate,
   onSignOut,
@@ -169,6 +172,8 @@ export function HomeView({
           Withdraw
         </RButton>
       </div>
+
+      <GasCreditsBlock onAddCredits={onAddCredits} />
 
       <section aria-label="Assets" className={styles.assets}>
         <div className={styles.assetsHeader}>

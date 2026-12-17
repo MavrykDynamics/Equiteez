@@ -58,6 +58,14 @@ vi.mock("~/lib/atoms/CopyButton", () => ({
     <button type="button">{children}</button>
   ),
 }));
+// Tested with the Credits logic (credits.test.tsx)
+vi.mock("../GasCreditsBlock", () => ({
+  GasCreditsBlock: ({ onAddCredits }: { onAddCredits: () => void }) => (
+    <button onClick={onAddCredits} type="button">
+      Add Credits
+    </button>
+  ),
+}));
 vi.mock("@remix-run/react", () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => (
     <a href={to}>{children}</a>
@@ -86,12 +94,14 @@ import { DynamicWalletPanel } from "./DynamicWalletPanel";
 let container: HTMLDivElement;
 let root: Root;
 const onSignOut = vi.fn();
+const onAddCredits = vi.fn();
 
 const render = () =>
   act(async () =>
     root.render(
       <DynamicWalletPanel
         address="mv1Owner"
+        onAddCredits={onAddCredits}
         onClose={vi.fn()}
         onSignOut={onSignOut}
       />
@@ -273,12 +283,19 @@ describe("DynamicWalletPanel", () => {
       root.render(
         <DynamicWalletPanel
           address="mv1Other"
+          onAddCredits={onAddCredits}
           onClose={vi.fn()}
           onSignOut={onSignOut}
         />
       )
     );
     expect(text()).toContain("12,450");
+  });
+
+  it("opens Add Gas Credits from the home view", async () => {
+    await render();
+    await click("Add Credits");
+    expect(onAddCredits).toHaveBeenCalledOnce();
   });
 
   it("opens an asset sheet and sends that asset from it", async () => {

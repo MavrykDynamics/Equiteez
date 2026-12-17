@@ -84,7 +84,14 @@ import {
   type OrderExpiryPeriodId,
 } from "../components/OrderExpiryBlock/OrderExpiryBlock";
 import { TradeConfirmationPopup } from "../components/TradeConfirmationPopup";
-import { GasStationMessage } from "../components/GasStationMessage";
+import {
+  GasStationMessage,
+  LowCreditsMessage,
+} from "../components/GasStationMessage";
+import { getOrderGasLabel } from "~/lib/credits/credits.utils";
+import { useCredits } from "~/lib/credits/useCredits";
+import { getRelayNoticeForCode } from "~/lib/relay/relayFailure";
+import { AddGasCredits } from "~/templates/AddCreditsModal/AddGasCredits";
 import { useGasPayment } from "~/providers/GasPaymentProvider/GasPaymentProvider";
 import { useOrderbookExecution } from "~/hooks/useOrderbookExecution";
 import { TOASTER_UPDATE_DATA_AFTER_ACTION_DATA } from "~/providers/ToasterProvider/toaster.provider.const";
@@ -1006,18 +1013,39 @@ const BuySellForm: FC<
   const isEstimatingFee =
     isEstimatingNetworkFee ||
     Boolean(total?.gt(0) && !orderValidationMessage && execution.isWaiting);
+  const permitVariant =
+    orderType === BUY ? "permitPlaceBuyOrder" : "permitPlaceSellOrder";
+  const gasLabel = getOrderGasLabel(execution.relayConfig, permitVariant);
+  const credits = useCredits(execution.method === "gasless");
+  // Only an order that costs Credits needs them; a top-up on its way is
+  // checked when the order is sent
+  const creditsTone =
+    gasLabel !== "Sponsored" && !credits.progress
+      ? credits.summary?.tone
+      : undefined;
+  const [isAddingCredits, setIsAddingCredits] = useState(false);
+  const openAddCredits = () => setIsAddingCredits(true);
+  const shortage =
+    execution.unavailable ??
+    (creditsTone === "empty"
+      ? getRelayNoticeForCode("FEE_CREDIT_REQUIRED")
+      : null);
   const tradeValidationMessage =
     orderValidationMessage ||
     networkFeeValidationMessage ||
     execution.blocker ||
-    (execution.unavailable ? (
-      <GasStationMessage notice={execution.unavailable} />
+    (shortage ? (
+      <GasStationMessage notice={shortage} onAddCredits={openAddCredits} />
     ) : undefined);
   const gasProps =
     execution.method === "gasless"
       ? {
           paymentMode: "gasless" as const,
-          gasLabel: execution.isCharged ? "Gas Credits" : "Sponsored",
+          gasLabel,
+          warningMessage:
+            creditsTone === "low" ? (
+              <LowCreditsMessage onAddCredits={openAddCredits} />
+            ) : undefined,
           gasFee: ZERO,
           // Not sent with a permit
           orderbookFee: undefined,
@@ -1211,6 +1239,12 @@ const BuySellForm: FC<
           ) : null}
         </CustomPopup>
       )}
+      {execution.method === "gasless" ? (
+        <AddGasCredits
+          isOpen={isAddingCredits}
+          onClose={() => setIsAddingCredits(false)}
+        />
+      ) : null}
       <TradeConfirmationPopup
         isOpen={!hasOrders && isTradeConfirmationOpen}
         onCancel={handleCloseTradeConfirmation}
@@ -1275,7 +1309,10 @@ const BuySellForm: FC<
               apy={asset.apy}
               failureMessage={
                 execution.failure ? (
-                  <GasStationMessage notice={execution.failure} />
+                  <GasStationMessage
+                    notice={execution.failure}
+                    onAddCredits={openAddCredits}
+                  />
                 ) : undefined
               }
               status={status}
@@ -1303,7 +1340,10 @@ const BuySellForm: FC<
               apy={asset.apy}
               failureMessage={
                 execution.failure ? (
-                  <GasStationMessage notice={execution.failure} />
+                  <GasStationMessage
+                    notice={execution.failure}
+                    onAddCredits={openAddCredits}
+                  />
                 ) : undefined
               }
               status={status}

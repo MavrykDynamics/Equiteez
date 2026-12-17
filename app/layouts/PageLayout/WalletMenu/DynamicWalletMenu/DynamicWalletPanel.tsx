@@ -28,12 +28,14 @@ const HOME: WalletPanelView = { name: "home" };
 
 type DynamicWalletPanelProps = {
   address: string;
+  onAddCredits: () => void;
   onClose: () => void;
   onSignOut: () => void;
 };
 
 export function DynamicWalletPanel({
   address,
+  onAddCredits,
   onClose,
   onSignOut,
 }: DynamicWalletPanelProps) {
@@ -49,6 +51,7 @@ export function DynamicWalletPanel({
           <HomeView
             address={address}
             isValueHidden={isValueHidden}
+            onAddCredits={onAddCredits}
             onNavigate={setView}
             onClose={onClose}
             onSignOut={onSignOut}

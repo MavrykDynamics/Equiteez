@@ -359,9 +359,7 @@ export function useOrderbookExecution(options: Options) {
     unavailable,
     /** The last attempt failed; the order can be submitted again */
     failure,
-    /** Orders are paid with Gas Credits rather than sponsored */
-    isCharged: Boolean(
-      config.data?.config.enabled && config.data.config.fee.enabled
-    ),
+    /** Tariff and contracts the relay currently accepts */
+    relayConfig: config.data,
   };
 }
