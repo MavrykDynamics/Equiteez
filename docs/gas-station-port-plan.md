@@ -35,7 +35,7 @@
 | Пробне перенесення ядра в тимчасову копію | 4 нові помилки TypeScript, усі у двох провайдерах. Тести: 392 з 403 пройшли. 11 падінь в одному файлі, бо він рендерить старий `ConnectWallet` |
 | Хеші токенів (USDT і всі RWA) | Збігаються із зашитими у v2 |
 | **Хеші orderbook** | **Не збігаються в усіх 8** |
-| Симуляція permit на живих контрактах (`run_code`, нічого не відправлено) | Orderbook (порожнє скасування) і USDT (дозвіл operator) прийняли підпис. З чужим counter відповідь `ERROR_PERMIT_MISSIGNED`, як і має бути |
+| Симуляція permit на живих контрактах (`run_code`, нічого не відправлено) | Підпис прийнято для buy, sell, cancel, refund і дозволу operator. Тестовий гаманець без KYC далі зупиняється на `ERROR_MEMBER_KYC_RECORD_NOT_FOUND`. З чужим counter відповідь `ERROR_PERMIT_MISSIGNED`, як і має бути |
 
 Не перевірено: розміщення реального ордера через relay, підпис permit через Dynamic і Mavryk Wallet.
 
@@ -222,8 +222,8 @@ Orderbook Fee для gasless у підсумок не додаємо, доки �
 
 Кожен крок — окремий коміт. Після кожного: `npm run typecheck`, тести, `npm run lint`. У typecheck уже є старі помилки, нових бути не повинно.
 
-1. **API і чиста логіка.** Залежності, `relay`, `paymentPreference`, `lib/relay`, `chainId`, фікстури, `paymentMethods`. Поведінка застосунку не змінюється.
-2. **Permit.** `orderbookPayload`, `permitCodec`, `permitGeneration` з новим поколінням, `permit` із новим інтерфейсом підпису, `orderbookPermit`, `orderPlanValidation`. Тести: підпис Dynamic і Beacon, зміна гаманця під час підпису, невідоме покоління, `isPaused`.
+1. ✅ **API і чиста логіка.** Залежності, `relay`, `paymentPreference`, `lib/relay`, `chainId`, фікстури, `paymentMethods`. Поведінка застосунку не змінюється.
+2. ✅ **Permit.** `orderbookPayload`, `permitCodec`, `permitGeneration` з новим поколінням, `permit` із новим інтерфейсом підпису, `orderbookPermit`, `orderPlanValidation`. Тести: підпис Dynamic і Beacon, зміна гаманця під час підпису, невідоме покоління, `isPaused`.
 3. **Провайдери.** `GasPaymentProvider`, `RelayProvider`, звірка завислих спроб, сповіщення, `refetchUserBalances`, `root.tsx`. Тести: prod-конфіг дає лише MVRK без запиту preference; 4 × 503 розблоковується після deadline; операцію знайдено в історії.
 4. **Вибір оплати** в Portfolio → Wallet. Тести: збереження, конфлікт версій, прихований вибір.
 5. **Buy/Sell.** `capabilities`, `useOrderbookExecution`, форма, рядок газу. Тести: gasless не оцінює MVRK і не викликає `orderbookBuy`; MVRK працює як раніше; блокування в обидва боки.
