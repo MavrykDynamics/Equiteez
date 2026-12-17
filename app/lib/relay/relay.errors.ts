@@ -32,6 +32,15 @@ export class RelayApiError extends Error {
 export const CONFIG_UNAVAILABLE_DETAIL = { reason: "config_unavailable" };
 export const isConfigUnavailableError = (error: RelayApiError) =>
   error.detail === CONFIG_UNAVAILABLE_DETAIL;
+/**
+ * The backend itself answered, as opposed to no response or a gateway's error
+ * page, after which the request may still be admitted.
+ */
+export const isBackendAnswer = (error: RelayApiError) =>
+  error.status !== undefined &&
+  error.status !== 502 &&
+  error.status !== 504 &&
+  error.code !== "HTTP_ERROR";
 export function parseRetryAfter(value: unknown, now = Date.now()): number {
   if (typeof value !== "string" && typeof value !== "number") return 0;
   const raw = String(value);

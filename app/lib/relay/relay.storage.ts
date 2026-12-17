@@ -30,6 +30,11 @@ const recordSchema = z
         answered: z.boolean(),
       })
       .optional(),
+    // When the signed permit stops being executable.
+    deadline: rfc3339Seconds.optional(),
+    // The backend itself answered every POST so far, so a complete list
+    // without this operation proves it was never admitted.
+    answered: z.boolean().optional(),
     operationId: z.string().uuid().optional(),
     state: z.enum(["unknown", "tracking", "settled", "blocked"]),
     posts: z.number().int().min(0).max(4),
@@ -60,6 +65,15 @@ export type RelayStorage = Pick<
   Storage,
   "length" | "key" | "getItem" | "setItem"
 >;
+/** Records of one wallet on one network of one backend. */
+export const relayScope = (parts: {
+  rpcUrl: string;
+  chainId: string;
+  apiUrl: string;
+  wallet: string;
+}) =>
+  // 2: the format differs from the one MAV-4091 previews stored
+  JSON.stringify([2, parts.rpcUrl, parts.chainId, parts.apiUrl, parts.wallet]);
 export const relayStoragePrefix = (scope: string) => `relay-attempt:${scope}:`;
 const maxBytes = 128_000;
 export function readRelayRecords(
@@ -82,6 +96,12 @@ export function readRelayRecords(
     records.push(record);
   }
   return records;
+}
+export function hasStoredRelayRecords(storage: RelayStorage, scope: string) {
+  const prefix = relayStoragePrefix(scope);
+  for (let i = 0; i < storage.length; i++)
+    if (storage.key(i)?.startsWith(prefix)) return true;
+  return false;
 }
 export function writeRelayRecord(storage: RelayStorage, record: RelayRecord) {
   const value = JSON.stringify(recordSchema.parse(record));

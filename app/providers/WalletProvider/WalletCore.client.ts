@@ -15,6 +15,7 @@ import {
   rpcNodeSchema,
   RPCNodeType,
 } from "app/consts/rpcNodes";
+import { withCachedChainId } from "~/lib/utils/chainId";
 import { getItemFromStorage } from "~/lib/utils/local-storage";
 
 // utils
@@ -97,7 +98,7 @@ export function dappClient() {
 
   function tezos() {
     const wallet = getDAppClientWallet();
-    const Tezos = new MavrykToolkit(getRpcNode());
+    const Tezos = withCachedChainId(new MavrykToolkit(getRpcNode()));
 
     if (wallet) Tezos.setWalletProvider(wallet);
 

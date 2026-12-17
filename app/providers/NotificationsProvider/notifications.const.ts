@@ -45,6 +45,7 @@ export enum NotifierWalletEvent {
   LaunchpadPurchase = "LAUNCHPAD_PURCHASE",
   LaunchpadTokensDistributed = "LAUNCHPAD_TOKENS_DISTRIBUTED",
   KycSetMember = "KYC_SET_MEMBER",
+  RelayOperationUpdated = "RELAY_OPERATION_UPDATED",
 }
 
 export enum NotifierLaunchEvent {
