@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  GasCreditTopUpItemSchema,
   OpenOrderItemSchema,
   OpenOrdersSchema,
   OrderHistoryItemSchema,
@@ -17,9 +18,14 @@ export type OrderHistoryResponseType = z.infer<typeof OrderHistorySchema>;
 export type TransferHistoryItemType = z.infer<typeof TransferHistoryItemSchema>;
 export type TransferHistoryResponseType = z.infer<typeof TransferHistorySchema>;
 export type LaunchpadBuyItemType = z.infer<typeof LaunchpadBuyItemSchema>;
-export type TransactionHistoryItemType =
+export type GasCreditTopUpItemType = z.infer<typeof GasCreditTopUpItemSchema>;
+/** Rows about an asset: everything but Gas Credits top-ups */
+export type AssetTransactionItemType =
   | OrderHistoryItemType
   | LaunchpadBuyItemType;
+export type TransactionHistoryItemType =
+  | AssetTransactionItemType
+  | GasCreditTopUpItemType;
 export type TransactionHistoryResponseType = z.infer<
   typeof TransactionHistorySchema
 >;

@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
-import type { TransactionHistoryItemType } from "~/lib/apis/rwa/orders/orders.types";
+import type { AssetTransactionItemType } from "~/lib/apis/rwa/orders/orders.types";
 import Money from "~/lib/atoms/Money";
 import { RButton } from "~/lib/atoms/RButton";
 import { RIcon } from "~/lib/atoms/RIcon";
@@ -20,7 +20,7 @@ import { useAssetMetadata } from "~/lib/metadata";
 type TransactionDetailsModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  transaction: TransactionHistoryItemType;
+  transaction: AssetTransactionItemType;
 };
 
 export function TransactionDetailsModal({

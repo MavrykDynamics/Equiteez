@@ -1,3 +1,4 @@
+import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import {
@@ -55,7 +56,10 @@ const requestedTypes = () =>
     "https://example.com"
   ).searchParams.getAll("types");
 
-beforeEach(() => mocks.get.mockReset());
+// Braces: a returned mock would run as the teardown
+beforeEach(() => {
+  mocks.get.mockReset();
+});
 
 it("keeps the order history to orders", async () => {
   mocks.get.mockResolvedValue(page([order]));
@@ -88,4 +92,74 @@ it("lists orders and launchpad buys in the transaction history", async () => {
     { type: "primary_buy", total: null, operation_hash: null },
     { type: "limit_buy", orderbook_address: "orderbook" },
   ]);
+});
+
+const topUp = {
+  id: "relay:3",
+  type: "gas_credit_top_up",
+  datetime: "2026-12-17T09:00:00Z",
+  token_address: "usdt",
+  operation_hash: null,
+  amount: 20,
+  currency: "usd",
+  price_per_token: null,
+  total: null,
+  status: "pending",
+  gas_credit_top_up: {
+    operation_id: "op",
+    relay_status: "batched",
+    amount_units: "20000000",
+    token_decimals: 6,
+    token_symbol: "USDT",
+  },
+};
+
+it("adds Gas Credits top-ups where they exist", async () => {
+  mocks.get.mockResolvedValue(page([topUp, launchpadBuy, order]));
+
+  const result = await fetchWalletTransactionHistory({
+    walletAddress: "buyer",
+    withTopUps: true,
+  });
+
+  expect(requestedTypes()).toContain("gas_credit_top_up");
+  expect(result.items).toMatchObject([
+    { gas_credit_top_up: { amount_units: "20000000" }, status: "pending" },
+    { type: "primary_buy" },
+    { type: "limit_buy" },
+  ]);
+});
+
+const httpError = (status: number) => {
+  const headers = new AxiosHeaders();
+  return new AxiosError("failed", undefined, { headers }, undefined, {
+    status,
+    statusText: "",
+    data: {},
+    headers,
+    config: { headers },
+  });
+};
+
+it("still loads the history when the backend refuses the top-up type", async () => {
+  mocks.get
+    .mockRejectedValueOnce(httpError(400))
+    .mockResolvedValue(page([order]));
+
+  const result = await fetchWalletTransactionHistory({
+    walletAddress: "buyer",
+    withTopUps: true,
+  });
+
+  expect(result.items).toHaveLength(1);
+  expect(mocks.get.mock.lastCall?.[0]).not.toContain("gas_credit_top_up");
+});
+
+it("does not hide other failures behind a second request", async () => {
+  mocks.get.mockRejectedValue(httpError(503));
+
+  await expect(
+    fetchWalletTransactionHistory({ walletAddress: "buyer", withTopUps: true })
+  ).rejects.toMatchObject({ response: { status: 503 } });
+  expect(mocks.get).toHaveBeenCalledOnce();
 });

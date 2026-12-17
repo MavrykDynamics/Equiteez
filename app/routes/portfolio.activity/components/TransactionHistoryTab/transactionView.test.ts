@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 
-import type { TransactionHistoryItemType } from "~/lib/apis/rwa/orders/orders.types";
+import type { AssetTransactionItemType } from "~/lib/apis/rwa/orders/orders.types";
 
 import {
   getTransactionInteraction,
@@ -17,7 +17,7 @@ vi.mock(
   })
 );
 
-const row = (type: string) => ({ type }) as TransactionHistoryItemType;
+const row = (type: string) => ({ type }) as AssetTransactionItemType;
 
 it("shows a launchpad purchase as a buy without a trading pair", () => {
   expect(getTransactionSide(row("primary_buy"))).toEqual({

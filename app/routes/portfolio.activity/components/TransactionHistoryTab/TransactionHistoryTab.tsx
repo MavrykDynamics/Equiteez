@@ -12,8 +12,10 @@ import {
   type SortState,
 } from "~/lib/molecules/RSortableTableHeader";
 import { RText } from "~/lib/atoms/RTypography/RText";
+import { useGasPayment } from "~/providers/GasPaymentProvider/GasPaymentProvider";
 import { useUserContext } from "~/providers/UserProvider/user.provider";
 
+import { GasCreditTopUpTableRow } from "./GasCreditTopUpTableRow";
 import { TransactionHistoryTableRow } from "./TransactionHistoryTableRow";
 import {
   headers,
@@ -44,6 +46,7 @@ export function TransactionHistoryTab({
   searchValue,
 }: TransactionHistoryTabProps) {
   const { userAddress } = useUserContext();
+  const { isGaslessOffered: withTopUps } = useGasPayment();
   const [sort, setSort] = useState<SortState<ServerSortKey>>({
     direction: "descending",
     key: "date",
@@ -79,6 +82,7 @@ export function TransactionHistoryTab({
       "fetchWalletOrderHistory",
       "transactions",
       userAddress,
+      withTopUps,
       searchValueDebounced,
       serverSort,
       page,
@@ -90,6 +94,7 @@ export function TransactionHistoryTab({
         search: searchValueDebounced || undefined,
         sort: serverSort || undefined,
         walletAddress: userAddress ?? "",
+        withTopUps,
       }),
     enabled: Boolean(userAddress),
     placeholderData: (previousData) => previousData,
@@ -191,12 +196,19 @@ export function TransactionHistoryTab({
           </div>
 
           <div role="rowgroup">
-            {transactions.map((transaction) => (
-              <TransactionHistoryTableRow
-                key={transaction.id}
-                transaction={transaction}
-              />
-            ))}
+            {transactions.map((transaction) =>
+              "gas_credit_top_up" in transaction ? (
+                <GasCreditTopUpTableRow
+                  key={transaction.id}
+                  transaction={transaction}
+                />
+              ) : (
+                <TransactionHistoryTableRow
+                  key={transaction.id}
+                  transaction={transaction}
+                />
+              )
+            )}
           </div>
         </div>
       </div>
