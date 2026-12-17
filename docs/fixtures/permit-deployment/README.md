@@ -1,8 +1,10 @@
 # Permit deployment evidence
 
-`manifest.json` pins API/RPC, chain ID, block, contract addresses and SHA-256 hashes. Script files contain complete RPC script/storage JSON, compactly reserialized. `relay-config.json` is a live HTTP 200 response, not a permanent production allowlist. Runtime always checks current config and executable generation separately.
+Captured on October 22, 2026 from Basenet (`https://basenet.rpc.mavryk.network`, chain `NetXmtMsNf69w1w`) at block `BLLjdfnNHhsha7cCuCqnxF173Z69LeG3U2vVSWFg47KYPx26MRi`: orderbook `KT19ACYQCndgTJTaD2hTvpkBmmyEDxq7fZjM`, RWA token `KT18jYZuGDajywWdCniEkfxdPeRWZFyrEuUg`, quote token `KT1Pn5Zpx1bJx5H51btk92pfwvUMCKtp2Q2v`.
 
-The orderbook stores executable lambdas in big map 3834. `lambdaPermitAndExecute.json` and `lambdaPlaceSellOrder.json` are exact RPC bytes values at the manifest block. Their keys are the script expressions of the packed strings `lambdaPermitAndExecute` and `lambdaPlaceSellOrder`. The latter pushes token ID 0 for the RWA transfer; sell signing checks this lambda fingerprint and the selected ID. Do not silently admit changed generations.
+Script files contain complete RPC script/storage JSON, compactly reserialized. `relay-config.json` is a live HTTP 200 response, not a permanent production allowlist. Runtime always checks current config and executable generation separately.
+
+The orderbook stores executable lambdas in big map 3834. `lambdaPermitAndExecute.json` and `lambdaPlaceSellOrder.json` are exact RPC bytes values at that block. Their keys are the script expressions of the packed strings `lambdaPermitAndExecute` and `lambdaPlaceSellOrder`. The latter pushes token ID 0 for the RWA transfer; sell signing checks this lambda fingerprint and the selected ID. Do not silently admit changed generations.
 
 ## December 2026 orderbook
 
