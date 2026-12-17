@@ -1,4 +1,12 @@
-import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FC,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import clsx from "clsx";
 
 import { Button } from "~/lib/atoms/Button";
@@ -8,7 +16,10 @@ import { BUY, OrderType } from "../consts";
 import { useUserContext } from "~/providers/UserProvider/user.provider";
 import { useConnectWallet } from "~/templates/ConnectWalletModal/connectWalletModal.context";
 import { useActionAvailability } from "~/providers/WalletProvider/useActionAvailability";
-import type { WalletAction } from "~/providers/WalletProvider/capabilities";
+import type {
+  PaymentMode,
+  WalletAction,
+} from "~/providers/WalletProvider/capabilities";
 import { fromAssetSlug } from "~/lib/assets";
 
 // eslint-disable-next-line import/no-named-as-default
@@ -50,7 +61,13 @@ type BuySellScreenProps = {
   status: StatusFlag;
   hasQuoteError?: boolean;
   isOrderDataLoading?: boolean;
-  validationMessage?: string;
+  validationMessage?: ReactNode;
+  /** The last attempt failed: shown, but the order can be submitted again */
+  failureMessage?: ReactNode;
+  /** How gas is paid, for what the wallet may do; defaults to MVRK */
+  paymentMode?: PaymentMode;
+  /** Gas Credits: shown instead of a fee in MVRK */
+  gasLabel?: string;
   /** The network fee is being estimated: the button waits with a loader */
   isEstimatingFee?: boolean;
   /** Capability checked for the main action; defaults to orderbook buy/sell */
@@ -80,6 +97,9 @@ export const BuySellScreen: FC<BuySellScreenProps> = ({
   hasQuoteError = false,
   isOrderDataLoading = false,
   validationMessage: formValidationMessage,
+  failureMessage,
+  paymentMode,
+  gasLabel,
   isEstimatingFee = false,
   capabilityAction,
   primaryPurchase,
@@ -128,7 +148,8 @@ export const BuySellScreen: FC<BuySellScreenProps> = ({
 
   const isBuyAction = actionType === BUY;
   const actionAvailability = useActionAvailability(
-    capabilityAction ?? (isBuyAction ? "orderbook.buy" : "orderbook.sell")
+    capabilityAction ?? (isBuyAction ? "orderbook.buy" : "orderbook.sell"),
+    paymentMode
   );
   // Why this wallet cannot trade here comes first (fee or form problems are
   // moot then); || not ??, so an empty message hides nothing
@@ -359,6 +380,7 @@ export const BuySellScreen: FC<BuySellScreenProps> = ({
           <FeesCard
             className={styles.summaryCard}
             gasFee={gasFee}
+            gasLabel={gasLabel}
             orderbookFee={orderbookFee}
             includedPurchaseFee={primaryPurchase?.includedFee}
             pricePerShare={tokenPrice}
@@ -395,6 +417,14 @@ export const BuySellScreen: FC<BuySellScreenProps> = ({
             }
           >
             {validationMessage}
+          </RAlert>
+        </div>
+      )}
+
+      {!isDisconnected && !validationMessage && failureMessage && (
+        <div className={styles.alertBlock}>
+          <RAlert type="error" header="Order Was Not Placed">
+            {failureMessage}
           </RAlert>
         </div>
       )}

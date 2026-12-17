@@ -17,6 +17,8 @@ import { RIcon } from "~/lib/atoms/RIcon";
 type FeesCardProps = {
   className?: string;
   gasFee?: BigNumber.Value;
+  /** Gas Credits: who covers the gas, instead of fees in MVRK */
+  gasLabel?: string;
   orderbookFee?: BigNumber.Value;
   pricePerShare?: BigNumber.Value;
   totalAmount?: BigNumber.Value;
@@ -28,6 +30,7 @@ type FeesCardProps = {
 export const FeesCard: FC<FeesCardProps> = ({
   className,
   gasFee,
+  gasLabel,
   orderbookFee,
   pricePerShare,
   totalAmount = 0,
@@ -103,9 +106,7 @@ export const FeesCard: FC<FeesCardProps> = ({
       >
         <span className={styles.summaryLabel}>Order Summary</span>
         <span className={styles.summaryValue}>
-          <span className={styles.summaryAmount}>
-            ${formattedTotal}
-          </span>
+          <span className={styles.summaryAmount}>${formattedTotal}</span>
           <RIcon
             className={styles.arrowIcon}
             name={"arrow-short-up"}
@@ -133,19 +134,27 @@ export const FeesCard: FC<FeesCardProps> = ({
                 </span>
               </div>
 
-              <div className={styles.detailRow}>
-                <div className={styles.feeLabel}>
-                  <span>Platform Fee</span>
-                  <InfoTooltip
-                    content={feeTooltip}
-                    allowHTML
-                    className={styles.feeInfoIcon}
-                  />
+              {gasLabel ? (
+                <div className={styles.detailRow}>
+                  <span>Gas Fee</span>
+                  <span className={styles.detailValue}>{gasLabel}</span>
                 </div>
-                <span className={styles.detailValue}>
-                  ~ ${platformFeeUsd.plus(includedPurchaseFee ?? 0).toFixed(6)}
-                </span>
-              </div>
+              ) : (
+                <div className={styles.detailRow}>
+                  <div className={styles.feeLabel}>
+                    <span>Platform Fee</span>
+                    <InfoTooltip
+                      content={feeTooltip}
+                      allowHTML
+                      className={styles.feeInfoIcon}
+                    />
+                  </div>
+                  <span className={styles.detailValue}>
+                    ~ $
+                    {platformFeeUsd.plus(includedPurchaseFee ?? 0).toFixed(6)}
+                  </span>
+                </div>
+              )}
               {annualYield !== undefined && (
                 <div className={styles.detailRow}>
                   <span>Est. Annual Income</span>
@@ -162,9 +171,7 @@ export const FeesCard: FC<FeesCardProps> = ({
 
             <div className={styles.totalRow}>
               <span>Total</span>
-              <span className={styles.totalValue}>
-                ${formattedTotal}
-              </span>
+              <span className={styles.totalValue}>${formattedTotal}</span>
             </div>
           </div>
         </div>

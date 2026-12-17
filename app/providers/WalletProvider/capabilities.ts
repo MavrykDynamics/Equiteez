@@ -59,6 +59,18 @@ const DIRECT_MATRIX: Record<
   },
 };
 
+/**
+ * What the relay executes, for either wallet: both sign the same permit. The
+ * backend switches gasless on (`paymentMethods`) and lists the contracts it
+ * accepts, so there is no rollout flag here.
+ */
+const GASLESS_ACTIONS = new Set<WalletAction>([
+  "orderbook.buy",
+  "orderbook.sell",
+  "orderbook.cancel",
+  "orderbook.refund",
+]);
+
 export const UNAVAILABLE_FOR_EMAIL_WALLET =
   "Not available for email wallets yet.";
 export const UNAVAILABLE_ACTION = "This action is not available.";
@@ -86,10 +98,11 @@ export function getCapabilityStatus(
   action: string,
   mode: PaymentMode = "mvrk"
 ): CapabilityStatus {
-  // No Gasless executor exists yet
-  if (mode !== "mvrk") return "unavailable";
   // Unlisted actions are never implied by the ability to sign
   if (!isWalletAction(action)) return "unavailable";
+  if (mode === "gasless") {
+    return GASLESS_ACTIONS.has(action) ? "tested" : "unavailable";
+  }
 
   return DIRECT_MATRIX[provider][action];
 }

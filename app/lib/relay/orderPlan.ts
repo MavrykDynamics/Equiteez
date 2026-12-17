@@ -121,7 +121,7 @@ export class OrderPlan {
         : [request.orderbookAddress];
     if (contracts.some(this.deps.isLocked))
       throw new Error(
-        "An existing relay action must settle before this action. Use its recovery details."
+        "A previous Gas Credits action is still processing. Wait for it to finish before trying again."
       );
   }
   private async checkAllowance(
@@ -275,7 +275,7 @@ export class OrderPlan {
         this.fail(
           new Error(
             record.error ??
-              "The attempt ended without confirmation of this action. Review recovery details."
+              "The action ended without a confirmation. Check your orders before trying again."
           )
         );
         return;

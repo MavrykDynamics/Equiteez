@@ -88,7 +88,7 @@ export function readRelayRecords(
     const raw = storage.getItem(key);
     if (!raw || raw.length > maxBytes)
       throw new Error(
-        "Relay recovery storage is unreadable. Restore browser storage before trading."
+        "Saved Gas Credits actions are unreadable. Clear this site's data in the browser before trading."
       );
     const record = recordSchema.parse(JSON.parse(raw));
     if (record.scope !== scope || key !== prefix + record.id)
@@ -129,6 +129,6 @@ export function assertNoStoredRelayLock(
   const records = readRelayRecords(storage, scope);
   if (contracts.some((contract) => hasRelayLock(records, contract)))
     throw new Error(
-      "A relay action is pending or its outcome is unknown. Recover it before sending another transaction."
+      "A Gas Credits action is still processing. Wait for it to finish before sending another transaction."
     );
 }

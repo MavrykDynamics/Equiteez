@@ -182,7 +182,7 @@ describe("durable relay lifecycle", () => {
     );
     await expect(t.owner.submit(payload, async () => {})).rejects.toThrow();
     expect(() => assertNoStoredRelayLock(t.storage, "scope", ["book"])).toThrow(
-      "pending"
+      "still processing"
     );
     t.owner.stop();
     const restored = await ready(setup(t.storage));
@@ -394,7 +394,7 @@ describe("durable relay lifecycle", () => {
         { ...payload, idempotencyKey: "click-two" },
         async () => {}
       )
-    ).rejects.toThrow("recovery");
+    ).rejects.toThrow("still processing");
     expect(() =>
       assertNoStoredRelayLock(t.storage, "scope", ["book"])
     ).toThrow();
@@ -759,7 +759,7 @@ describe("top-up lifecycle", () => {
     await t.owner.submitTopUp(topUp, feeConfig, async () => {});
     await expect(
       t.owner.submitTopUp(topUp, feeConfig, async () => {})
-    ).rejects.toThrow("Relay recovery must finish");
+    ).rejects.toThrow("still processing");
     expect(t.transport.submitRelayTopUp).toHaveBeenCalledOnce();
   });
   it("settles a conclusive refusal and tracks the in-flight operation it names", async () => {

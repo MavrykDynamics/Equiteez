@@ -4,6 +4,7 @@ import {
   getActionAvailability,
   type ActionAvailability,
   type CapabilityContext,
+  type PaymentMode,
   type WalletAction,
 } from "./capabilities";
 import { isDynamicDirectEnabled } from "./dynamic/dynamic.config";
@@ -24,15 +25,19 @@ export const toCapabilityContext = (
  * restrict: those controls ask the user to connect.
  */
 export function useActionAvailability(
-  action: WalletAction
+  action: WalletAction,
+  mode: PaymentMode = "mvrk"
 ): ActionAvailability {
   const { identity } = useWalletContext();
 
   return useMemo(
     () =>
       identity
-        ? getActionAvailability(action, toCapabilityContext(identity))
+        ? getActionAvailability(action, {
+            ...toCapabilityContext(identity),
+            mode,
+          })
         : { isAllowed: true },
-    [action, identity]
+    [action, identity, mode]
   );
 }

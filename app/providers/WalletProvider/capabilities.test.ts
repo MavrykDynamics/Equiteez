@@ -106,12 +106,24 @@ describe("capabilities", () => {
     ).toEqual({ isAllowed: false, reason: UNSUPPORTED_NETWORK });
   });
 
-  it("has no Gasless actions yet", () => {
-    expect(
-      getActionAvailability("orderbook.buy", { ...extension, mode: "gasless" })
-        .isAllowed
-    ).toBe(false);
-  });
+  it.each([extension, email])(
+    "offers gasless orderbook actions to $provider, flag or not",
+    (wallet) => {
+      const gasless = { ...wallet, mode: "gasless" as const };
+
+      for (const action of [
+        "orderbook.buy",
+        "orderbook.sell",
+        "orderbook.cancel",
+        "orderbook.refund",
+      ]) {
+        expect(getActionAvailability(action, gasless).isAllowed).toBe(true);
+      }
+      for (const action of ["withdraw", "primary.purchase", "bridge.deposit"]) {
+        expect(getActionAvailability(action, gasless).isAllowed).toBe(false);
+      }
+    }
+  );
 
   it("throws a typed error for a blocked action", () => {
     expect(() => assertActionAvailable("withdraw", email)).toThrow(

@@ -96,7 +96,9 @@ export class RelayLifecycle {
   private failure(error: unknown) {
     if (!this.current()) return;
     this.error =
-      error instanceof Error ? error.message : "Relay recovery failed";
+      error instanceof Error && !(error instanceof RelayApiError)
+        ? error.message
+        : "Gas Station is temporarily unavailable. Try again later or switch to MVRK in Portfolio → Wallet.";
     this.changed();
   }
   restore() {
@@ -452,13 +454,15 @@ export class RelayLifecycle {
     this.restore();
     if (this.locked(contract))
       throw new Error(
-        "Relay recovery must finish before another action on this token."
+        "A previous Gas Credits action is still processing. Wait for it to finish before trying again."
       );
     await validate();
     this.assertCurrent();
     this.restore();
     if (this.locked(contract))
-      throw new Error("Another relay action occupies this token.");
+      throw new Error(
+        "Another Gas Credits action on this token is still processing."
+      );
     const record: RelayRecord = {
       version: 1,
       scope: this.dependencies.scope,
@@ -582,13 +586,15 @@ export class RelayLifecycle {
     this.restore();
     if (this.locked(payload.operation.to))
       throw new Error(
-        "Relay recovery must finish before another action on this contract."
+        "A previous Gas Credits action is still processing. Wait for it to finish before trying again."
       );
     await validate();
     this.assertCurrent();
     this.restore();
     if (this.locked(payload.operation.to))
-      throw new Error("Another relay action occupies this contract.");
+      throw new Error(
+        "Another Gas Credits action on this orderbook is still processing."
+      );
     const id = payload.idempotencyKey;
     if (!id) throw new Error("A durable idempotency key is required");
     if (this.records.some((r) => r.id === id))

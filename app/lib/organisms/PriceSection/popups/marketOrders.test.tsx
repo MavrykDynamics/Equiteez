@@ -19,6 +19,18 @@ const mocks = vi.hoisted(() => ({
   openConnectWallet: vi.fn(),
   walletProvider: "mavryk_extension",
   isDirectEnabled: true,
+  method: "mvrk" as "mvrk" | "gasless" | null,
+  execution: {} as Record<string, unknown>,
+  executionOptions: undefined as
+    | {
+        request: { kind: string; order: Record<string, unknown> };
+        inputKey: string;
+        validationMessage?: string;
+        invokeDirect: () => void;
+        onConfirmed: () => void;
+      }
+    | undefined,
+  gasless: vi.fn(),
   lastActionOptions: undefined as
     | { getExecutionOverrides?: () => Record<string, unknown> }
     | undefined,
@@ -43,6 +55,35 @@ vi.mock("~/contracts/hooks/useContractAction", () => ({
       status: "idle",
     };
   },
+}));
+vi.mock("~/providers/GasPaymentProvider/GasPaymentProvider", () => ({
+  useGasPayment: () => ({ method: mocks.method }),
+}));
+// Its own rules are tested in useOrderbookExecution.test.tsx
+vi.mock("~/hooks/useOrderbookExecution", () => ({
+  useOrderbookExecution: (
+    options: NonNullable<typeof mocks.executionOptions>
+  ) => {
+    mocks.executionOptions = options;
+    return {
+      method: mocks.method,
+      status: "idle",
+      isWaiting: false,
+      unavailable: null,
+      failure: null,
+      execute: async () => {
+        if (options.validationMessage) return;
+        if (mocks.method === "mvrk") options.invokeDirect();
+        else mocks.gasless(options.request);
+      },
+      ...mocks.execution,
+    };
+  },
+}));
+vi.mock("@remix-run/react", () => ({
+  Link: ({ children, to }: { children: ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
 }));
 vi.mock("~/providers/WalletProvider/wallet.provider", () => ({
   useWalletContext: () => ({
@@ -163,11 +204,14 @@ vi.mock("../components/FeesCard/FeesCard", () => ({
   FeesCard: ({
     totalAmount,
     gasFee,
+    gasLabel,
   }: {
     totalAmount: BigNumber;
     gasFee: BigNumber;
+    gasLabel?: string;
   }) => (
     <>
+      <output data-gas-label>{gasLabel}</output>
       <output data-total>{totalAmount.toFixed()}</output>
       {/* Like FeesCard: an unavailable fee is "-", never zero */}
       <output data-gas-fee>
@@ -245,6 +289,8 @@ beforeEach(() => {
   mocks.userAddress = "wallet";
   mocks.walletProvider = "mavryk_extension";
   mocks.isDirectEnabled = true;
+  mocks.method = "mvrk";
+  mocks.execution = {};
   mocks.toolkit = {};
   mocks.openConnectWallet.mockReset();
   vi.clearAllMocks();
@@ -654,5 +700,107 @@ describe("Network fee for email wallets", () => {
 
     expect(text()).not.toContain("network fee");
     expect(submit().disabled).toBe(false);
+  });
+});
+
+describe("Gas Credits", () => {
+  const text = () => container.textContent ?? "";
+  const gasLabel = () =>
+    container.querySelector("[data-gas-label]")?.textContent;
+  const notice = (kind: string, reason: string) => ({
+    kind,
+    reason,
+    message: reason,
+  });
+
+  beforeEach(() => {
+    mocks.method = "gasless";
+    // An email wallet without MVRK, whose MVRK trading is not enabled
+    mocks.walletProvider = "dynamic";
+    mocks.isDirectEnabled = false;
+  });
+
+  it.each([BUY, SELL] as const)(
+    "places a %s order without MVRK or a fee estimate",
+    async (side) => {
+      render(side);
+      change("Pay with", side === BUY ? "29" : "0.96");
+      await estimate();
+
+      expect(submit().disabled).toBe(false);
+      expect(mocks.gasless).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: side === BUY ? "place_buy_order" : "place_sell_order",
+          book: expect.objectContaining({ address: "book" }),
+          order: expect.objectContaining({
+            rwaTokenAmount: "960000",
+            isMarketOrder: true,
+          }),
+        })
+      );
+      expect(mocks.estimateBuy).not.toHaveBeenCalled();
+      expect(mocks.estimateSell).not.toHaveBeenCalled();
+      expect(mocks.buy).not.toHaveBeenCalled();
+      expect(mocks.sell).not.toHaveBeenCalled();
+      expect(gasLabel()).toBe("Sponsored");
+    }
+  );
+
+  it("names Gas Credits once the backend charges for orders", () => {
+    mocks.execution = { isCharged: true };
+    render(BUY);
+    expect(gasLabel()).toBe("Gas Credits");
+  });
+
+  it("keeps the same input key while only the orderbook moves", () => {
+    render(BUY);
+    change("Pay with", "29");
+    const key = mocks.executionOptions!.inputKey;
+    mocks.pollDepth();
+    render(BUY);
+    expect(mocks.executionOptions!.inputKey).toBe(key);
+    change("Pay with", "28");
+    expect(mocks.executionOptions!.inputKey).not.toBe(key);
+  });
+
+  it("waits with a loader while settings load", () => {
+    mocks.method = null;
+    mocks.execution = { isWaiting: true };
+    render(BUY);
+    expect(submit().textContent).not.toContain("…");
+    change("Pay with", "29");
+    expect(submit().disabled).toBe(true);
+    expect(mocks.gasless).not.toHaveBeenCalled();
+    expect(mocks.buy).not.toHaveBeenCalled();
+    expect(mocks.estimateBuy).not.toHaveBeenCalled();
+  });
+
+  it("blocks the order with a way to MVRK when gasless is unavailable", () => {
+    mocks.execution = {
+      unavailable: notice("unavailable", "Gas Station is turned off."),
+    };
+    render(BUY);
+    change("Pay with", "29");
+    expect(submit().disabled).toBe(true);
+    expect(text()).toContain("Gas Station is turned off.");
+    expect(container.querySelector("a")?.getAttribute("href")).toBe(
+      "/portfolio/wallet"
+    );
+  });
+
+  it("shows a failure and lets the user submit again", () => {
+    mocks.execution = { failure: notice("unavailable", "Limit reached.") };
+    render(BUY);
+    change("Pay with", "29");
+    expect(text()).toContain("Limit reached.");
+    expect(submit().disabled).toBe(false);
+    expect(mocks.gasless).toHaveBeenCalledOnce();
+  });
+
+  it("clears the form after a confirmed order", () => {
+    render(BUY);
+    change("Pay with", "29");
+    act(() => mocks.executionOptions!.onConfirmed());
+    expect(input("Pay with").value).toBe("");
   });
 });
