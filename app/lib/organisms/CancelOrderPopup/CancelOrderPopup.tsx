@@ -4,10 +4,11 @@ import type { ReactNode } from "react";
 import type { OpenOrderItemType } from "~/lib/apis/rwa/orders/orders.types";
 import Money from "~/lib/atoms/Money";
 import { RButton } from "~/lib/atoms/RButton";
-import { RIcon } from "~/lib/atoms/RIcon";
 import { RHeading } from "~/lib/atoms/RTypography/RHeading";
 import { RText } from "~/lib/atoms/RTypography/RText";
 import CustomPopup from "~/lib/organisms/CustomPopup/CustomPopup";
+import { GasStationMessage } from "~/lib/organisms/PriceSection/components/GasStationMessage";
+import type { RelayFailureNotice } from "~/lib/relay/relayFailure";
 import { formatDate } from "~/lib/utils/date";
 
 import styles from "./styles.module.css";
@@ -15,7 +16,12 @@ import styles from "./styles.module.css";
 type CancelOrderPopupProps = {
   assetSymbol: string;
   description?: string;
+  error?: string;
   isOpen: boolean;
+  isSubmitDisabled?: boolean;
+  isSubmitting?: boolean;
+  /** Why Gas Credits cannot pay for this action */
+  notice?: RelayFailureNotice | null;
   onClose: () => void;
   onSubmit: () => Promise<void>;
   order: OpenOrderItemType;
@@ -39,7 +45,11 @@ function getOrderDetails(side: string) {
 export function CancelOrderPopup({
   assetSymbol,
   description = "Are you sure you want to cancel your order?",
+  error,
   isOpen,
+  isSubmitDisabled = false,
+  isSubmitting = false,
+  notice,
   onClose,
   onSubmit,
   order,
@@ -78,6 +88,11 @@ export function CancelOrderPopup({
             <RText color="neutral-700" size="body-sm">
               {description}
             </RText>
+            {notice || error ? (
+              <RText color="red-500" role="alert" size="body-sm">
+                {notice ? <GasStationMessage notice={notice} /> : error}
+              </RText>
+            ) : null}
           </div>
           <div className={styles.orderDetails}>
             <DetailRow
@@ -94,7 +109,10 @@ export function CancelOrderPopup({
                 }
               >
                 {isBuyOrder ? "+" : "-"}{" "}
-                <RText size="body-sm" color={isBuyOrder ? "green-500": "red-500"}>
+                <RText
+                  size="body-sm"
+                  color={isBuyOrder ? "green-500" : "red-500"}
+                >
                   {orderDetails.type} {orderDetails.side}
                 </RText>
               </span>
@@ -153,6 +171,8 @@ export function CancelOrderPopup({
           </RButton>
           <RButton
             className={styles.actionButton}
+            disabled={isSubmitDisabled}
+            isLoading={isSubmitting}
             onClick={onSubmit}
             size="medium"
             tone="black"

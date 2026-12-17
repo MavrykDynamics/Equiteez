@@ -6,7 +6,7 @@
  * neither starts while the other may still go through, and a failed gasless
  * action never turns into a user-paid one.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useApolloClient } from "@apollo/client/index";
 import { useQuery } from "@tanstack/react-query";
 
@@ -53,6 +53,8 @@ type Options = {
    * an edit. Defaults to the request.
    */
   inputKey?: string;
+  /** False while the action is not on screen, e.g. its popup is closed */
+  isActive?: boolean;
   /** Why the action cannot be submitted, shown by the caller */
   validationMessage?: string;
   /** The MVRK transaction; reports its own result */
@@ -97,21 +99,34 @@ export function useOrderbookExecution(options: Options) {
   const isGasless = payment.method === "gasless";
   const config = useQuery({
     ...relayConfigQueryOptions(payment.scope ?? "unresolved"),
-    enabled: Boolean(isGasless && payment.scope),
+    enabled: Boolean(isGasless && payment.scope && options.isActive !== false),
     refetchInterval: 60_000,
   });
 
   const planRef = useRef<OrderPlan | null>(null);
   const isMountedRef = useRef(true);
   const isRunningRef = useRef(false);
+  const pendingToastIdRef = useRef<string>();
   const current = useRef({ options, inputKey, relay, directExecution });
   current.current = { options, inputKey, relay, directExecution };
+
+  const hidePendingToast = useCallback(() => {
+    if (pendingToastIdRef.current) {
+      hideToasterMessage(pendingToastIdRef.current);
+    }
+    pendingToastIdRef.current = undefined;
+  }, [hideToasterMessage]);
+  const hidePendingToastRef = useRef(hidePendingToast);
+  hidePendingToastRef.current = hidePendingToast;
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      // Only this screen stops following it: RelayProvider still does, and
+      // reports the result
       planRef.current?.stop();
+      hidePendingToastRef.current();
     };
   }, []);
 
@@ -212,11 +227,6 @@ export function useOrderbookExecution(options: Options) {
         throw new Error(current.current.options.validationMessage);
       }
     };
-    let pendingToastId: string | undefined;
-    const hidePendingToast = () => {
-      if (pendingToastId) hideToasterMessage(pendingToastId);
-      pendingToastId = undefined;
-    };
 
     setFailure(null);
     setStep("preparing");
@@ -262,8 +272,16 @@ export function useOrderbookExecution(options: Options) {
           // Not while the wallet asks for the order's own signature after a
           // token permission
           if (next !== "processing") hidePendingToast();
-          else if (toast && !pendingToastId) {
-            pendingToastId = loading(toast.title, toast.message, false);
+          else if (
+            toast &&
+            isMountedRef.current &&
+            !pendingToastIdRef.current
+          ) {
+            pendingToastIdRef.current = loading(
+              toast.title,
+              toast.message,
+              false
+            );
           }
           if (isMountedRef.current) setStep(next);
         }
@@ -317,6 +335,7 @@ export function useOrderbookExecution(options: Options) {
     try {
       if (payment.method === "mvrk") await runDirect();
       else if (isGasless && isKyced) await runGasless();
+      else if (isGasless) bug(KYC_REQUIRED);
     } finally {
       isRunningRef.current = false;
     }

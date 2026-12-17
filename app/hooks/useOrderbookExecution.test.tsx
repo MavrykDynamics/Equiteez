@@ -350,6 +350,15 @@ it("shows the processing toast only while a signed permit is relayed", async () 
   await settle(undefined, running);
   expect(mocks.hide).toHaveBeenCalledTimes(2);
 });
+it("takes the processing toast away with the screen", async () => {
+  mocks.pendingToast = { title: "Processing", message: "Waiting" };
+  await act(async () => root.render(<Harness />));
+  await start();
+  await act(async () => mocks.onStep!("processing"));
+  await act(async () => root.unmount());
+  expect(mocks.hide).toHaveBeenCalledWith("toast-1");
+  root = createRoot(document.createElement("div"));
+});
 it("hides the processing toast when the relay fails", async () => {
   mocks.pendingToast = { title: "Processing", message: "Waiting" };
   await act(async () => root.render(<Harness />));
@@ -444,4 +453,14 @@ it("does not send a permit next to an MVRK transaction that may still execute", 
   attempt.createdAt = Date.now() - 3 * 60 * 60 * 1000;
   await expect(validate()).resolves.toBeUndefined();
   await settle(undefined, running);
+});
+
+it("says that gasless actions need KYC", async () => {
+  mocks.kyced = false;
+  await act(async () => root.render(<Harness />));
+  await act(async () => execution.execute());
+  expect(mocks.start).not.toHaveBeenCalled();
+  expect(mocks.bug).toHaveBeenCalledWith(
+    expect.stringContaining("Complete KYC")
+  );
 });

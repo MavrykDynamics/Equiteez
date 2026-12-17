@@ -63,7 +63,11 @@ export function OrderItem({
     unavailableReason,
     handleOrderAction,
     isPopupOpen,
+    isSubmitDisabled,
+    isSubmitting,
     popupDescription,
+    popupError,
+    popupNotice,
     popupSubmitLabel,
     popupTitle,
   } = useOpenOrderAction({ assetSymbol, onAfterAction, order });
@@ -135,7 +139,11 @@ export function OrderItem({
       <CancelOrderPopup
         assetSymbol={assetSymbol}
         onClose={handleClosePopup}
+        error={popupError}
         isOpen={isPopupOpen}
+        isSubmitDisabled={isSubmitDisabled}
+        isSubmitting={isSubmitting}
+        notice={popupNotice}
         onSubmit={handleOrderAction}
         order={order}
         title={popupTitle}

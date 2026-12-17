@@ -234,7 +234,7 @@ Orderbook Fee для gasless у підсумок не додаємо, доки �
 3. ✅ **Провайдери.** `GasPaymentProvider`, `RelayProvider`, звірка завислих спроб, сповіщення, `refetchUserBalances`, `root.tsx`. Тести: prod-конфіг дає лише MVRK без запиту preference; 4 × 503 розблоковується після deadline; операцію знайдено в історії.
 4. ✅ **Вибір оплати** в Portfolio → Wallet. Тести: збереження, конфлікт версій, прихований вибір.
 5. ✅ **Buy/Sell.** `capabilities`, `useOrderbookExecution`, форма, рядок газу. Тести: gasless не оцінює MVRK і не викликає `orderbookBuy`; MVRK працює як раніше; блокування в обидва боки.
-6. **Cancel/Refund.** `useOpenOrderAction`, попап. Тести для обох режимів.
+6. ✅ **Cancel/Refund.** `useOpenOrderAction`, попап. Тести для обох режимів.
 7. **Credits: баланс і поповнення.** `credits.utils`, `useCredits`, `useAddCredits`, модалка з v2, блок у віджеті гаманця, попередження у формі. Тести на фікстурі з `fee.enabled: true`: ціна змінилася, недостатньо USDT, втрачена відповідь без повторного `POST`, усі стани з 5.5.
 8. **Credits: історія.** Тип `gas_credit_top_up` і рядок у Transaction History.
 9. **Жива перевірка на test** (розділ 8), потім оновити `docs/dynamic-wallet-readiness.md`.

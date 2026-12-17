@@ -12,8 +12,16 @@ import {
   FreshnessSource,
   useFreshQueryInvalidation,
 } from "~/lib/apis/rwa/freshness";
-import { STATUS_ERROR, STATUS_SUCCESS } from "~/lib/ui/use-status-flag";
+import {
+  STATUS_CONFIRMING,
+  STATUS_ERROR,
+  STATUS_PENDING,
+  STATUS_SUCCESS,
+} from "~/lib/ui/use-status-flag";
+import { useGasPayment } from "~/providers/GasPaymentProvider/GasPaymentProvider";
 import { useActionAvailability } from "~/providers/WalletProvider/useActionAvailability";
+
+import { useOrderbookExecution } from "./useOrderbookExecution";
 
 type UseOpenOrderActionOptions = {
   assetSymbol: string;
@@ -21,7 +29,7 @@ type UseOpenOrderActionOptions = {
   order: OpenOrderItemType;
 };
 
-function getContractOrderType(side: string) {
+function getContractOrderType(side: string): "BUY" | "SELL" {
   return side.toLowerCase().includes("buy") ? "BUY" : "SELL";
 }
 
@@ -90,8 +98,11 @@ export function useOpenOrderAction({
 
   const isRefundAction = !order.can_cancel;
   const activeActionStatus = isRefundAction ? refundStatus : cancelStatus;
+  const { method } = useGasPayment();
   const availability = useActionAvailability(
-    isRefundAction ? "orderbook.refund" : "orderbook.cancel"
+    isRefundAction ? "orderbook.refund" : "orderbook.cancel",
+    // Not known yet: the popup waits for it
+    method ?? "gasless"
   );
   const unavailableReason = availability.isAllowed
     ? undefined
@@ -106,13 +117,40 @@ export function useOpenOrderAction({
     }
   }, [activeActionStatus]);
 
-  const handleOrderAction = async () => {
-    if (isRefundAction) {
-      await invokeRefundOrder();
-      return;
-    }
+  const execution = useOrderbookExecution({
+    request: isRefundAction
+      ? {
+          kind: "process_refund",
+          orderbookAddress: order.orderbook_address,
+          orders: [
+            {
+              orderId: contractActionArgs.orderId,
+              orderType: contractActionArgs.orderType,
+            },
+          ],
+        }
+      : {
+          kind: "cancel_orders",
+          orderbookAddress: order.orderbook_address,
+          orders: [
+            {
+              orderbookAddress: order.orderbook_address,
+              orderId: contractActionArgs.orderId,
+              orderType: contractActionArgs.orderType,
+            },
+          ],
+        },
+    // The order itself: its state changes while the action is processed
+    inputKey: `${order.orderbook_address}:${order.side}:${order.order_id}`,
+    isActive: isPopupOpen,
+    invokeDirect: isRefundAction ? invokeRefundOrder : invokeCancelOrder,
+    onConfirmed: () => handleAfterAction({ confirmation: null }),
+  });
 
-    await invokeCancelOrder();
+  const handleOrderAction = async () => {
+    await execution.execute();
+    // An MVRK transaction closes the popup by its status
+    if (method === "gasless") setIsPopupOpen(false);
   };
 
   return {
@@ -131,6 +169,16 @@ export function useOpenOrderAction({
       : "Are you sure you want to cancel your order?",
     popupSubmitLabel: isRefundAction ? "Claim Refund" : "Cancel Order",
     popupTitle: isRefundAction ? "Confirm Refund" : "Cancel Open Order",
+    /** Gas Credits cannot pay for this now, with the way out */
+    popupNotice: execution.unavailable,
+    popupError: execution.blocker,
+    isSubmitDisabled:
+      execution.isWaiting ||
+      Boolean(execution.unavailable || execution.blocker),
+    isSubmitting:
+      execution.isBusy ||
+      activeActionStatus === STATUS_PENDING ||
+      activeActionStatus === STATUS_CONFIRMING,
     /** Why the connected wallet cannot cancel/refund; undefined when it can */
     unavailableReason,
   };
