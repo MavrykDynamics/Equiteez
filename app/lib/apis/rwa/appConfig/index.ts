@@ -1,2 +1,2 @@
 export { fetchAppConfig, type AppConfig } from "./appConfig";
-export { useAppConfig } from "./useAppConfig";
+export { appConfigQueryOptions, useAppConfig } from "./useAppConfig";

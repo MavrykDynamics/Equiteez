@@ -291,6 +291,20 @@ export const UserProvider = ({ children }: Props) => {
     updateUserAccountStatus,
   ]);
 
+  const refetchUserBalances = useCallback(async () => {
+    if (!authenticatedUserAddress) return;
+
+    await loadInitialTzktTokensForNewlyConnectedUser({
+      userAddress: authenticatedUserAddress,
+      tokensMetadata,
+      isUsingLoader: false,
+    });
+  }, [
+    authenticatedUserAddress,
+    loadInitialTzktTokensForNewlyConnectedUser,
+    tokensMetadata,
+  ]);
+
   useEffect(() => {
     updateUserAccountStatus(userAccountStatusData);
   }, [updateUserAccountStatus, userAccountStatusData]);
@@ -395,6 +409,7 @@ export const UserProvider = ({ children }: Props) => {
       connect: connectAndLogin,
       connectWithWallet,
       refetchUserAccountStatus,
+      refetchUserBalances,
       signOut: disconnectAndLogout,
       changeUser: switchAccount,
     };
@@ -408,6 +423,7 @@ export const UserProvider = ({ children }: Props) => {
     connectAndLogin,
     connectWithWallet,
     refetchUserAccountStatus,
+    refetchUserBalances,
     disconnectAndLogout,
     switchAccount,
   ]);

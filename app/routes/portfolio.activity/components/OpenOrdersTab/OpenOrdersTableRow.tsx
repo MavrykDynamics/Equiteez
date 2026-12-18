@@ -45,7 +45,11 @@ export function OpenOrdersTableRow({ order }: OpenOrdersTableRowProps) {
     unavailableReason,
     handleOrderAction,
     isPopupOpen,
+    isSubmitDisabled,
+    isSubmitting,
     popupDescription,
+    popupError,
+    popupNotice,
     popupSubmitLabel,
     popupTitle,
   } = useOpenOrderAction({ assetSymbol, order });
@@ -136,7 +140,11 @@ export function OpenOrdersTableRow({ order }: OpenOrdersTableRowProps) {
       <CancelOrderPopup
         assetSymbol={assetSymbol}
         description={popupDescription}
+        error={popupError}
         isOpen={isPopupOpen}
+        isSubmitDisabled={isSubmitDisabled}
+        isSubmitting={isSubmitting}
+        notice={popupNotice}
         onClose={handleClosePopup}
         onSubmit={handleOrderAction}
         order={order}

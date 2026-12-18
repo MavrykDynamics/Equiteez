@@ -16,6 +16,8 @@ import {
   OperationMismatchError,
 } from "~/services/direct/expectedOperation";
 
+import { withCachedChainId } from "~/lib/utils/chainId";
+
 import { DynamicMavrykSigner } from "./DynamicMavrykSigner";
 import {
   signDigest32,
@@ -52,7 +54,7 @@ export async function createDynamicToolkit({
   expectedChainId,
   isStale,
   beforeSign,
-  createToolkit = (url) => new MavrykToolkit(url),
+  createToolkit = (url) => withCachedChainId(new MavrykToolkit(url)),
 }: CreateDynamicToolkitParams): Promise<MavrykToolkit> {
   const toolkit = createToolkit(rpcUrl);
   const chainId = await toolkit.rpc.getChainId();

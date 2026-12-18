@@ -19,6 +19,8 @@ import "react-datepicker/dist/react-datepicker.css";
 import { AppProvider } from "./providers/AppProvider/AppProvider";
 import { WalletProvider } from "./providers/WalletProvider/wallet.provider";
 import { UserProvider } from "./providers/UserProvider/user.provider";
+import { GasPaymentProvider } from "./providers/GasPaymentProvider/GasPaymentProvider";
+import { RelayProvider } from "./providers/RelayProvider/RelayProvider";
 import { TransactionsProvider } from "./providers/TransactionsProvider/TransactionsProvider";
 import { RTransactionWidgetHost } from "./providers/TransactionsProvider/components/RTransactionWidget/RTransactionWidgetHost";
 import { TransactionWidgetProvider } from "./providers/TransactionsProvider/TransactionWidgetProvider";
@@ -158,23 +160,29 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         >
                           <AssetsProvider>
                             <UserProvider>
-                              <NotificationsProvider>
-                                <NotificationsProviderListeners />
-                                <TransactionsProvider>
-                                  <EthereumProvider>
-                                    <TransactionWidgetProvider>
-                                      <RTransactionWidgetHost />
-                                      <PopupProvider>
-                                        <ConnectWalletModalProvider>
-                                          <PageLayout includeContainer={false}>
-                                            {children}
-                                          </PageLayout>
-                                        </ConnectWalletModalProvider>
-                                      </PopupProvider>
-                                    </TransactionWidgetProvider>
-                                  </EthereumProvider>
-                                </TransactionsProvider>
-                              </NotificationsProvider>
+                              <GasPaymentProvider>
+                                <NotificationsProvider>
+                                  <NotificationsProviderListeners />
+                                  <RelayProvider>
+                                    <TransactionsProvider>
+                                      <EthereumProvider>
+                                        <TransactionWidgetProvider>
+                                          <RTransactionWidgetHost />
+                                          <PopupProvider>
+                                            <ConnectWalletModalProvider>
+                                              <PageLayout
+                                                includeContainer={false}
+                                              >
+                                                {children}
+                                              </PageLayout>
+                                            </ConnectWalletModalProvider>
+                                          </PopupProvider>
+                                        </TransactionWidgetProvider>
+                                      </EthereumProvider>
+                                    </TransactionsProvider>
+                                  </RelayProvider>
+                                </NotificationsProvider>
+                              </GasPaymentProvider>
                             </UserProvider>
                           </AssetsProvider>
                         </TokensProvider>

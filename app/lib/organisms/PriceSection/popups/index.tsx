@@ -84,6 +84,16 @@ import {
   type OrderExpiryPeriodId,
 } from "../components/OrderExpiryBlock/OrderExpiryBlock";
 import { TradeConfirmationPopup } from "../components/TradeConfirmationPopup";
+import {
+  GasStationMessage,
+  LowCreditsMessage,
+} from "../components/GasStationMessage";
+import { getOrderGasLabel } from "~/lib/credits/credits.utils";
+import { useCredits } from "~/lib/credits/useCredits";
+import { getRelayNoticeForCode } from "~/lib/relay/relayFailure";
+import { AddGasCredits } from "~/templates/AddCreditsModal/AddGasCredits";
+import { useGasPayment } from "~/providers/GasPaymentProvider/GasPaymentProvider";
+import { useOrderbookExecution } from "~/hooks/useOrderbookExecution";
 import { TOASTER_UPDATE_DATA_AFTER_ACTION_DATA } from "~/providers/ToasterProvider/toaster.provider.const";
 import * as gtag from "app/utils/gtags.client";
 
@@ -156,6 +166,8 @@ const BuySellForm: FC<
 }) => {
   const { getToolkit, identity } = useWalletContext();
   const { hasOrders, userTokensBalances } = useUserContext();
+  // Only MVRK needs a network fee estimate and an MVRK balance
+  const isPaidInMvrk = useGasPayment().method === "mvrk";
 
   // A new toolkit whenever the connected wallet changes
   const walletEpoch = identity?.epoch;
@@ -740,6 +752,7 @@ const BuySellForm: FC<
   // Operation estimation effect -------------------------------------------
   useEffect(() => {
     if (
+      !isPaidInMvrk ||
       !mavrykToolkit ||
       !totalKey ||
       new BigNumber(totalKey).lte(0) ||
@@ -827,6 +840,7 @@ const BuySellForm: FC<
     hasLimitPriceTickError,
     isEmailWallet,
     isOrderDataLoading,
+    isPaidInMvrk,
     mavrykToolkit,
     orderType,
     orderValidationMessage,
@@ -836,9 +850,12 @@ const BuySellForm: FC<
   // Email wallets cannot review the fee in a wallet window: the panel is the
   // review, so trading waits for a known fee the balance covers
   const isCheckingNetworkFee =
-    isEmailWallet && !orderValidationMessage && !isOrderDataLoading;
+    isPaidInMvrk &&
+    isEmailWallet &&
+    !orderValidationMessage &&
+    !isOrderDataLoading;
   // A pending estimate is not an error: the button shows a loader instead
-  const isEstimatingFee =
+  const isEstimatingNetworkFee =
     isCheckingNetworkFee && networkFee.status === "loading";
   const networkFeeValidationMessage = (() => {
     if (!isCheckingNetworkFee) return undefined;
@@ -858,8 +875,6 @@ const BuySellForm: FC<
         return undefined;
     }
   })();
-  const tradeValidationMessage =
-    orderValidationMessage || networkFeeValidationMessage;
 
   // actual contract calls and their handlers ---------------
 
@@ -968,19 +983,89 @@ const BuySellForm: FC<
     orderType,
   ]);
 
+  const execution = useOrderbookExecution({
+    request: {
+      kind: orderType === BUY ? "place_buy_order" : "place_sell_order",
+      book: orderbookConfig,
+      order: estimateParams,
+    },
+    // Not the price of a market order: it moves with every depth poll
+    inputKey: JSON.stringify([
+      orderbookConfig.address,
+      orderType,
+      marketType,
+      amountB?.toFixed(),
+      isMarketTypeMarket ? null : limitPrice?.toFixed(),
+      orderExpiryPeriodId,
+    ]),
+    validationMessage:
+      orderValidationMessage ||
+      networkFeeValidationMessage ||
+      (hasLimitPriceTickError
+        ? "The limit price does not match the tick size."
+        : undefined),
+    invokeDirect: buySellActionCb,
+    onConfirmed: () => handleSuccessfulTransaction({ confirmation: null }),
+    hasInlineFailure: true,
+    pendingToast: memoizedToastProps.pending,
+  });
+  // Nothing to wait for before an order is entered
+  const isEstimatingFee =
+    isEstimatingNetworkFee ||
+    Boolean(total?.gt(0) && !orderValidationMessage && execution.isWaiting);
+  const permitVariant =
+    orderType === BUY ? "permitPlaceBuyOrder" : "permitPlaceSellOrder";
+  const gasLabel = getOrderGasLabel(execution.relayConfig, permitVariant);
+  const credits = useCredits(execution.method === "gasless");
+  // Only an order that costs Credits needs them; a top-up on its way is
+  // checked when the order is sent
+  const creditsTone =
+    gasLabel !== "Sponsored" && !credits.progress
+      ? credits.summary?.tone
+      : undefined;
+  const [isAddingCredits, setIsAddingCredits] = useState(false);
+  const openAddCredits = () => setIsAddingCredits(true);
+  const shortage =
+    execution.unavailable ??
+    (creditsTone === "empty"
+      ? getRelayNoticeForCode("FEE_CREDIT_REQUIRED")
+      : null);
+  const tradeValidationMessage =
+    orderValidationMessage ||
+    networkFeeValidationMessage ||
+    execution.blocker ||
+    (shortage ? (
+      <GasStationMessage notice={shortage} onAddCredits={openAddCredits} />
+    ) : undefined);
+  const gasProps =
+    execution.method === "gasless"
+      ? {
+          paymentMode: "gasless" as const,
+          gasLabel,
+          warningMessage:
+            creditsTone === "low" ? (
+              <LowCreditsMessage onAddCredits={openAddCredits} />
+            ) : undefined,
+          gasFee: ZERO,
+          // Not sent with a permit
+          orderbookFee: undefined,
+        }
+      : { gasFee, orderbookFee };
+
   const handleCloseTradeConfirmation = useCallback(() => {
     setIsTradeConfirmationOpen(false);
   }, []);
 
+  const isTradeBlocked = Boolean(tradeValidationMessage);
   const handleConfirmedBuySellAction = useCallback(() => {
     if (
       isOrderDataLoading ||
       isEstimatingFee ||
-      tradeValidationMessage ||
+      isTradeBlocked ||
       hasLimitPriceTickError
     )
       return;
-    buySellActionCb();
+    void execution.execute();
 
     const isBuyAction = orderType === BUY;
     const actionName = isMarketTypeMarket
@@ -1004,12 +1089,12 @@ const BuySellForm: FC<
       label: eventLabel,
     });
   }, [
-    buySellActionCb,
+    execution,
     isMarketTypeMarket,
     orderType,
     isOrderDataLoading,
     isEstimatingFee,
-    tradeValidationMessage,
+    isTradeBlocked,
     hasLimitPriceTickError,
   ]);
 
@@ -1029,9 +1114,10 @@ const BuySellForm: FC<
         buyStatus,
         sellStatus,
         limitBuyStatus,
-        limitSellStatus
+        limitSellStatus,
+        execution.status
       ),
-    [buyStatus, limitBuyStatus, limitSellStatus, sellStatus]
+    [buyStatus, execution.status, limitBuyStatus, limitSellStatus, sellStatus]
   );
 
   const closeOrderBook = useCallback(() => {
@@ -1153,6 +1239,12 @@ const BuySellForm: FC<
           ) : null}
         </CustomPopup>
       )}
+      {execution.method === "gasless" ? (
+        <AddGasCredits
+          isOpen={isAddingCredits}
+          onClose={() => setIsAddingCredits(false)}
+        />
+      ) : null}
       <TradeConfirmationPopup
         isOpen={!hasOrders && isTradeConfirmationOpen}
         onCancel={handleCloseTradeConfirmation}
@@ -1213,9 +1305,16 @@ const BuySellForm: FC<
               setAmount={setAmountB}
               total={total}
               tokenPrice={tokenPrice}
-              gasFee={gasFee}
+              {...gasProps}
               apy={asset.apy}
-              orderbookFee={orderbookFee}
+              failureMessage={
+                execution.failure ? (
+                  <GasStationMessage
+                    notice={execution.failure}
+                    onAddCredits={openAddCredits}
+                  />
+                ) : undefined
+              }
               status={status}
               isOrderDataLoading={isOrderDataLoading}
               validationMessage={tradeValidationMessage}
@@ -1237,9 +1336,16 @@ const BuySellForm: FC<
               orderExpiryPeriodId={orderExpiryPeriodId}
               setOrderExpiryPeriodId={setOrderExpiryPeriodId}
               total={total}
-              gasFee={gasFee}
+              {...gasProps}
               apy={asset.apy}
-              orderbookFee={orderbookFee}
+              failureMessage={
+                execution.failure ? (
+                  <GasStationMessage
+                    notice={execution.failure}
+                    onAddCredits={openAddCredits}
+                  />
+                ) : undefined
+              }
               status={status}
               isOrderDataLoading={isOrderDataLoading}
               validationMessage={tradeValidationMessage}

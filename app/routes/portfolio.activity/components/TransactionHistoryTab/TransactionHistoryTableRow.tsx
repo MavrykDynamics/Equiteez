@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { TransactionHistoryItemType } from "~/lib/apis/rwa/orders/orders.types";
+import type { AssetTransactionItemType } from "~/lib/apis/rwa/orders/orders.types";
 import Money from "~/lib/atoms/Money";
 import { RText } from "~/lib/atoms/RTypography/RText";
 import { formatOrderDate } from "~/routes/trade.$address/components/AssetTabs/OpenOrdersTab/OrderItem";
@@ -17,7 +17,7 @@ import { AssetIcon } from "~/templates/AssetIcon";
 import { useAssetMetadata } from "~/lib/metadata";
 
 type TransactionHistoryTableRowProps = {
-  transaction: TransactionHistoryItemType;
+  transaction: AssetTransactionItemType;
 };
 
 export function TransactionHistoryTableRow({

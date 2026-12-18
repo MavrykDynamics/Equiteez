@@ -1,3 +1,5 @@
+import { isAxiosError } from "axios";
+
 import { rwaApi } from "~/lib/apis/rwa/client";
 import {
   OpenOrdersSchema,
@@ -132,15 +134,33 @@ export const fetchWalletOrderHistory = async (
   OrderHistorySchema.parse(await fetchWalletTransactions(params, ORDER_TYPES));
 
 /**
- * Orders plus launchpad purchases (`primary_buy`, API v0.25.0). Their
- * `primary_payment` legs stay out: the buy's total already includes them.
+ * Orders plus launchpad purchases (`primary_buy`, API v0.25.0), and Gas
+ * Credits top-ups where they exist. The purchases' `primary_payment` legs stay
+ * out: the buy's total already includes them.
  */
-export const fetchWalletTransactionHistory = async (
-  params: WalletOrdersParams
-): Promise<TransactionHistoryResponseType> =>
-  TransactionHistorySchema.parse(
-    await fetchWalletTransactions(params, [...ORDER_TYPES, "primary_buy"])
+export const fetchWalletTransactionHistory = async ({
+  withTopUps = false,
+  ...params
+}: WalletOrdersParams & {
+  withTopUps?: boolean;
+}): Promise<TransactionHistoryResponseType> => {
+  const types = [...ORDER_TYPES, "primary_buy"];
+
+  if (withTopUps) {
+    try {
+      return TransactionHistorySchema.parse(
+        await fetchWalletTransactions(params, [...types, "gas_credit_top_up"])
+      );
+    } catch (error) {
+      // A backend without this type: the rest of the history still loads
+      if (!isAxiosError(error) || error.response?.status !== 400) throw error;
+    }
+  }
+
+  return TransactionHistorySchema.parse(
+    await fetchWalletTransactions(params, types)
   );
+};
 
 export const fetchWalletTransferHistoryResponse = async ({
   types = ["deposit", "withdrawal"],

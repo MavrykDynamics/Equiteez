@@ -36,6 +36,7 @@ export type UserContext = UserContextStateType & {
    */
   connectWithWallet: (connectWallet: () => Promise<unknown>) => Promise<void>;
   refetchUserAccountStatus: () => Promise<void>;
+  refetchUserBalances: () => Promise<void>;
   signOut: (options?: DisconnectOptions) => Promise<void>;
   changeUser: () => void;
 };

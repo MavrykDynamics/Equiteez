@@ -1,4 +1,12 @@
-import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FC,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import clsx from "clsx";
 
@@ -35,6 +43,7 @@ import {
   type OrderExpiryPeriodId,
 } from "../components/OrderExpiryBlock/OrderExpiryBlock";
 
+import type { PaymentMode } from "~/providers/WalletProvider/capabilities";
 import WalletBalanceIcon from "~/icons/wallet-balance.svg?react";
 import { EstimatingFeeLabel } from "./EstimatingFeeLabel";
 import styles from "./BuySellForm.module.css";
@@ -63,7 +72,15 @@ type BuySellLimitScreenProps = {
   setLimitPrice: React.Dispatch<React.SetStateAction<BigNumber | undefined>>;
   status: StatusFlag;
   isOrderDataLoading?: boolean;
-  validationMessage?: string;
+  validationMessage?: ReactNode;
+  /** The last attempt failed: shown, but the order can be submitted again */
+  failureMessage?: ReactNode;
+  /** Good to know; blocks nothing */
+  warningMessage?: ReactNode;
+  /** How gas is paid, for what the wallet may do; defaults to MVRK */
+  paymentMode?: PaymentMode;
+  /** Gas Credits: shown instead of a fee in MVRK */
+  gasLabel?: string;
   /** The network fee is being estimated: the button waits with a loader */
   isEstimatingFee?: boolean;
 };
@@ -89,6 +106,10 @@ export const BuySellLimitScreen: FC<BuySellLimitScreenProps> = ({
   status,
   isOrderDataLoading = false,
   validationMessage: formValidationMessage,
+  failureMessage,
+  warningMessage,
+  paymentMode,
+  gasLabel,
   isEstimatingFee = false,
 }) => {
   const { baseTokenSlug: slug } = metadata;
@@ -135,7 +156,8 @@ export const BuySellLimitScreen: FC<BuySellLimitScreenProps> = ({
 
   const isBuyAction = actionType === BUY;
   const actionAvailability = useActionAvailability(
-    isBuyAction ? "orderbook.buy" : "orderbook.sell"
+    isBuyAction ? "orderbook.buy" : "orderbook.sell",
+    paymentMode
   );
   // Why this wallet cannot trade here comes first (fee or form problems are
   // moot then); || not ??, so an empty message hides nothing
@@ -378,6 +400,7 @@ export const BuySellLimitScreen: FC<BuySellLimitScreenProps> = ({
           <FeesCard
             className={styles.summaryCard}
             gasFee={gasFee}
+            gasLabel={gasLabel}
             orderbookFee={orderbookFee}
             pricePerShare={limitPrice}
             isLimitOrder
@@ -400,6 +423,25 @@ export const BuySellLimitScreen: FC<BuySellLimitScreenProps> = ({
           </RAlert>
         </div>
       )}
+
+      {!isDisconnected && !validationMessage && failureMessage && (
+        <div className={styles.alertBlock}>
+          <RAlert type="error" header="Order Was Not Placed">
+            {failureMessage}
+          </RAlert>
+        </div>
+      )}
+
+      {!isDisconnected &&
+        !validationMessage &&
+        !failureMessage &&
+        warningMessage && (
+          <div className={styles.alertBlock}>
+            <RAlert type="warning" header="Low Gas Credits">
+              {warningMessage}
+            </RAlert>
+          </div>
+        )}
 
       {/* Mobile ticket: sticks to the bottom while the form scrolls */}
       <div className={styles.submitBar}>

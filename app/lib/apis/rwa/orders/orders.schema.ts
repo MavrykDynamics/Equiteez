@@ -103,8 +103,36 @@ export const LaunchpadBuyItemSchema = TransferHistoryItemSchema.extend({
   quote_token: QuoteTokenSchema.optional(),
 });
 
-/** Activity → Transaction History: orders and launchpad purchases */
+/** A Gas Credits top-up, projected from relay operations into the feed. */
+export const GasCreditTopUpItemSchema = z.object({
+  id: z.string(),
+  datetime: z.string(),
+  type: z.literal("gas_credit_top_up"),
+  /** `pending` for every relay state before the final one */
+  status: z.string(),
+  operation_hash: z.string().nullable(),
+  /** In whole tokens; null when the token's decimals were not recorded */
+  amount: z.number().nullable(),
+  total: z.number().nullable().optional(),
+  gas_credit_top_up: z.object({
+    operation_id: z.string(),
+    amount_units: z.string(),
+    token_decimals: z.number().nullable().optional(),
+    token_symbol: z.string().nullable().optional(),
+  }),
+});
+
+/**
+ * Activity → Transaction History: orders, launchpad purchases and Gas Credits
+ * top-ups
+ */
 export const TransactionHistorySchema = PaginationSchema.extend({
-  items: z.array(z.union([LaunchpadBuyItemSchema, OrderHistoryItemSchema])),
+  items: z.array(
+    z.union([
+      GasCreditTopUpItemSchema,
+      LaunchpadBuyItemSchema,
+      OrderHistoryItemSchema,
+    ])
+  ),
   as_of: AsOfSchema,
 });
