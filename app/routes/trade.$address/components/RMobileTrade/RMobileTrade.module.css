@@ -90,6 +90,17 @@
   outline: none;
 }
 
+/* iOS Safari draws the page under its toolbars, past the fixed viewport the
+   ticket fills: the backdrop covers that strip so the page does not show */
+.ticket::before {
+  content: "";
+  position: fixed;
+  inset: -100vh 0;
+  z-index: -1;
+  background: inherit;
+  pointer-events: none;
+}
+
 .ticketOpen {
   opacity: 1;
   visibility: visible;
