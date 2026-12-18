@@ -227,7 +227,8 @@ export const AssetHighlightSchema = z.object({
 });
 
 export const AssetsHighlightsSchema = z.object({
-  as_of: z.string(),
+  // Null when the price snapshot is unavailable; top_gainers is then empty
+  as_of: z.string().nullable(),
   top_gainers: z.array(AssetHighlightSchema),
   trending: z.array(AssetHighlightSchema),
   newly_added: z.array(AssetHighlightSchema),
