@@ -47,7 +47,6 @@ import styles from "./orderBookPopup.module.css";
 const DEFAULT_METRIC_FRACTION_DIGITS = 2;
 const MAX_METRIC_FRACTION_DIGITS = 4;
 export const ORDER_BOOK_FETCH_LIMIT = 32;
-const DEFAULT_ROWS_PER_SIDE = 16;
 const ORDER_BOOK_SUMMARY_SAMPLE_SIZE = 10;
 const SINGLE_SIDE_ROWS = 32;
 
@@ -194,9 +193,10 @@ const getVisibleRows = (
     return side === "ask" ? rows.slice(-SINGLE_SIDE_ROWS) : [];
   }
 
+  // Both sides scroll on their own, so each keeps every fetched level
   return side === "ask"
-    ? rows.slice(-DEFAULT_ROWS_PER_SIDE)
-    : rows.slice(0, DEFAULT_ROWS_PER_SIDE);
+    ? rows.slice(-SINGLE_SIDE_ROWS)
+    : rows.slice(0, SINGLE_SIDE_ROWS);
 };
 
 const withVisibleDepthPercentages = (rows: OrderBookRow[]) => {
@@ -1083,31 +1083,57 @@ export const OrderBookTable: FC<OrderBookTableProps> = ({
                 </span>
               </div>
 
-              <div className={styles.tableViewport}>
-                {selectedDisplayMode !== "both" && midRow}
+              {selectedDisplayMode === "both" ? (
+                // The price stays in the middle; each side scrolls on its own
+                <div className={styles.splitViewport}>
+                  {/* Reversed: opens at the best ask, next to the price */}
+                  <div
+                    className={clsx(styles.sideViewport, styles.askViewport)}
+                  >
+                    <OrderBookRowsSection
+                      emptyLabel="No asks"
+                      formatters={formatters}
+                      onPriceClick={onPriceClick}
+                      rows={visibleAsks}
+                      side="ask"
+                    />
+                  </div>
 
-                {selectedDisplayMode !== "buy" && (
-                  <OrderBookRowsSection
-                    emptyLabel="No asks"
-                    formatters={formatters}
-                    onPriceClick={onPriceClick}
-                    rows={visibleAsks}
-                    side="ask"
-                  />
-                )}
+                  {midRow}
 
-                {selectedDisplayMode === "both" && midRow}
+                  <div className={styles.sideViewport}>
+                    <OrderBookRowsSection
+                      emptyLabel="No bids"
+                      formatters={formatters}
+                      onPriceClick={onPriceClick}
+                      rows={visibleBids}
+                      side="bid"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className={styles.tableViewport}>
+                  {midRow}
 
-                {selectedDisplayMode !== "sell" && (
-                  <OrderBookRowsSection
-                    emptyLabel="No bids"
-                    formatters={formatters}
-                    onPriceClick={onPriceClick}
-                    rows={visibleBids}
-                    side="bid"
-                  />
-                )}
-              </div>
+                  {selectedDisplayMode === "sell" ? (
+                    <OrderBookRowsSection
+                      emptyLabel="No asks"
+                      formatters={formatters}
+                      onPriceClick={onPriceClick}
+                      rows={visibleAsks}
+                      side="ask"
+                    />
+                  ) : (
+                    <OrderBookRowsSection
+                      emptyLabel="No bids"
+                      formatters={formatters}
+                      onPriceClick={onPriceClick}
+                      rows={visibleBids}
+                      side="bid"
+                    />
+                  )}
+                </div>
+              )}
 
               <div className={styles.tableFooter}>
                 <OrderBookFooterSummaryBar

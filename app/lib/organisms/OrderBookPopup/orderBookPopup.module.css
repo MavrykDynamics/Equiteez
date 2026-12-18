@@ -315,6 +315,44 @@
   flex-shrink: 0;
 }
 
+.splitViewport {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.splitViewport > * {
+  flex-shrink: 0;
+}
+
+/* Each side takes half of what the price row leaves */
+.splitViewport > .sideViewport {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sideViewport::-webkit-scrollbar {
+  display: none;
+}
+
+.sideViewport > * {
+  flex-shrink: 0;
+}
+
+/* Starts scrolled to the bottom and keeps short asks against the price */
+.splitViewport > .askViewport {
+  flex-direction: column-reverse;
+}
+
 .tableFooter {
   flex-shrink: 0;
   padding-top: var(--r-space-3);
