@@ -14,11 +14,11 @@ describe("relay failure notice", () => {
     expect(getRelayFailureNotice(error("HTTP_ERROR"))).toBeNull();
   });
   it.each(["RELAY_UNAVAILABLE", "CONTRACT_NOT_RELAYABLE", "QUOTA_EXCEEDED"])(
-    "%s offers MVRK, not Top Up",
+    "%s does not offer Top Up",
     (code) => {
       const notice = getRelayFailureNotice(error(code));
       expect(notice?.kind).toBe("unavailable");
-      expect(notice?.message).toContain("switch to MVRK");
+      expect(notice?.message).toContain("Try again later.");
     }
   );
   it("names the quota reset time", () => {

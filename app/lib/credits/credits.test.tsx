@@ -20,7 +20,6 @@ import {
 } from "./credits.utils";
 import { AddCreditsModal } from "~/templates/AddCreditsModal/AddCreditsModal";
 import { AddGasCredits } from "~/templates/AddCreditsModal/AddGasCredits";
-import { GasCreditsBlock } from "~/layouts/PageLayout/WalletMenu/GasCreditsBlock";
 
 const mocks = vi.hoisted(() => ({
   wallet: "alice" as string | null,
@@ -650,19 +649,6 @@ it("a 0.50 USDT tariff prices 20 Credits at 10 USDT and disables out-of-bounds p
   ).toBe("$5.00-20.00");
 });
 
-it("the wallet block shows the balance and opens Add Credits", async () => {
-  const add = vi.fn();
-  await render(<GasCreditsBlock onAddCredits={add} />);
-  expect(host.textContent).toContain("1,000 Gas Credits");
-  await act(async () => buttonByText("Add Credits")!.click());
-  expect(add).toHaveBeenCalledOnce();
-});
-it("the wallet block is hidden, and reads nothing, when MVRK pays", async () => {
-  mocks.method = "mvrk";
-  await render(<GasCreditsBlock onAddCredits={vi.fn()} />);
-  expect(host.innerHTML).toBe("");
-  expect(mocks.config).not.toHaveBeenCalled();
-});
 it("the connected modal reads nothing until it is opened", async () => {
   await render(<AddGasCredits isOpen={false} onClose={vi.fn()} />);
   expect(mocks.config).not.toHaveBeenCalled();

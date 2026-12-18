@@ -1,17 +1,18 @@
 /**
  * How the connected wallet pays for orders: gasless (Gas Credits) or MVRK.
  *
- * The backend decides what the environment offers (`/app/config`) and stores
- * the user's choice (`/payment-preference`). An unknown choice stays `null`:
- * the app never falls back from gasless to spending the user's MVRK.
+ * The environment decides, not the user: `defaultPaymentMethod` of
+ * `/app/config`, and gasless when the config does not say or cannot be read.
+ * The backend also refuses gasless actions while the wallet's saved
+ * preference is MVRK, so a gasless wallet's preference is set to match.
  */
 import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
-  useState,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -22,7 +23,6 @@ import {
   savePaymentPreference,
   toPaymentPreferenceError,
 } from "~/lib/apis/rwa/paymentPreference/paymentPreference";
-import type { PaymentPreference } from "~/lib/apis/rwa/paymentPreference/paymentPreference.types";
 import { relayScope } from "~/lib/relay/relay.storage";
 import { useAuthContext } from "~/providers/AuthProvider/auth.provider";
 import { useUserContext } from "~/providers/UserProvider/user.provider";
@@ -32,23 +32,6 @@ import { useWalletContext } from "~/providers/WalletProvider/wallet.provider";
 export const paymentPreferenceQueryKey = (wallet: string | null) =>
   ["payment-preference", rwaApiUrl, wallet] as const;
 
-const LOAD_ERROR = "Payment settings could not be loaded. Try again.";
-
-const getSaveErrorMessage = (error: unknown) => {
-  switch (toPaymentPreferenceError(error).kind) {
-    case "conflict":
-      return "The payment method was changed on another device. Check it and choose again.";
-    case "unknown":
-      return "The change could not be confirmed. Check the payment method and choose again.";
-    case "unauthorized":
-      return "Sign in again to change the payment method.";
-    case "unavailable":
-      return "Payment settings are temporarily unavailable. Try again later.";
-    default:
-      return "The payment method could not be saved. Try again.";
-  }
-};
-
 function useGasPaymentOwner() {
   const { identity, getToolkit } = useWalletContext();
   const { userAddress } = useUserContext();
@@ -57,7 +40,7 @@ function useGasPaymentOwner() {
   const queryClient = useQueryClient();
   const appConfig = useQuery(appConfigQueryOptions);
 
-  // Signed in with the connected wallet: the API reads only its own choice
+  // Signed in with the connected wallet: the API reads only its own data
   const wallet =
     identity &&
     identity.address === userAddress &&
@@ -83,105 +66,63 @@ function useGasPaymentOwner() {
         })
       : null;
 
-  const methods = appConfig.data?.paymentMethods;
-  // A failed config leaves it to the saved choice; the backend enforces both
-  const isGaslessOffered = appConfig.data
-    ? Boolean(methods?.includes("gasless"))
-    : appConfig.isError;
+  // Unknown only while the config loads
+  const method: PaymentMode | null = appConfig.data
+    ? (appConfig.data.defaultPaymentMethod ?? "gasless")
+    : appConfig.isError
+      ? "gasless"
+      : null;
+  const isGaslessOffered =
+    method === "gasless" ||
+    Boolean(appConfig.data?.paymentMethods?.includes("gasless"));
+
   const preference = useQuery({
     queryKey: paymentPreferenceQueryKey(wallet),
     queryFn: ({ signal }) => fetchPaymentPreference(wallet!, signal),
-    enabled: Boolean(wallet && isGaslessOffered),
+    enabled: Boolean(wallet && method === "gasless"),
     retry: false,
   });
-  // Survives a failed background refetch
-  const saved = wallet && isGaslessOffered ? preference.data : undefined;
+  const saved = wallet ? preference.data : undefined;
+  // One attempt per saved version: a failed write is not retried in a loop
+  const syncedRef = useRef<string | null>(null);
 
-  const method: PaymentMode | null =
-    appConfig.data && !isGaslessOffered ? "mvrk" : (saved?.method ?? null);
+  useEffect(() => {
+    if (!wallet || !saved || method !== "gasless") return;
+    if (saved.method === "gasless") return;
 
-  const [saveError, setSaveError] = useState<{
-    wallet: string;
-    message: string;
-  } | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  // A ref: two clicks in one render must not send the same version twice
-  const isSavingRef = useRef(false);
+    const attempt = `${wallet}:${saved.version}`;
+    if (syncedRef.current === attempt) return;
+    syncedRef.current = attempt;
 
-  const save = useCallback(
-    async (next: PaymentMode) => {
-      if (!wallet || !saved || isSavingRef.current) return false;
+    const queryKey = paymentPreferenceQueryKey(wallet);
 
-      const queryKey = paymentPreferenceQueryKey(wallet);
-
-      isSavingRef.current = true;
-      setIsSaving(true);
-      setSaveError(null);
-
-      try {
-        queryClient.setQueryData<PaymentPreference>(
-          queryKey,
-          await savePaymentPreference(wallet, {
-            method: next,
-            expectedVersion: saved.version,
-          })
-        );
-        return true;
-      } catch (error) {
-        const { kind } = toPaymentPreferenceError(error);
-
-        if (kind === "conflict" || kind === "unknown") {
-          await queryClient.refetchQueries({ queryKey, exact: true });
-          const current = queryClient.getQueryData<PaymentPreference>(queryKey);
-
-          // A timeout may follow a committed write: it was read back
-          if (
-            kind === "unknown" &&
-            current?.method === next &&
-            (current.version > saved.version || saved.method === next)
-          ) {
-            return true;
-          }
-        }
-
-        setSaveError({ wallet, message: getSaveErrorMessage(error) });
-        return false;
-      } finally {
-        isSavingRef.current = false;
-        setIsSaving(false);
-      }
-    },
-    [queryClient, saved, wallet]
-  );
+    savePaymentPreference(wallet, {
+      method: "gasless",
+      expectedVersion: saved.version,
+    })
+      .then((next) => queryClient.setQueryData(queryKey, next))
+      .catch((error: unknown) => {
+        // Changed meanwhile, or the answer was lost: read it again; the next
+        // version gets its own attempt
+        if (
+          ["conflict", "unknown"].includes(toPaymentPreferenceError(error).kind)
+        )
+          void queryClient.refetchQueries({ queryKey, exact: true });
+        else console.warn("Could not update the saved payment method");
+      });
+  }, [method, queryClient, saved, wallet]);
 
   const { refetch } = preference;
   const reload = useCallback(() => void refetch(), [refetch]);
 
-  const hasLoadError = Boolean(
-    wallet && method === null && preference.isError && !preference.isFetching
-  );
-  const error = hasLoadError
-    ? LOAD_ERROR
-    : saveError && saveError.wallet === wallet
-      ? saveError.message
-      : null;
-
   return useMemo(
     () => ({
-      /** null until known */
+      /** null while the config loads */
       method,
-      /** Gasless may be used here: show the choice and recover its actions */
+      /** Gasless is used here, or was: its actions are followed */
       isGaslessOffered,
-      /** The user may switch between gasless and MVRK */
-      canChoose: Boolean(
-        saved && (appConfig.isError || methods?.includes("mvrk"))
-      ),
-      isLoading: Boolean(wallet && method === null && !hasLoadError),
-      isSaving,
-      error,
-      /** The choice could not be loaded: offer reload() */
-      hasLoadError,
-      save,
+      isLoading: method === null,
+      /** Reads the saved preference again, after the backend refused it */
       reload,
       /** Wallet, network and backend the relay records belong to */
       scope,
@@ -189,22 +130,7 @@ function useGasPaymentOwner() {
       chainId,
       toolkit,
     }),
-    [
-      appConfig.isError,
-      chainId,
-      error,
-      hasLoadError,
-      isGaslessOffered,
-      isSaving,
-      method,
-      methods,
-      reload,
-      save,
-      saved,
-      scope,
-      toolkit,
-      wallet,
-    ]
+    [chainId, isGaslessOffered, method, reload, scope, toolkit, wallet]
   );
 }
 

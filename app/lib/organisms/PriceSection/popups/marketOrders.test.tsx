@@ -838,7 +838,7 @@ describe("Gas Credits", () => {
     expect(mocks.estimateBuy).not.toHaveBeenCalled();
   });
 
-  it("blocks the order with a way to MVRK when gasless is unavailable", () => {
+  it("blocks the order when gasless is unavailable", () => {
     mocks.execution = {
       unavailable: notice("unavailable", "Gas Station is turned off."),
     };
@@ -846,9 +846,7 @@ describe("Gas Credits", () => {
     change("Pay with", "29");
     expect(submit().disabled).toBe(true);
     expect(text()).toContain("Gas Station is turned off.");
-    expect(container.querySelector("a")?.getAttribute("href")).toBe(
-      "/portfolio/wallet"
-    );
+    expect(container.querySelector("a")).toBeNull();
   });
 
   it("shows a failure and lets the user submit again", () => {

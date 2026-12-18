@@ -194,16 +194,14 @@ describe("Gas Credits", () => {
       unavailable: {
         kind: "unavailable",
         reason: "Gas Station is turned off right now.",
-        message: "",
+        message: "Gas Station is turned off right now. Try again later.",
       },
     };
     await render();
     await open();
     const alert = container.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain("turned off right now");
-    expect(alert?.querySelector("a")?.getAttribute("href")).toBe(
-      "/portfolio/wallet"
-    );
+    expect(alert?.querySelector("a")).toBeNull();
     expect(submitButton().disabled).toBe(true);
   });
 });

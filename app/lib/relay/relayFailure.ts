@@ -1,14 +1,15 @@
 import { RelayApiError } from "./relay.errors";
 
 export const CREDIT_SHORTAGE_MESSAGE =
-  "You’re out of Credits. Please Top Up your balance. Your order has been preserved.";
+  "You’re out of Gas Credits. Add Gas Credits to keep trading.";
 
 /**
  * What the user can do about a relay failure:
  * - credit-shortage: only FEE_CREDIT_REQUIRED; offer Top Up.
- * - unavailable: sponsor/infrastructure, unsupported contract or quota; offer
- *   an explicit MVRK choice, never Top Up.
- * - payment-mismatch: the saved method is no longer Credits; reread it.
+ * - unavailable: sponsor/infrastructure, unsupported contract or quota; never
+ *   Top Up.
+ * - payment-mismatch: the method saved on the backend was not gasless; the
+ *   app has set it again.
  */
 export type RelayFailureKind =
   | "credit-shortage"
@@ -22,8 +23,7 @@ export type RelayFailureNotice = {
   message: string;
 };
 
-const SWITCH_TO_MVRK =
-  "Try again later or switch to MVRK in Portfolio → Wallet.";
+const TRY_LATER = "Try again later.";
 
 const formatRetryAfter = (ms: number) => {
   const seconds = Math.ceil(ms / 1000);
@@ -35,7 +35,7 @@ const formatRetryAfter = (ms: number) => {
 const unavailable = (reason: string): RelayFailureNotice => ({
   kind: "unavailable",
   reason,
-  message: `${reason} ${SWITCH_TO_MVRK}`,
+  message: `${reason} ${TRY_LATER}`,
 });
 
 /** Branches on the public code, never on message text. */
@@ -53,9 +53,9 @@ export function getRelayNoticeForCode(
     case "PAYMENT_METHOD_MISMATCH":
       return {
         kind: "payment-mismatch",
-        reason: "Your saved payment method was changed to MVRK.",
+        reason: "Your payment settings were out of date and have been updated.",
         message:
-          "Your saved payment method was changed to MVRK. Review the order and submit it again.",
+          "Your payment settings were out of date and have been updated. Submit the order again.",
       };
     // Sponsor shortage and infrastructure failures are normalised to this code.
     case "RELAY_UNAVAILABLE":

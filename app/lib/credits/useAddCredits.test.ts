@@ -105,12 +105,12 @@ describe("getTopUpErrorMessage", () => {
         )
       ).toContain("don't add Gas Credits again");
   });
-  it("sends a saved MVRK preference to payment settings", () => {
+  it("explains an outdated saved method", () => {
     expect(
       getTopUpErrorMessage(
         new RelayApiError(409, "PAYMENT_METHOD_MISMATCH", "give-up")
       )
-    ).toContain("Portfolio → Wallet");
+    ).toContain("out of date");
   });
   it("uses the server message for other refusals", () => {
     expect(

@@ -12,7 +12,6 @@ type StartDeps = {
 };
 const mocks = vi.hoisted(() => ({
   method: "gasless" as string | null,
-  hasLoadError: false,
   relayError: null as string | null,
   isReady: true,
   tracking: undefined as unknown,
@@ -91,8 +90,6 @@ vi.mock("~/providers/UserProvider/user.provider", () => ({
 vi.mock("~/providers/GasPaymentProvider/GasPaymentProvider", () => ({
   useGasPayment: () => ({
     method: mocks.method,
-    hasLoadError: mocks.hasLoadError,
-    error: mocks.hasLoadError ? "Settings could not be loaded." : null,
     scope: "scope",
     wallet: "wallet",
     reload: mocks.reload,
@@ -142,7 +139,6 @@ beforeEach(async () => {
   vi.clearAllMocks();
   mocks.method = "gasless";
   mocks.kyced = true;
-  mocks.hasLoadError = false;
   mocks.relayError = null;
   mocks.isReady = true;
   mocks.tracking = undefined;
@@ -379,16 +375,10 @@ it("a market price that moved is not an edit", async () => {
   await settle(undefined, running);
   expect(mocks.confirmed).toHaveBeenCalledOnce();
 });
-it("never spends MVRK while the saved method is unknown", async () => {
+it("never spends MVRK while the method is unknown", async () => {
   mocks.method = null;
   await act(async () => root.render(<Harness />));
   expect(execution.isWaiting).toBe(true);
-  await act(async () => execution.execute());
-
-  mocks.hasLoadError = true;
-  await act(async () => root.render(<Harness />));
-  expect(execution.isWaiting).toBe(false);
-  expect(execution.blocker).toContain("could not be loaded");
   await act(async () => execution.execute());
   expect(mocks.direct).not.toHaveBeenCalled();
   expect(mocks.start).not.toHaveBeenCalled();

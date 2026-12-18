@@ -135,7 +135,7 @@ Credits (шляхи v2 від `app/layouts/PageLayout/WalletDropdown/`, у на�
 | `app/lib/organisms/PriceSection/popups/index.tsx` | режим оплати у формі |
 | `BuySellScreen.tsx`, `BuySellLimitScreen.tsx`, `FeesCard.tsx` | рядок газу, `mode` для доступності дії |
 | `app/hooks/useOpenOrderAction.ts`, `CancelOrderPopup.tsx` | скасування і refund через relay, стан завантаження |
-| `app/routes/portfolio.wallet/` | перемикач способу оплати |
+| `app/routes/portfolio.wallet/` | ~~перемикач способу оплати~~ прибрано 2026-12-18 |
 | `WalletMenu/DynamicWalletMenu/HomeView.tsx`, `WalletMenu/MavrykWalletMenu.tsx` | блок Gas Credits: баланс і кнопка, що відкриває модалку. Модалку рендеримо поза випадним меню, щоб вона не закривалася разом із ним |
 | `app/lib/apis/rwa/orders/` | тип `gas_credit_top_up` у наявному `TransactionHistorySchema` (поряд із `primary_buy`) |
 | `TransactionHistoryTab` | рядок поповнення |
@@ -160,17 +160,18 @@ Dynamic не показує вікна підтвердження, тож під
 
 ### 5.2. Який режим діє
 
-| Стан | Режим |
+Користувач спосіб оплати не вибирає: його визначає бекенд. Рішення від 2026-12-18.
+
+| `/app/config` | Режим |
 | --- | --- |
-| `paymentMethods` без `gasless` (зараз prod) або поля немає | `mvrk`, вибір приховано, `payment-preference` не запитуємо |
-| `gasless` дозволено | збережений вибір із `payment-preference` |
-| Вибір ще не завантажився | кнопка чекає |
-| Не завантажився `app/config` | збережений вибір із `payment-preference` |
-| Не завантажився вибір | помилка і Retry |
+| `defaultPaymentMethod: "gasless"` (зараз test) | газ станція |
+| `defaultPaymentMethod: "mvrk"` (зараз prod) | MVRK |
+| поля немає або запит упав | газ станція |
+| ще завантажується | кнопка чекає |
 
-Автоматично з gasless на MVRK **не перемикаємо**. Якщо relay недоступний, показуємо причину й посилання на налаштування.
+Бекенд відхиляє gasless-дії, поки збережений вибір гаманця — `mvrk`. Тому в режимі газ станції застосунок сам змінює збережений `mvrk` на `gasless`: одна спроба на версію, без повторів по колу.
 
-Окремий env-прапорець не потрібен: фічу вмикає бекенд через `paymentMethods`. Раніше ми вирішили це поле ігнорувати, тепер воно потрібне.
+Автоматично з gasless на MVRK **не перемикаємо**. Якщо газ станція недоступна, показуємо причину.
 
 ### 5.3. Доступність дій
 
@@ -210,20 +211,18 @@ Email-гаманець не показує власного підтвердже
 
 | Місце | Що показуємо |
 | --- | --- |
-| Віджет гаманця в хедері (email і Mavryk Wallet) | Блок Gas Credits: баланс і кнопка Add Credits, яка відкриває модалку. У режимі MVRK блок приховано |
-| Portfolio → Wallet | Перемикач способу оплати: `Gas Credits` / `MVRK`, зберігається одразу. Помилка текстом під ним |
+| Віджет гаманця і Portfolio → Wallet | Нічого про газ станцію (рішення від 2026-12-18) |
 | Модалка Add Credits (UI з v2) | 5 / 20 / 50 Credits або своя сума, баланс USDT, точна сума списання, Cancel / Add Credits |
 | Activity → Transaction History | Рядок Top Up: сума, hash, статус |
 | Форма Buy/Sell, gasless | Рядок `Gas Fee`: `Sponsored`, коли комісії немає, або `1 Gas Credit`. При нестачі — попередження з Add Credits. Без оцінки MVRK і перевірки балансу MVRK |
 | Форма Buy/Sell, MVRK | Як зараз |
 | Кнопка | Наявні стани Pending і Confirming |
-| Помилка relay | Наявний блок валідації + посилання на Portfolio → Wallet |
+| Помилка relay | Наявний блок валідації з причиною |
 | Попап Cancel/Refund | Кнопка з loader, попап закривається після результату |
 | Результат | Наявні toasts |
 
 Orderbook Fee для gasless у підсумок не додаємо, доки бекенд не підтвердить, хто її платить.
 
-Обмеження, яке треба показати біля вибору: withdraw і primary purchase потребують MVRK навіть у режимі Gas Credits.
 
 ## 7. Кроки
 
@@ -232,7 +231,7 @@ Orderbook Fee для gasless у підсумок не додаємо, доки �
 1. ✅ **API і чиста логіка.** Залежності, `relay`, `paymentPreference`, `lib/relay`, `chainId`, фікстури, `paymentMethods`. Поведінка застосунку не змінюється.
 2. ✅ **Permit.** `orderbookPayload`, `permitCodec`, `permitGeneration` з новим поколінням, `permit` із новим інтерфейсом підпису, `orderbookPermit`, `orderPlanValidation`. Тести: підпис Dynamic і Beacon, зміна гаманця під час підпису, невідоме покоління, `isPaused`.
 3. ✅ **Провайдери.** `GasPaymentProvider`, `RelayProvider`, звірка завислих спроб, сповіщення, `refetchUserBalances`, `root.tsx`. Тести: prod-конфіг дає лише MVRK без запиту preference; 4 × 503 розблоковується після deadline; операцію знайдено в історії.
-4. ✅ **Вибір оплати** в Portfolio → Wallet. Тести: збереження, конфлікт версій, прихований вибір.
+4. ✅ **Вибір оплати** в Portfolio → Wallet. 2026-12-18 прибрано: спосіб визначає `defaultPaymentMethod`.
 5. ✅ **Buy/Sell.** `capabilities`, `useOrderbookExecution`, форма, рядок газу. Тести: gasless не оцінює MVRK і не викликає `orderbookBuy`; MVRK працює як раніше; блокування в обидва боки.
 6. ✅ **Cancel/Refund.** `useOpenOrderAction`, попап. Тести для обох режимів.
 7. ✅ **Credits: баланс і поповнення.** `credits.utils`, `useCredits`, `useAddCredits`, модалка з v2, блок у віджеті гаманця, попередження у формі. Тести на фікстурі з `fee.enabled: true`: ціна змінилася, недостатньо USDT, втрачена відповідь без повторного `POST`, усі стани з 5.5.

@@ -98,7 +98,7 @@ export class RelayLifecycle {
     this.error =
       error instanceof Error && !(error instanceof RelayApiError)
         ? error.message
-        : "Gas Station is temporarily unavailable. Try again later or switch to MVRK in Portfolio → Wallet.";
+        : "Gas Station is temporarily unavailable. Try again later.";
     this.changed();
   }
   restore() {

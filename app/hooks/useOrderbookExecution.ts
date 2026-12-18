@@ -178,10 +178,7 @@ export function useOrderbookExecution(options: Options) {
               ? "RELAY_DISABLED"
               : "RELAY_UNAVAILABLE"
         );
-  const blocker =
-    (payment.hasLoadError ? payment.error : null) ??
-    (isGasless && !unavailable ? relay.error : null) ??
-    undefined;
+  const blocker = (isGasless && !unavailable ? relay.error : null) ?? undefined;
   const isWaiting = Boolean(
     userAddress &&
       !blocker &&
@@ -351,7 +348,7 @@ export function useOrderbookExecution(options: Options) {
       : step
         ? STATUS_PENDING
         : STATUS_IDLE) as StatusFlag,
-    /** Payment settings or relay state still loading */
+    /** The payment method or relay state still loading */
     isWaiting,
     /** Nothing can be submitted until this is resolved */
     blocker,

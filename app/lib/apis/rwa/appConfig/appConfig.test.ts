@@ -20,6 +20,7 @@ it("reads the wallet providers and payment methods, ignoring other fields", asyn
   await expect(fetchAppConfig()).resolves.toEqual({
     walletProviders: ["mavryk_extension", "dynamic"],
     paymentMethods: ["gasless", "mvrk"],
+    defaultPaymentMethod: "gasless",
   });
   expect(mocks.get).toHaveBeenCalledWith("/app/config");
 });
@@ -29,12 +30,14 @@ it("drops providers and payment methods the app does not know", async () => {
     data: {
       walletProviders: ["dynamic", "future_wallet"],
       paymentMethods: ["mvrk", "future_method"],
+      defaultPaymentMethod: "future_method",
     },
   });
 
   await expect(fetchAppConfig()).resolves.toEqual({
     walletProviders: ["dynamic"],
     paymentMethods: ["mvrk"],
+    defaultPaymentMethod: undefined,
   });
 });
 
@@ -44,5 +47,6 @@ it("leaves the fields undefined when the backend sends none", async () => {
   await expect(fetchAppConfig()).resolves.toEqual({
     walletProviders: undefined,
     paymentMethods: undefined,
+    defaultPaymentMethod: undefined,
   });
 });

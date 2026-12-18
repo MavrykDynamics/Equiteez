@@ -1,7 +1,7 @@
 /**
  * `GET /app/config` (API v0.25.0): what this environment offers. Public, no
- * token. `walletProviders` and `paymentMethods` are read; other fields are
- * ignored.
+ * token. `walletProviders`, `paymentMethods` and `defaultPaymentMethod` are
+ * read; other fields are ignored.
  */
 import { z } from "zod";
 
@@ -33,6 +33,12 @@ const AppConfigSchema = z
       .array(z.string())
       .optional()
       .transform((methods) => methods?.filter(isKnownPaymentMethod)),
+    defaultPaymentMethod: z
+      .string()
+      .optional()
+      .transform((method) =>
+        method && isKnownPaymentMethod(method) ? method : undefined
+      ),
   })
   .passthrough();
 
@@ -41,13 +47,16 @@ export type AppConfig = {
   walletProviders?: WalletProviderKind[];
   /** How this environment lets users pay for gas; undefined when not sent */
   paymentMethods?: PaymentMode[];
+  /** How users of this environment pay for gas; undefined when not sent */
+  defaultPaymentMethod?: PaymentMode;
 };
 
 export const APP_CONFIG_QUERY_KEY = "fetchAppConfig";
 
 export async function fetchAppConfig(): Promise<AppConfig> {
   const { data } = await rwaApi.get<unknown>("/app/config");
-  const { walletProviders, paymentMethods } = AppConfigSchema.parse(data);
+  const { walletProviders, paymentMethods, defaultPaymentMethod } =
+    AppConfigSchema.parse(data);
 
-  return { walletProviders, paymentMethods };
+  return { walletProviders, paymentMethods, defaultPaymentMethod };
 }
