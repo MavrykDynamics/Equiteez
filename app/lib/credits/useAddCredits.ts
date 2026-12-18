@@ -15,7 +15,7 @@ const TOP_UP_ERRORS: Record<string, string> = {
   PERMIT_EXPIRED:
     "The signature expired before it was processed. Add Gas Credits again to sign a new request.",
   PAYMENT_METHOD_MISMATCH:
-    "Your payment settings were out of date and have been updated. Add Gas Credits again.",
+    "Gas Credits can't be used with this wallet right now. Try again later.",
   PERMIT_IN_FLIGHT:
     "Another Gas Station action on this token is still processing. Try again once it finishes.",
   AMOUNT_OUT_OF_BOUNDS: "This amount is outside the allowed top-up range.",
@@ -43,7 +43,7 @@ export function useAddCredits() {
   const relay = useRelay();
   const payment = useGasPayment();
   const { runtime, isReady, isLocked, submitTopUp } = relay;
-  const { reload, scope } = payment;
+  const { scope } = payment;
   const queryClient = useQueryClient();
 
   return useCallback(
@@ -82,14 +82,9 @@ export function useAddCredits() {
         const signed = await signPreparedPermit(runtime, prepared);
         await submitTopUp(signed);
       } catch (error) {
-        if (
-          error instanceof RelayApiError &&
-          error.code === "PAYMENT_METHOD_MISMATCH"
-        )
-          reload();
         throw new Error(getTopUpErrorMessage(error));
       }
     },
-    [isLocked, isReady, queryClient, reload, runtime, scope, submitTopUp]
+    [isLocked, isReady, queryClient, runtime, scope, submitTopUp]
   );
 }

@@ -16,7 +16,7 @@ vi.mock("~/contracts/permit", () => ({
   signPreparedPermit: mocks.sign,
 }));
 vi.mock("~/providers/GasPaymentProvider/GasPaymentProvider", () => ({
-  useGasPayment: () => ({ reload: vi.fn(), scope: "scope" }),
+  useGasPayment: () => ({ scope: "scope" }),
 }));
 vi.mock("~/providers/RelayProvider/RelayProvider", () => ({
   useRelay: () => ({
@@ -105,12 +105,12 @@ describe("getTopUpErrorMessage", () => {
         )
       ).toContain("don't add Gas Credits again");
   });
-  it("explains an outdated saved method", () => {
+  it("explains a refused payment method", () => {
     expect(
       getTopUpErrorMessage(
         new RelayApiError(409, "PAYMENT_METHOD_MISMATCH", "give-up")
       )
-    ).toContain("out of date");
+    ).toContain("can't be used with this wallet");
   });
   it("uses the server message for other refusals", () => {
     expect(

@@ -8,13 +8,8 @@ export const CREDIT_SHORTAGE_MESSAGE =
  * - credit-shortage: only FEE_CREDIT_REQUIRED; offer Top Up.
  * - unavailable: sponsor/infrastructure, unsupported contract or quota; never
  *   Top Up.
- * - payment-mismatch: the method saved on the backend was not gasless; the
- *   app has set it again.
  */
-export type RelayFailureKind =
-  | "credit-shortage"
-  | "unavailable"
-  | "payment-mismatch";
+export type RelayFailureKind = "credit-shortage" | "unavailable";
 export type RelayFailureNotice = {
   kind: RelayFailureKind;
   /** Short cause; the UI appends its own call to action. */
@@ -50,13 +45,11 @@ export function getRelayNoticeForCode(
         reason: "You’re out of Gas Credits.",
         message: CREDIT_SHORTAGE_MESSAGE,
       };
+    // The backend's saved payment method is not gasless
     case "PAYMENT_METHOD_MISMATCH":
-      return {
-        kind: "payment-mismatch",
-        reason: "Your payment settings were out of date and have been updated.",
-        message:
-          "Your payment settings were out of date and have been updated. Submit the order again.",
-      };
+      return unavailable(
+        "Gas Credits can't be used with this wallet right now."
+      );
     // Sponsor shortage and infrastructure failures are normalised to this code.
     case "RELAY_UNAVAILABLE":
       return unavailable("Gas Station is temporarily unavailable.");

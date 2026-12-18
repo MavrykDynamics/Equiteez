@@ -25,7 +25,6 @@ const mocks = vi.hoisted(() => ({
   plan: { reconcile: vi.fn(), stop: vi.fn() },
   settle: null as null | ((error?: unknown) => void),
   deps: null as null | StartDeps,
-  reload: vi.fn(),
   reviewRuntime: { review: true } as never,
   loading: vi.fn(() => "toast-1"),
   hide: vi.fn(),
@@ -92,7 +91,6 @@ vi.mock("~/providers/GasPaymentProvider/GasPaymentProvider", () => ({
     method: mocks.method,
     scope: "scope",
     wallet: "wallet",
-    reload: mocks.reload,
   }),
 }));
 vi.mock("~/providers/RelayProvider/RelayProvider", () => ({
@@ -318,17 +316,12 @@ it("toasts the readable notice where it cannot be shown inline", async () => {
   expect(mocks.bug).toHaveBeenCalledOnce();
   expect(execution.failure).toBeNull();
 });
-it("rereads the saved method on a payment mismatch", async () => {
+it("treats a payment mismatch as unavailable", async () => {
   mocks.inline = true;
   await act(async () => root.render(<Harness />));
   const { running } = await start();
   await settle(relayError("PAYMENT_METHOD_MISMATCH"), running);
-  expect(mocks.reload).toHaveBeenCalledOnce();
-  expect(execution.failure?.kind).toBe("payment-mismatch");
-  // The reread switches to MVRK; the explanation stays.
-  mocks.method = "mvrk";
-  await act(async () => root.render(<Harness />));
-  expect(execution.failure?.kind).toBe("payment-mismatch");
+  expect(execution.failure?.kind).toBe("unavailable");
 });
 it("shows the processing toast only while a signed permit is relayed", async () => {
   mocks.pendingToast = { title: "Processing", message: "Waiting" };

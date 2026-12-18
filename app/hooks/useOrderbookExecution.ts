@@ -137,11 +137,7 @@ export function useOrderbookExecution(options: Options) {
 
   // A failure belongs to the order and the payment method it happened with
   useEffect(() => setFailure(null), [inputKey]);
-  useEffect(() => {
-    setFailure((previous) =>
-      previous?.kind === "payment-mismatch" ? previous : null
-    );
-  }, [payment.method]);
+  useEffect(() => setFailure(null), [payment.method]);
   // A top-up confirmed after a shortage resolves it
   useEffect(() => {
     if (failure?.kind !== "credit-shortage") return;
@@ -294,7 +290,6 @@ export function useOrderbookExecution(options: Options) {
     } catch (error) {
       const notice = getRelayFailureNotice(error);
 
-      if (notice?.kind === "payment-mismatch") payment.reload();
       if (!isMountedRef.current) return;
 
       if (notice && current.current.options.hasInlineFailure) {

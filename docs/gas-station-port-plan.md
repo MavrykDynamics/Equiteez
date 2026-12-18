@@ -31,7 +31,7 @@
 | --- | --- |
 | `GET /relay/config`, test і prod | `enabled: true`, `fee.enabled: false`, 8 orderbook. Для USDT зареєстровано лише `permitUpdateOperators`, без `permitTransfer` |
 | `GET /app/config` | test: `["gasless","mvrk"]`, за замовчуванням `gasless`. **prod: лише `["mvrk"]`** |
-| Ендпоінти relay і `payment-preference` | Існують на обох бекендах (без токена 401, неіснуючий шлях дає 404) |
+| Ендпоінти relay | Існують на обох бекендах (без токена 401, неіснуючий шлях дає 404) |
 | Пробне перенесення ядра в тимчасову копію | 4 нові помилки TypeScript, усі у двох провайдерах. Тести: 392 з 403 пройшли. 11 падінь в одному файлі, бо він рендерить старий `ConnectWallet` |
 | Хеші токенів (USDT і всі RWA) | Збігаються із зашитими у v2 |
 | **Хеші orderbook** | **Не збігаються в усіх 8** |
@@ -93,7 +93,6 @@ lambdaPlaceSellOrder   0c0e3f20182af286b4288556c7c131a7c383257f8e6df640eee1f8ed9
 | Шлях | Зміни |
 | --- | --- |
 | `app/lib/apis/rwa/relay/` | без змін |
-| `app/lib/apis/rwa/paymentPreference/` | метод `"credits"` → `"gasless"`, щоб збігався з нашим `PaymentMode` |
 | `app/lib/relay/` (крім `relay.scope.ts`) | `relay.storage`: поле `deadline`. `relayFailure`: посилання на Portfolio → Wallet замість Profile settings |
 | `app/contracts/permit.ts` | підпис через гаманець-нейтральний інтерфейс (3.2), покоління (3.1) |
 | `app/contracts/permitCodec.ts` | наш `blake2b256` |
@@ -169,7 +168,7 @@ Dynamic не показує вікна підтвердження, тож під
 | поля немає або запит упав | газ станція |
 | ще завантажується | кнопка чекає |
 
-Бекенд відхиляє gasless-дії, поки збережений вибір гаманця — `mvrk`. Тому в режимі газ станції застосунок сам змінює збережений `mvrk` на `gasless`: одна спроба на версію, без повторів по колу.
+Збережений вибір гаманця (`/wallets/{wallet}/payment-preference`) застосунок не читає і не змінює: бекенд прибирає цей роут разом із перевіркою `PAYMENT_METHOD_MISMATCH`. Якщо бекенд усе ж поверне цей код, застосунок покаже його як недоступність газ станції.
 
 Автоматично з gasless на MVRK **не перемикаємо**. Якщо газ станція недоступна, показуємо причину.
 
@@ -228,9 +227,9 @@ Orderbook Fee для gasless у підсумок не додаємо, доки �
 
 Кожен крок — окремий коміт. Після кожного: `npm run typecheck`, тести, `npm run lint`. У typecheck уже є старі помилки, нових бути не повинно.
 
-1. ✅ **API і чиста логіка.** Залежності, `relay`, `paymentPreference`, `lib/relay`, `chainId`, фікстури, `paymentMethods`. Поведінка застосунку не змінюється.
+1. ✅ **API і чиста логіка.** Залежності, `relay`, `lib/relay`, `chainId`, фікстури, `paymentMethods`. Поведінка застосунку не змінюється.
 2. ✅ **Permit.** `orderbookPayload`, `permitCodec`, `permitGeneration` з новим поколінням, `permit` із новим інтерфейсом підпису, `orderbookPermit`, `orderPlanValidation`. Тести: підпис Dynamic і Beacon, зміна гаманця під час підпису, невідоме покоління, `isPaused`.
-3. ✅ **Провайдери.** `GasPaymentProvider`, `RelayProvider`, звірка завислих спроб, сповіщення, `refetchUserBalances`, `root.tsx`. Тести: prod-конфіг дає лише MVRK без запиту preference; 4 × 503 розблоковується після deadline; операцію знайдено в історії.
+3. ✅ **Провайдери.** `GasPaymentProvider`, `RelayProvider`, звірка завислих спроб, сповіщення, `refetchUserBalances`, `root.tsx`. Тести: prod-конфіг дає лише MVRK; 4 × 503 розблоковується після deadline; операцію знайдено в історії.
 4. ✅ **Вибір оплати** в Portfolio → Wallet. 2026-12-18 прибрано: спосіб визначає `defaultPaymentMethod`.
 5. ✅ **Buy/Sell.** `capabilities`, `useOrderbookExecution`, форма, рядок газу. Тести: gasless не оцінює MVRK і не викликає `orderbookBuy`; MVRK працює як раніше; блокування в обидва боки.
 6. ✅ **Cancel/Refund.** `useOpenOrderAction`, попап. Тести для обох режимів.
