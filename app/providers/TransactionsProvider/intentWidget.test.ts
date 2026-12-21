@@ -217,6 +217,135 @@ describe("intent widget model", () => {
     expect(getIntentWidgetState(item).isTerminal).toBe(true);
   });
 
+  it("keeps a deposit going when only a surplus was refunded", () => {
+    const item = record("confirmed", {
+      phase: "FORWARDING",
+      fundingStatus: "OBSERVED",
+      providerStatus: "SUCCESS",
+      refund: {
+        status: "REPORTED",
+        amount: "10",
+        asset: "a",
+        recipient: "0x1111111111111111111111111111111111111111",
+        scope: "EXCESS",
+      },
+    });
+    expect(state(item)).toMatchObject({
+      status: "progress",
+      step: 2,
+      description: expect.stringMatching(/excess of .* refunded/),
+    });
+    expect(getIntentWidgetState(item).isTerminal).toBe(false);
+  });
+
+  it("shows the problems only the issue reports", () => {
+    const issue = (
+      code: "MINT_DELAYED" | "PROVIDER_FAILED" | "REFUND_REPORTED",
+      userAction: "WAIT" | "CONTACT_SUPPORT" | "CHECK_REFUND"
+    ) => ({ stage: "SWAP" as const, code, userAction, since: null });
+    const swap = {
+      phase: "SWAP_IN_PROGRESS",
+      fundingStatus: "OBSERVED",
+    } as const;
+    expect(
+      state(
+        record("confirmed", {
+          ...swap,
+          phase: "WRAPPED",
+          settlement: { ...operation().settlement, status: "PENDING" },
+          issue: issue("MINT_DELAYED", "WAIT"),
+        })
+      )
+    ).toMatchObject({
+      status: "progress",
+      step: 3,
+      description: expect.stringMatching(/longer than usual/),
+    });
+    expect(
+      state(
+        record("confirmed", {
+          ...swap,
+          issue: issue("PROVIDER_FAILED", "CONTACT_SUPPORT"),
+        })
+      )
+    ).toMatchObject({ status: "warning", title: "Deposit under review" });
+    expect(
+      state(
+        record("confirmed", {
+          ...swap,
+          issue: issue("REFUND_REPORTED", "CHECK_REFUND"),
+        })
+      )
+    ).toMatchObject({ status: "warning", title: "Refund reported" });
+  });
+
+  it("reads the cause from the issue, and never invites a second payment", () => {
+    const issue = (
+      stage: "DEPOSIT" | "FORWARDING",
+      code: "SWAP_UNDER_REVIEW" | "FUNDING_EXPIRED" | "FORWARDING_DELAYED",
+      userAction: "WAIT" | "CONTACT_SUPPORT" | "NEW_TRANSFER"
+    ) => ({ stage, code, userAction, since: null });
+    // Under review while a deposit was awaited: support, with the ID.
+    expect(
+      state(
+        record("confirmed", {
+          issue: issue("DEPOSIT", "SWAP_UNDER_REVIEW", "CONTACT_SUPPORT"),
+        })
+      )
+    ).toMatchObject({
+      status: "warning",
+      title: "Deposit under review",
+      description: expect.stringContaining(fixtureOperationId),
+    });
+    // The window closed before 1Click reported a deposit the wallet sent:
+    // still tracked, no new transfer offered.
+    const expired = state(
+      record("confirmed", {
+        fundingStatus: "EXPIRED",
+        issue: issue("DEPOSIT", "FUNDING_EXPIRED", "NEW_TRANSFER"),
+      })
+    );
+    expect(expired).toMatchObject({ status: "warning" });
+    expect(expired).toMatchObject({
+      description: expect.stringMatching(/late deposit is still tracked/),
+    });
+    expect(JSON.stringify(expired)).not.toMatch(/new deposit/i);
+    // A delay is read off the clock and raises no attention.
+    expect(
+      state(
+        record("confirmed", {
+          phase: "FORWARDING",
+          fundingStatus: "OBSERVED",
+          attention: "NONE",
+          issue: issue("FORWARDING", "FORWARDING_DELAYED", "WAIT"),
+        })
+      )
+    ).toMatchObject({
+      status: "progress",
+      step: 2,
+      description: expect.stringMatching(/safe at the bridge forwarder/),
+    });
+  });
+
+  it("falls back on the user action for an unknown issue code, without blocking", () => {
+    const item = record("confirmed", {
+      phase: "SWAP_IN_PROGRESS",
+      fundingStatus: "OBSERVED",
+      issue: {
+        stage: "SWAP",
+        code: "UNKNOWN",
+        userAction: "WAIT",
+        since: null,
+      },
+    });
+    expect(state(item)).toMatchObject({
+      status: "progress",
+      step: 2,
+      description: expect.stringContaining(fixtureOperationId),
+    });
+    expect(getIntentWidgetState(item).isTerminal).toBe(false);
+  });
+
   it("adds non-blocking attention copy to progress", () => {
     expect(
       state(

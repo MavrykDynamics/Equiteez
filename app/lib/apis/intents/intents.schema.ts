@@ -293,6 +293,82 @@ export const intentRefundSchema = z.object({
   asset: z.string(),
   /** The refund address, on the source network. */
   recipient: z.string(),
+  /**
+   * `FULL`: the swap itself was refunded. `EXCESS`: a surplus came back while
+   * the deposit goes on. Absent before backend v0.1.5.
+   */
+  scope: withUnknown(["FULL", "EXCESS"]).optional(),
+});
+
+/** The six stages of a 1Click transfer (backend v0.1.5). */
+export const intentStageSchema = withUnknown([
+  "QUOTE",
+  "DEPOSIT",
+  "SWAP",
+  "DELIVERY",
+  "FORWARDING",
+  "MINT",
+]);
+
+/** The closed public list of `issue.code` (new-status-events.md §6.7). */
+export const intentIssueCodes = [
+  "QUOTE_BELOW_ACCEPTED_MINIMUM",
+  "QUOTE_BELOW_BRIDGE_MINIMUM",
+  "SOURCE_ASSET_CHANGED",
+  "SETTLEMENT_ASSET_CHANGED",
+  "QUOTE_PREPARATION_EXPIRED",
+  "QUOTE_UNDER_REVIEW",
+  "QUOTE_RETRYING",
+  "FUNDING_PAUSED",
+  "FUNDING_EXPIRED",
+  "DEPOSIT_INCOMPLETE",
+  "PROVIDER_UNAVAILABLE",
+  "PROVIDER_FAILED",
+  "PROVIDER_REPORT_REJECTED",
+  "SWAP_UNDER_REVIEW",
+  "REFUND_REPORTED",
+  "CHAIN_CHECK_RETRYING",
+  "DELIVERY_UNDER_REVIEW",
+  "CUSTODY_UNDER_REVIEW",
+  "FORWARDING_DELAYED",
+  "FORWARDING_UNDER_REVIEW",
+  "MINT_DELAYED",
+  "MINT_UNDER_REVIEW",
+] as const;
+
+/**
+ * The one problem that matters most now (backend v0.1.5). Unknown values
+ * parse as "UNKNOWN" and fall back to neutral copy; they never block.
+ */
+export const intentIssueSchema = z.object({
+  stage: intentStageSchema,
+  code: withUnknown(intentIssueCodes),
+  userAction: withUnknown([
+    "WAIT",
+    "NEW_TRANSFER",
+    "CHECK_REFUND",
+    "CONTACT_SUPPORT",
+  ]),
+  /** When the problem began; null when the backend has no record of it. */
+  since: dateSchema.nullable().optional(),
+});
+
+/** Where the funds were last shown to be; not a promise of where they are. */
+export const intentFundsLocationSchema = withUnknown([
+  "NOT_OBSERVED",
+  "WITH_PROVIDER",
+  "REFUND_REPORTED",
+  "AT_FORWARDER",
+  "IN_BRIDGE",
+  "ON_MAVRYK",
+  "UNDER_REVIEW",
+]);
+
+export const intentStageProgressSchema = z.object({
+  stage: intentStageSchema,
+  state: withUnknown(["PENDING", "ACTIVE", "DONE"]),
+  enteredAt: dateSchema.nullable(),
+  completedAt: dateSchema.nullable(),
 });
 
 export const intentOperationSchema = intentOperationRequestSchema.extend({
@@ -310,6 +386,10 @@ export const intentOperationSchema = intentOperationRequestSchema.extend({
   forwarding: intentForwardingSchema,
   settlement: intentSettlementSchema,
   refund: intentRefundSchema.nullable(),
+  /** Absent before backend v0.1.5, and in records saved from it. */
+  issue: intentIssueSchema.nullable().optional(),
+  fundsLocation: intentFundsLocationSchema.optional(),
+  stages: z.array(intentStageProgressSchema).optional(),
   createdAt: dateSchema,
   updatedAt: dateSchema,
   lastCheckedAt: dateSchema.nullable(),

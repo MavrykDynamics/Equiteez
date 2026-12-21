@@ -152,14 +152,28 @@ export function IntentsQuoteView({
     : destinationAmount(preview.destinationMinAmountOut);
   const timeEstimate = formatTimeEstimate(preview.providerTimeEstimateSeconds);
 
-  const warning =
-    review.phase !== "operation"
-      ? null
-      : operationView?.status === "paused"
-        ? "Deposits are temporarily unavailable. Do not send anything. Go back and try again later."
-        : operationView?.status === "mismatch"
-          ? `The deposit service returned instructions that do not match your request (${operationView.detail}). Do not send anything.`
+  const isOperationPhase = review.phase === "operation";
+  const warning: { header: string; text: string } | null = !isOperationPhase
+    ? null
+    : operationView?.status === "paused"
+      ? {
+          header: "Nothing was sent",
+          text: "Deposits are temporarily unavailable. Do not send anything. Go back and try again later.",
+        }
+      : operationView?.status === "mismatch"
+        ? {
+            header: "Nothing was sent",
+            text: `The deposit service returned instructions that do not match your request (${operationView.detail}). Do not send anything.`,
+          }
+        : operationView?.status === "review"
+          ? { header: operationView.title, text: operationView.detail }
           : null;
+  // A waiting issue beside the normal flow, e.g. 1Click is unavailable.
+  const operationNote =
+    isOperationPhase &&
+    (operationView?.status === "preparing" || operationView?.status === "ready")
+      ? (operationView.note ?? null)
+      : null;
 
   const feeValue = (
     <RTooltip content={feeExplanation}>
@@ -205,9 +219,14 @@ export function IntentsQuoteView({
           {notice}
         </RAlert>
       )}
+      {operationNote && (
+        <RAlert header="Please wait" role="status">
+          {operationNote}
+        </RAlert>
+      )}
       {warning && (
-        <RAlert header="Nothing was sent" role="alert">
-          {warning}
+        <RAlert header={warning.header} role="alert">
+          {warning.text}
         </RAlert>
       )}
       {error && (

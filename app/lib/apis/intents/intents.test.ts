@@ -282,6 +282,55 @@ describe("HTTP client", () => {
     expect(result.attention).toBe("UNKNOWN");
   });
 
+  it("reads the v0.1.5 status fields, and operations without them", async () => {
+    const v014 = client({ status: 200, data: operation() });
+    const old = await v014.api.getOperation(
+      fixtureCapability,
+      fixtureOperationId
+    );
+    expect(old.issue).toBeUndefined();
+    expect(old.fundsLocation).toBeUndefined();
+    expect(old.stages).toBeUndefined();
+
+    const { api } = client({
+      status: 200,
+      data: {
+        ...operation(),
+        issue: {
+          stage: "FORWARDING",
+          code: "SOMETHING_NEW",
+          userAction: "WAIT",
+          since: "2026-12-14T10:16:00.000Z",
+        },
+        fundsLocation: "SOMEWHERE_NEW",
+        stages: [
+          {
+            stage: "QUOTE",
+            state: "DONE",
+            enteredAt: "2026-12-14T10:00:00.000Z",
+            completedAt: null,
+          },
+        ],
+        refund: {
+          status: "REPORTED",
+          amount: "1",
+          asset: "a",
+          recipient: "r",
+          scope: "EXCESS",
+        },
+      },
+    });
+    const result = await api.getOperation(
+      fixtureCapability,
+      fixtureOperationId
+    );
+    // Unknown values parse as UNKNOWN and never fail the read.
+    expect(result.issue).toMatchObject({ code: "UNKNOWN", userAction: "WAIT" });
+    expect(result.fundsLocation).toBe("UNKNOWN");
+    expect(result.stages?.[0]).toMatchObject({ stage: "QUOTE", state: "DONE" });
+    expect(result.refund?.scope).toBe("EXCESS");
+  });
+
   it("never wraps the axios error, whose config holds the capability", async () => {
     const failure = await client("offline")
       .api.getOperation(fixtureCapability, fixtureOperationId)

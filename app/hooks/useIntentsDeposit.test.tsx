@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   IntentsApiError,
   type IntentCredentials,
+  type IntentOperation,
   type IntentOperationRequest,
   type IntentPreviewRequest,
   type IntentsApi,
@@ -26,10 +27,13 @@ import {
   type IntentHoldings,
 } from "~/lib/intents/intentHoldings";
 import {
+  fixtureOperationId,
   fixtureOption,
   fixtureSolanaOption,
   fixtureSolanaRefund,
   memoryStorage,
+  operation as fixtureOperation,
+  record as fixtureRecord,
 } from "~/lib/intents/intents.fixtures";
 import type { EthereumContext } from "~/providers/EthereumProvider/ethereum.provider.types";
 import { IntentOperations } from "~/providers/TransactionsProvider/intentOperations";
@@ -38,7 +42,10 @@ import {
   fakeIntentWalletsContext,
 } from "~/lib/intents/wallets/intentWallet.fixtures";
 import type { IntentWalletsContext } from "~/providers/IntentWalletsProvider/IntentWalletsProvider";
-import { useIntentsDeposit } from "./useIntentsDeposit";
+import {
+  getIntentsOperationView,
+  useIntentsDeposit,
+} from "./useIntentsDeposit";
 
 const accountA = "mv19MAVgCDwzuNMWprbHrUZhznoH8n9NWGWt";
 const accountB = `mv1${"2".repeat(33)}`;
@@ -922,5 +929,66 @@ describe("direct bridge (USDT on the bridge chain)", () => {
     await act(async () => mocks.result.setAmount(new BigNumber(11)));
     expect(mocks.result.bridgeReview).toBeNull();
     expect(mocks.result.reviewError).toMatch(/cleared/);
+  });
+});
+
+describe("operation view from the backend issue", () => {
+  const view = (patch: Partial<IntentOperation>) =>
+    getIntentsOperationView(
+      fixtureRecord({
+        operationId: fixtureOperationId,
+        backend: fixtureOperation(patch),
+      }),
+      Date.parse("2026-11-13T10:00:02Z")
+    );
+  const issue = (
+    stage: "QUOTE" | "DEPOSIT",
+    code:
+      | "QUOTE_BELOW_BRIDGE_MINIMUM"
+      | "QUOTE_UNDER_REVIEW"
+      | "FUNDING_PAUSED"
+      | "PROVIDER_UNAVAILABLE",
+    userAction: "WAIT" | "NEW_TRANSFER" | "CONTACT_SUPPORT"
+  ) => ({ stage, code, userAction, since: null });
+
+  it("shows a ready deposit unchanged without an issue", () => {
+    expect(view({})).toEqual({ status: "ready" });
+  });
+
+  it("explains a rejected quote with the backend's reason", () => {
+    expect(
+      view({
+        closure: "QUOTE_REJECTED",
+        issue: issue("QUOTE", "QUOTE_BELOW_BRIDGE_MINIMUM", "NEW_TRANSFER"),
+      })
+    ).toEqual({
+      status: "rejected",
+      reason: expect.stringMatching(/larger amount/),
+    });
+  });
+
+  it("stops at a review with the operation ID, never resetting to a new quote", () => {
+    expect(
+      view({
+        closure: "QUOTE_REJECTED",
+        issue: issue("QUOTE", "QUOTE_UNDER_REVIEW", "CONTACT_SUPPORT"),
+      })
+    ).toEqual({
+      status: "review",
+      title: "Deposit under review",
+      detail: expect.stringContaining(fixtureOperationId),
+    });
+  });
+
+  it("hides the pay action on a pause, and notes a waiting issue", () => {
+    expect(view({ issue: issue("DEPOSIT", "FUNDING_PAUSED", "WAIT") })).toEqual(
+      { status: "paused" }
+    );
+    expect(
+      view({ issue: issue("DEPOSIT", "PROVIDER_UNAVAILABLE", "WAIT") })
+    ).toEqual({
+      status: "ready",
+      note: expect.stringMatching(/temporarily unavailable/),
+    });
   });
 });
