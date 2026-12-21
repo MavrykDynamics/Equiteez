@@ -26,6 +26,7 @@ import {
   hasIntentArrived,
   type IntentRecord,
 } from "~/lib/intents/intentOperation";
+import { getIntentEventOperationId } from "~/lib/intents/intentOperationEvent";
 import { getIntentsApi } from "~/lib/apis/intents";
 import { IntentOperations, type IntentSnapshot } from "./intentOperations";
 import { IntentOperationsTracker } from "./intentOperationsTracker";
@@ -263,6 +264,15 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       status === NotifierConnectionStatus.Connected && wallet === account
     );
   }, [account, reconciler, status, wallet]);
+  // Frames sent while the socket was down are not replayed: read every open
+  // operation once on each (re)connect.
+  const isIntentSocketLive =
+    Boolean(account) &&
+    status === NotifierConnectionStatus.Connected &&
+    wallet === account;
+  useEffect(() => {
+    if (isIntentSocketLive) intentTracker?.refresh();
+  }, [intentTracker, isIntentSocketLive]);
   const handleBridgeEvent = useCallback(
     (frame: NotifierEventFrame, authenticatedWallet: string) => {
       if (
@@ -275,11 +285,27 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     },
     [account, store]
   );
-  // Exactly one adapter, active for the entire authenticated session.
+  // One adapter per event type, active for the entire authenticated session.
   useNotifierEvent(
     account ? NotifierChannel.Wallet : null,
     NotifierWalletEvent.BridgeDepositUpdated,
     handleBridgeEvent
+  );
+  // A 1Click change is only a hint to read `GET /v1/operations/:id` again;
+  // the payload is never rendered (near-intents/new-status-events.md §2).
+  const handleIntentEvent = useCallback(
+    (frame: NotifierEventFrame, authenticatedWallet: string) => {
+      if (!account || authenticatedWallet !== account) return;
+      if (currentIntentStore.current !== intentStore) return;
+      const operationId = getIntentEventOperationId(frame.payload);
+      if (operationId) intentTracker?.refreshOperation(operationId);
+    },
+    [account, intentStore, intentTracker]
+  );
+  useNotifierEvent(
+    account ? NotifierChannel.Wallet : null,
+    NotifierWalletEvent.IntentOperationUpdated,
+    handleIntentEvent
   );
   const value = useMemo(
     () => ({

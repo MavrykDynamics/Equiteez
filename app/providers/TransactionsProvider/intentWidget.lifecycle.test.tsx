@@ -40,6 +40,11 @@ const mocks = vi.hoisted(() => ({
   api: null as unknown as IntentsApi,
   fetchDeposits: vi.fn(),
   success: vi.fn(),
+  handlers: new Set<(frame: unknown, wallet: string) => void>(),
+  register: (_channel: string, handler: () => void) => {
+    mocks.handlers.add(handler);
+    return () => mocks.handlers.delete(handler);
+  },
 }));
 vi.mock("~/consts/intents", async (original) => ({
   ...(await original<typeof import("~/consts/intents")>()),
@@ -59,7 +64,7 @@ vi.mock("~/providers/NotificationsProvider/NotificationsProvider", () => ({
   useNotificationsContext: () => ({
     status: NotifierConnectionStatus.Closed,
     wallet: mocks.account,
-    registerChannelHandler: vi.fn(),
+    registerChannelHandler: mocks.register,
   }),
 }));
 vi.mock("~/providers/ToasterProvider/toaster.provider", () => ({
@@ -233,6 +238,41 @@ describe("1Click operations in the global widget", () => {
     await act(async () => vi.advanceTimersByTimeAsync(5_000));
     expect(mocks.success).not.toHaveBeenCalled();
     expect(storedRecord()).toMatchObject({ announced: true });
+  });
+
+  it("reads the announced operation at once, and only for its own wallet", async () => {
+    await seedFundedOperation();
+    await render();
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    const getOperation = vi.spyOn(mocks.api, "getOperation");
+    const announce = (operationId: unknown, wallet = accountA) =>
+      act(async () => {
+        for (const handler of mocks.handlers)
+          handler(
+            {
+              type: "event",
+              channel: "wallet",
+              event_type: "INTENT_OPERATION_UPDATED",
+              event_id: "event-1",
+              occurred_at: "2026-11-13T10:00:02.000Z",
+              kind: null,
+              payload: { operationId, phase: "WRAPPED" },
+            },
+            wallet
+          );
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    const { operationId } = storedRecord();
+
+    await announce(operationId, accountB);
+    await announce("not-an-id");
+    await announce("00000000-0000-4000-8000-000000000000");
+    expect(getOperation).not.toHaveBeenCalled();
+
+    await announce(operationId);
+    expect(getOperation).toHaveBeenCalledOnce();
+    // The frame itself is never shown as state.
+    expect(intentModels()[0].state).not.toMatchObject({ step: 3 });
   });
 
   it("never shows another account's operation and does not duplicate on return", async () => {

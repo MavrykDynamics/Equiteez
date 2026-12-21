@@ -257,7 +257,7 @@ it("retains concurrent event cards through route/loading remounts", async () => 
     element.querySelectorAll('[aria-label="Bridge transaction"]')
   ).toHaveLength(2);
   expect(transactions.transactions.size).toBe(2);
-  expect(handlers.size).toBe(1);
+  expect(handlers.size).toBe(2); // bridge deposits and 1Click deposits
   expect(mocks.register).toHaveBeenCalledTimes(registrations);
 });
 
@@ -278,7 +278,7 @@ it("shows no local-only or API-only cards and resets live evidence on logout/log
   expect(element.textContent).toBe("");
   mocks.account = "wallet-a";
   await render();
-  expect(handlers.size).toBe(1);
+  expect(handlers.size).toBe(2); // bridge deposits and 1Click deposits
   expect(element.textContent).toBe("");
 });
 
