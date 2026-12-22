@@ -75,7 +75,7 @@ it("renders concurrent cards, exact non-fiat quantities without surrounding cont
   expect(html.match(/aria-label="Bridge transaction"/g)).toHaveLength(2);
   expect(html).toContain("12345678901234567890.123456789012345678");
   expect(html).toContain("Token amount");
-  expect(html).toContain("Amount unavailable");
+  expect(html).toContain("Deposit in progress");
   expect(html).toContain("Deposit Complete");
   expect(html).toContain("Deposit delayed");
   expect(html).toContain("&lt;script&gt;");
@@ -98,7 +98,6 @@ it("retains status announcements and legacy fiat props", () => {
     withRouter(
       createElement(RTransactionWidget, {
         amount: "10",
-        recipient: "wallet-a",
         state: { status: "progress", step: 2 },
       })
     )
@@ -137,9 +136,12 @@ it("renders bridge targets, unknown signer thresholds and raw units through the 
   const html = renderToStaticMarkup(
     withRouter(createElement(RTransactionWidgetHost))
   );
-  expect(html).toContain("12 source confirmations");
-  expect(html).toContain("Validators sign 1/?");
-  expect(html).toContain("12345678901234567890 raw units");
+  // Progress copy stays off the card (Figma 9050:52035): titles and steps only.
+  expect(html).toContain("Waiting for the bridge");
+  expect(html).toContain("Sending To Mavryk");
+  expect(html).not.toContain("12 source confirmations");
+  expect(html).not.toContain("Validators sign");
+  expect(html).toContain("Depositing 12345678901234567890 raw units");
   // The widget no longer links the source transaction (a640ba48).
   expect(html).toContain('data-status="waiting"');
   expect(html).not.toContain("Deposit Complete");

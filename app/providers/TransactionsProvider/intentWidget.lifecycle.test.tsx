@@ -317,7 +317,13 @@ describe("1Click operations in the global widget", () => {
     await act(async () => vi.advanceTimersByTimeAsync(90_000));
     const model = intentModels()[0];
     expect(model.state).toMatchObject({ status: "progress", step: 3 });
-    expect(element.textContent).toContain("arrival is not confirmed yet");
+    // The card shows only the steps (Figma 9050:52035); the copy stays on the model.
+    expect(model.state).toMatchObject({
+      description: expect.stringContaining("arrival is not confirmed yet"),
+    });
+    expect(
+      element.querySelector('[aria-label="Dismiss transaction"]')
+    ).not.toBeNull();
     expect(model.isTerminal).toBe(true);
     await act(async () => widgets.dismiss(model.backendId!));
     await act(async () => vi.advanceTimersByTimeAsync(400)); // exit animation
