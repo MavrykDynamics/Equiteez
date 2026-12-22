@@ -163,6 +163,26 @@ describe("USDT approval and lock execution", () => {
     });
   });
 
+  it("never reports negative confirmations when the cached head lags the receipt", async () => {
+    mockBalances(rawAmount, rawAmount);
+    // Arbitrum: the cached block number is behind the transaction's block.
+    actions.getTransactionConfirmations
+      .mockResolvedValueOnce(-15n)
+      .mockResolvedValueOnce(0n)
+      .mockResolvedValue(3n);
+    await execute();
+    const counts = progress.mock.calls
+      .map(([item]) => item.confirmations)
+      .filter((value): value is number => value !== undefined);
+    expect(counts.every((value) => value >= 0)).toBe(true);
+    expect(counts.filter((value) => value > 0)).toEqual(
+      [...counts.filter((value) => value > 0)].sort((a, b) => a - b)
+    );
+    expect(progress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "confirmed", confirmations: 3 })
+    );
+  });
+
   it("reuses sufficient allowance", async () => {
     mockBalances(rawAmount, rawAmount);
     await execute();
