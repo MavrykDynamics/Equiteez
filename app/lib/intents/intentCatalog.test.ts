@@ -1,6 +1,7 @@
 import { BigNumber } from "bignumber.js";
 import { describe, expect, it } from "vitest";
 
+import { USDT_BRIDGE } from "~/consts/usdtBridge";
 import type { IntentMetadata } from "~/lib/apis/intents";
 import { mockIntentMetadata } from "~/lib/apis/intents/intents.mock";
 import {
@@ -25,7 +26,7 @@ describe("resolveIntentCatalog", () => {
       symbol: "USDT0",
       decimals: 6,
       destination: {
-        tokenAddress: "KT1Wewg18Z8D3kjYqJqXZL1fqSGqjWe5MABE",
+        tokenAddress: USDT_BRIDGE.destinationToken.address,
         tokenId: "0",
         symbol: "wUSDT",
         decimals: 6,

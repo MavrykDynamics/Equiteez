@@ -58,6 +58,11 @@ export type IntentSourceOption = {
    * EVM token whose contract is not an EVM address.
    */
   evmToken?: "native" | `0x${string}`;
+  /**
+   * `"bridge"`: paid through the direct EVM WrapBridge (`intentBridge.ts`),
+   * not 1Click. Absent for metadata assets.
+   */
+  route?: "bridge";
 };
 
 export type IntentCatalog = {

@@ -1,3 +1,5 @@
+@import "../../../../../styles/breakpoints.css";
+
 .root {
   align-items: stretch;
   display: flex;
@@ -68,4 +70,20 @@
 
 .testingDropdownOption {
   color: var(--color-purple-500);
+}
+
+/* Mobile ticket (Figma "Trade Mobile · Ticket · Limit"): the field gets the
+   divider stroke on the white screen, and the period list opens upwards,
+   above the field, so the sticky action button doesn't cover it */
+@media (--media-tablet) {
+  .dropdownTrigger {
+    border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  }
+
+  .dropdownMenu.dropdownMenu {
+    top: auto;
+    bottom: 100%;
+    margin-top: 0;
+    margin-bottom: var(--r-space-2);
+  }
 }

@@ -8,6 +8,7 @@ export {
 export {
   fetchWalletOpenOrders,
   fetchWalletOrderHistory,
+  fetchWalletTransactionHistory,
   fetchWalletTransferHistory,
 } from "~/lib/apis/rwa/orders/orders";
 export {

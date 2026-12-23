@@ -1,11 +1,15 @@
 import { useEffect } from "react";
 
 import { RButton } from "~/lib/atoms/RButton";
-import { RSelectField } from "~/lib/molecules/RSelectField";
 import type { IntentNetwork } from "~/lib/intents/intentNetworks";
 import { useIntentWalletsContext } from "~/providers/IntentWalletsProvider/IntentWalletsProvider";
 
-import { ConnectedStatus, shortenHash, WalletGlyph } from "./DepositParts";
+import {
+  ConnectedStatus,
+  shortenHash,
+  WalletAvatar,
+  WalletCard,
+} from "./DepositParts";
 import styles from "./IntentsView.module.css";
 
 type IntentsSourceWalletFieldProps = {
@@ -15,7 +19,7 @@ type IntentsSourceWalletFieldProps = {
 };
 
 /**
- * "Send from" for Solana, NEAR, Aptos and Bitcoin: the network's own wallet,
+ * "Send From" for Solana, NEAR, Aptos and Bitcoin: the network's own wallet,
  * optional (the deposit address can be paid from any wallet or exchange).
  * The EVM wallet is connected in the wallets step instead.
  */
@@ -34,48 +38,54 @@ export function IntentsSourceWalletField({
     if (isSupported) load(family);
   }, [family, isSupported, load]);
   if (!isSupported) return null;
+  const walletIcon = account
+    ? wallets
+        .getFamily(family)
+        .wallets.find((wallet) => wallet.id === account.walletId)?.icon
+    : undefined;
 
   return (
-    <div className={styles.field}>
-      <span className={styles.fieldLabel}>Send from</span>
+    <section aria-label="Send from" className={styles.walletSection}>
+      <span className={styles.sectionTitle}>Send From</span>
       {account ? (
-        <div className={styles.walletCard}>
-          <span aria-hidden="true" className={styles.walletIcon}>
-            <WalletGlyph />
-          </span>
-          <div className={styles.walletCopy}>
-            <span className={styles.walletTitle}>
-              {shortenHash(account.address)}
-            </span>
-            <span className={styles.walletSubtitle}>
-              {account.walletName} · <ConnectedStatus />
-            </span>
-          </div>
-          <RButton
-            disabled={disabled}
-            onClick={() => void wallets.disconnect(family)}
-            size="medium"
-            tone="black"
-            variant="secondary"
-          >
-            Disconnect
-          </RButton>
-        </div>
-      ) : (
-        <RSelectField
-          aria-label={`Connect a ${network.name} wallet`}
-          disabled={disabled}
-          icon={
-            <span aria-hidden="true" className={styles.walletIcon}>
-              <WalletGlyph />
-            </span>
+        <WalletCard
+          action={
+            <RButton
+              disabled={disabled}
+              onClick={() => void wallets.disconnect(family)}
+              size="medium"
+              tone="black"
+              variant="secondary"
+            >
+              Disconnect
+            </RButton>
           }
-          isPlaceholder
-          onClick={onChooseWallet}
-          subtitle="Optional · or pay from any wallet or exchange"
-          title={`Connect a ${network.name} wallet`}
+          icon={<WalletAvatar src={walletIcon} />}
+          label={
+            <>
+              {account.walletName} <ConnectedStatus />
+            </>
+          }
+          value={shortenHash(account.address)}
+        />
+      ) : (
+        <WalletCard
+          action={
+            <RButton
+              aria-label={`Connect a ${network.name} wallet`}
+              disabled={disabled}
+              onClick={onChooseWallet}
+              size="medium"
+              tone="black"
+            >
+              Connect Wallet
+            </RButton>
+          }
+          icon={<WalletAvatar />}
+          label={`${network.name} Wallet · optional`}
+          value="Or pay from any wallet or exchange"
         />
       )}
-    </div>
+    </section>
   );
 }

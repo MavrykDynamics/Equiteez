@@ -7,7 +7,15 @@ import {
   fixtureSolanaOption,
 } from "~/lib/intents/intents.fixtures";
 import { groupIntentNetworks } from "~/lib/intents/intentGroups";
-import { getIntentTokenSubtitle, getIntentTokenTitle } from "./intentPickers";
+import {
+  emptyIntentHoldings,
+  type IntentHoldings,
+} from "~/lib/intents/intentHoldings";
+import {
+  getIntentTokenListing,
+  getIntentTokenSubtitle,
+  getIntentTokenTitle,
+} from "./intentPickers";
 
 describe("groupIntentNetworks", () => {
   it("groups assets by network in the static table order, EVM first", () => {
@@ -55,5 +63,108 @@ describe("token labels", () => {
       "Ethereum · native"
     );
     expect(getIntentTokenSubtitle(fixtureOption)).toBe("Base");
+  });
+});
+
+describe("getIntentTokenListing", () => {
+  const { options } = fixtureCatalog;
+  const byNetwork = (key: string) =>
+    options.filter((option) => option.network.key === key);
+  const [eth] = byNetwork("eth");
+  const arb = byNetwork("arb");
+  const [nearToken, zec] = byNetwork("near");
+  const keys = (listed: readonly { assetId: string }[]) =>
+    listed.map((option) => option.assetId);
+  // USDC on Base held, ETH and Arbitrum assets empty.
+  const evmHoldings = (
+    overrides: Partial<IntentHoldings> = {}
+  ): IntentHoldings => ({
+    ...emptyIntentHoldings,
+    balances: new Map<string, bigint | null>([
+      [fixtureOption.assetId, 5_000_000n],
+      [eth.assetId, 0n],
+      ...arb.map((option) => [option.assetId, 0n] as [string, bigint]),
+    ]),
+    ...overrides,
+  });
+
+  it("lists every token while nothing is known", () => {
+    const listing = getIntentTokenListing(options, emptyIntentHoldings, false);
+    expect(keys(listing.options)).toEqual(
+      keys(groupIntentNetworks(options).flatMap((group) => group.options))
+    );
+    expect(listing.canFilter).toBe(false);
+  });
+
+  it("lists only held EVM tokens, and every token of other networks", () => {
+    const listing = getIntentTokenListing(options, evmHoldings(), false);
+    const evm = listing.options.filter(
+      (option) => option.network.family === "evm"
+    );
+    expect(keys(evm)).toEqual([fixtureOption.assetId]);
+    expect(
+      listing.options.filter((option) => option.network.family !== "evm")
+    ).toHaveLength(
+      options.filter((option) => option.network.family !== "evm").length
+    );
+    expect(listing.canFilter).toBe(true);
+  });
+
+  it("keeps networks it could not read", () => {
+    const listing = getIntentTokenListing(
+      options,
+      evmHoldings({ failedNetworks: new Set(["eth"]) }),
+      false
+    );
+    expect(keys(listing.options)).toContain(eth.assetId);
+    expect(keys(listing.options)).not.toContain(arb[0].assetId);
+  });
+
+  it("shows everything on request", () => {
+    const listing = getIntentTokenListing(options, evmHoldings(), true);
+    expect(listing.options).toHaveLength(options.length);
+    expect(listing.canFilter).toBe(true);
+  });
+
+  it("reports a running scan and an empty EVM wallet", () => {
+    expect(
+      getIntentTokenListing(
+        options,
+        { ...emptyIntentHoldings, loadingNetworks: new Set(["eth"]) },
+        false
+      ).isScanning
+    ).toBe(true);
+    const empty = getIntentTokenListing(
+      options,
+      evmHoldings({
+        balances: new Map([
+          [fixtureOption.assetId, 0n],
+          [eth.assetId, 0n],
+        ]),
+      }),
+      false
+    );
+    expect(empty.isEvmScanEmpty).toBe(true);
+    expect(empty.canFilter).toBe(false);
+    expect(empty.options).toHaveLength(options.length);
+  });
+
+  it("lists only held tokens of a scanned non-EVM wallet", () => {
+    const listing = getIntentTokenListing(
+      options,
+      {
+        ...emptyIntentHoldings,
+        balances: new Map([
+          [nearToken.assetId, 1n],
+          [zec.assetId, 0n],
+        ]),
+      },
+      false
+    );
+    expect(keys(listing.options)).toContain(nearToken.assetId);
+    expect(keys(listing.options)).not.toContain(zec.assetId);
+    // EVM tokens stay listed: that wallet was not scanned.
+    expect(keys(listing.options)).toContain(eth.assetId);
+    expect(listing.canFilter).toBe(true);
   });
 });

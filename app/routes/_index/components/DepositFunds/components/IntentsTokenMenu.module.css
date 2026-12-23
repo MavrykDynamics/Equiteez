@@ -1,0 +1,116 @@
+.menu {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--r-space-3);
+}
+
+/* Symbol chips scroll sideways, as in the design. */
+.chips {
+  display: flex;
+  gap: var(--r-space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: 0 0 auto;
+  min-height: 37px;
+  padding: var(--r-space-2) var(--r-space-4);
+  color: var(--r-color-neutral-black);
+  background: var(--r-color-neutral-white);
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: var(--r-radius-pill);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  line-height: var(--r-line-height-body-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip[data-active] {
+  color: var(--r-color-neutral-white);
+  background: var(--r-color-neutral-black);
+  border-color: var(--r-color-neutral-black);
+}
+
+.chip:focus-visible,
+.row:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
+}
+
+.hint {
+  margin: 0;
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  line-height: var(--r-line-height-body-s);
+}
+
+.list {
+  display: flex;
+  max-height: 340px;
+  flex-direction: column;
+  margin: 0 calc(var(--r-space-2) * -1);
+  overflow-y: auto;
+}
+
+.row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--r-space-3);
+  padding: var(--r-space-2);
+  color: var(--r-color-neutral-black);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-radius-sm);
+  cursor: pointer;
+}
+
+.row:hover,
+.row[data-selected] {
+  background: var(--r-color-neutral-50);
+}
+
+.rowCopy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.rowTitle,
+.rowValue {
+  overflow: hidden;
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  font-weight: var(--r-font-weight-medium);
+  line-height: var(--r-line-height-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowSubtitle {
+  overflow: hidden;
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  line-height: var(--r-line-height-body-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowValue {
+  flex: 0 0 auto;
+}
+
+.menu .toggle {
+  align-self: center;
+}

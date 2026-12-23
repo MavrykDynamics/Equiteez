@@ -1,7 +1,7 @@
 /**
  * Opens the sign-in modal from anywhere (header button, trade panels).
- * Without email wallets it connects Mavryk Wallet directly, as before the
- * modal existed.
+ * When only Mavryk Wallet is offered (backend `walletProviders`, else no
+ * email wallets in this build) it connects it directly, without the modal.
  */
 import {
   createContext,
@@ -17,6 +17,7 @@ import { useUserContext } from "~/providers/UserProvider/user.provider";
 import { useWalletContext } from "~/providers/WalletProvider/wallet.provider";
 
 import { ConnectWalletModal, type SignInProgress } from "./ConnectWalletModal";
+import { useSignInOptions } from "./useSignInOptions";
 import { describeError } from "~/services/direct/guardedInjector";
 
 type OpenConnectWallet = () => void;
@@ -34,11 +35,12 @@ export function ConnectWalletModalProvider({
 }) {
   const { dynamic } = useWalletContext();
   const { connect } = useUserContext();
+  const { canUseEmail } = useSignInOptions();
   const [isOpen, setIsOpen] = useState(false);
   const [progress, setProgress] = useState<SignInProgress | null>(null);
 
   const openConnectWallet = useCallback<OpenConnectWallet>(() => {
-    if (!dynamic) {
+    if (!dynamic || !canUseEmail) {
       // Opening the extension popup must not wait for the caller
       void Promise.resolve()
         .then(connect)
@@ -50,7 +52,7 @@ export function ConnectWalletModalProvider({
     }
 
     setIsOpen(true);
-  }, [connect, dynamic]);
+  }, [canUseEmail, connect, dynamic]);
 
   // Back from "Continue with Google": the modal finishes the sign-in
   useEffect(() => {

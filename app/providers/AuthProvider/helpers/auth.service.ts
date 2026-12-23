@@ -1,3 +1,5 @@
+import { isAxiosError } from "axios";
+
 import {
   AuthRefreshRequest,
   AuthRefreshResponse,
@@ -17,6 +19,70 @@ import {
 } from "~/providers/AuthProvider/helpers/auth-sync.helpers";
 
 let refreshPromise: Promise<string> | null = null;
+
+/** The API's message for a refresh token another tab has just rotated */
+const ALREADY_ROTATED_MESSAGE = "refresh token already rotated";
+/** How long to wait for that tab to store the new pair */
+const ROTATED_PAIR_WAIT_MS = 3_000;
+const ROTATED_PAIR_POLL_MS = 100;
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * The pair another tab stored after rotating `sentRefreshToken`, or null.
+ * With `wait` (the API said "already rotated") it gives that tab a moment.
+ */
+async function readPairRotatedElsewhere(
+  sentRefreshToken: string,
+  wait: boolean
+): Promise<AuthRefreshResponse | null> {
+  const deadline = Date.now() + (wait ? ROTATED_PAIR_WAIT_MS : 0);
+
+  for (;;) {
+    const { accessToken, refreshToken } = await getAuthTokensFromStorage();
+
+    if (accessToken && refreshToken && refreshToken !== sentRefreshToken) {
+      return { accessToken, refreshToken };
+    }
+    if (Date.now() >= deadline) return null;
+
+    await sleep(ROTATED_PAIR_POLL_MS);
+  }
+}
+
+/**
+ * How a failed refresh ends (API v0.25.0):
+ * - 401 after another tab rotated the token: use the pair it stored
+ * - 400 / 401 otherwise (expired, signed out, reuse): the session is over
+ * - anything else (503, network): the session stays; the caller may retry
+ */
+async function recoverFromRefreshError(
+  error: unknown,
+  sentRefreshToken: string
+): Promise<AuthRefreshResponse> {
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+
+  if (status === 401) {
+    const data: unknown = isAxiosError(error) ? error.response?.data : null;
+    const isAlreadyRotated =
+      typeof data === "object" &&
+      data !== null &&
+      (data as { error?: unknown }).error === ALREADY_ROTATED_MESSAGE;
+    const pair = await readPairRotatedElsewhere(
+      sentRefreshToken,
+      isAlreadyRotated
+    );
+
+    if (pair) return pair;
+  }
+
+  if (status === 400 || status === 401) {
+    await clearTokensAndExpireSession();
+  }
+
+  throw error;
+}
 
 async function clearTokensAndExpireSession() {
   await clearAuthTokensFromStorage();
@@ -52,8 +118,7 @@ export async function refreshAuthTokens(params: AuthRefreshRequest = {}) {
 
     return parsed;
   } catch (error) {
-    await clearTokensAndExpireSession();
-    throw error;
+    return recoverFromRefreshError(error, refreshToken);
   }
 }
 

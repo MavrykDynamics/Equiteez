@@ -1,5 +1,5 @@
 import type { IntentSourceOption } from "./intentCatalog";
-import { INTENT_NETWORKS, type IntentNetwork } from "./intentNetworks";
+import { INTENT_PICKER_NETWORKS, type IntentNetwork } from "./intentNetworks";
 
 /** A source network with the assets offered on it now. */
 export type IntentNetworkGroup = {
@@ -15,8 +15,9 @@ export const getIntentSymbols = (options: readonly IntentSourceOption[]) => [
 ];
 
 /**
- * Groups the source assets by network. Networks follow the static table
- * order (EVM first); assets keep metadata order. Networks without assets are
+ * Groups the source assets by network. Networks follow the picker order
+ * (the direct bridge, then the static table, EVM first); assets keep
+ * metadata order. Networks without assets are
  * left out: metadata already drops everything unavailable.
  */
 export function groupIntentNetworks(
@@ -28,7 +29,7 @@ export function groupIntentNetworks(
     group.push(option);
     groups.set(option.network.key, group);
   }
-  return INTENT_NETWORKS.flatMap((network) => {
+  return INTENT_PICKER_NETWORKS.flatMap((network) => {
     const group = groups.get(network.key);
     return group
       ? [{ network, symbols: getIntentSymbols(group), options: group }]

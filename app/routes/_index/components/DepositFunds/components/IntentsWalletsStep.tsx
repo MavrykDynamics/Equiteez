@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import { RButton } from "~/lib/atoms/RButton";
 import { REthereumWalletDropdown } from "~/lib/organisms/REthereumWalletDropdown";
 import type { EthereumContext } from "~/providers/EthereumProvider/ethereum.provider.types";
@@ -8,7 +6,8 @@ import {
   AccountAvatar,
   ConnectedStatus,
   shortenHash,
-  WalletGlyph,
+  WalletAvatar,
+  WalletCard,
 } from "./DepositParts";
 import styles from "./IntentsView.module.css";
 
@@ -16,53 +15,30 @@ type IntentsWalletsStepProps = {
   ethereumWallet: EthereumContext;
   /** Connector name of the external wallet, e.g. "MetaMask". */
   walletName: string | undefined;
+  /** Connector logo of the external wallet, when it has one. */
+  walletIcon?: string;
   recipient: string | null;
   /** What the connected EVM wallet holds ("Found balances on Base."). */
   holdingsHint?: string | null;
+  /** 1Click is off: only the direct bridge, sent from the EVM wallet. */
+  isBridgeOnly?: boolean;
   isMavrykBusy: boolean;
   onConnectMavryk: () => Promise<void> | void;
   onContinue: () => void;
 };
 
-function WalletCard({
-  icon,
-  title,
-  subtitle,
-  action,
-}: {
-  icon: ReactNode;
-  title: ReactNode;
-  subtitle: ReactNode;
-  action?: ReactNode;
-}) {
-  return (
-    <div className={styles.walletCard}>
-      {icon}
-      <div className={styles.walletCopy}>
-        <span className={styles.walletTitle}>{title}</span>
-        <span className={styles.walletSubtitle}>{subtitle}</span>
-      </div>
-      {action}
-    </div>
-  );
-}
-
-const walletIcon = (
-  <span aria-hidden="true" className={styles.walletIcon}>
-    <WalletGlyph />
-  </span>
-);
-
 /**
- * Step 1: the Equiteez account (required) and, optionally, an EVM wallet to
- * send from in one click. Any other wallet or exchange can pay the deposit
- * address instead.
+ * Step 1. Connect: the Mavryk (Equiteez) wallet that receives (required) and,
+ * optionally, an EVM wallet to send from in one click. Any other wallet or
+ * exchange can pay the deposit address instead.
  */
 export function IntentsWalletsStep({
   ethereumWallet,
   walletName,
+  walletIcon,
   recipient,
   holdingsHint,
+  isBridgeOnly = false,
   isMavrykBusy,
   onConnectMavryk,
   onContinue,
@@ -71,18 +47,19 @@ export function IntentsWalletsStep({
   const isWalletBusy = isConnecting || isReconnecting;
   const isReady = Boolean(recipient);
   const hint = !recipient
-    ? "Connect your Equiteez wallet to receive the deposit."
-    : userAddress
-      ? `Ready. ${holdingsHint ? `${holdingsHint} ` : ""}Next, choose what to send.`
-      : "Optional: connect an EVM wallet to send in one click. Paying with SOL, BTC, NEAR or APT? Connect that wallet in the next step, or pay from any wallet or exchange.";
+    ? userAddress
+      ? "Connect your Mavryk wallet to continue."
+      : "Connect both wallets to get started."
+    : !userAddress
+      ? isBridgeOnly
+        ? "Your Mavryk wallet is ready. Connect the wallet you're sending from."
+        : "Your Mavryk wallet is ready. Connect the wallet you're sending from, or continue to pay from another network or an exchange."
+      : holdingsHint;
 
   return (
     <div className={styles.step}>
       <section aria-label="Send from" className={styles.walletSection}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionTitle}>Send from</span>
-          <span className={styles.sectionHint}>Optional · EVM wallet</span>
-        </div>
+        <span className={styles.sectionTitle}>Send from</span>
         {userAddress ? (
           <WalletCard
             action={
@@ -96,13 +73,13 @@ export function IntentsWalletsStep({
                 Disconnect
               </RButton>
             }
-            icon={walletIcon}
-            subtitle={
+            icon={<WalletAvatar src={walletIcon} />}
+            label={
               <>
-                {walletName ?? "External wallet"} · <ConnectedStatus />
+                {walletName ?? "External wallet"} <ConnectedStatus />
               </>
             }
-            title={shortenHash(userAddress)}
+            value={shortenHash(userAddress)}
           />
         ) : (
           <WalletCard
@@ -112,27 +89,24 @@ export function IntentsWalletsStep({
                 triggerClassName={styles.connectTrigger}
               />
             }
-            icon={walletIcon}
-            subtitle="Or pay from any wallet later"
-            title={isWalletBusy ? "Connecting…" : "Not connected"}
+            icon={<WalletAvatar />}
+            label="Any Wallet"
+            value={isWalletBusy ? "Connecting…" : "Not Connected"}
           />
         )}
       </section>
 
-      <section aria-label="Receive to" className={styles.walletSection}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionTitle}>Receive to</span>
-          <span className={styles.sectionHint}>Your account</span>
-        </div>
+      <section aria-label="Deposit to" className={styles.walletSection}>
+        <span className={styles.sectionTitle}>Deposit to</span>
         {recipient ? (
           <WalletCard
             icon={<AccountAvatar />}
-            subtitle={
+            label={
               <>
-                Equiteez wallet · Mavryk · <ConnectedStatus />
+                Your Mavryk Wallet <ConnectedStatus />
               </>
             }
-            title={shortenHash(recipient)}
+            value={shortenHash(recipient)}
           />
         ) : (
           <WalletCard
@@ -143,17 +117,21 @@ export function IntentsWalletsStep({
                 size="medium"
                 tone="black"
               >
-                Connect
+                Connect Wallet
               </RButton>
             }
-            icon={walletIcon}
-            subtitle="Equiteez wallet · Mavryk"
-            title="Not connected"
+            icon={<WalletAvatar />}
+            label="Your Mavryk Wallet"
+            value="Not Connected"
           />
         )}
       </section>
 
-      <p className={styles.hint}>{hint}</p>
+      {hint && (
+        <p className={styles.hint} data-align="center">
+          {hint}
+        </p>
+      )}
 
       <RButton
         className={styles.primaryAction}

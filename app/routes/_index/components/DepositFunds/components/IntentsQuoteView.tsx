@@ -27,12 +27,15 @@ import {
 import { RAlert } from "~/templates/Alert/RAlert";
 
 import {
+  AccountAvatar,
   CopyableAddress,
   DepositModalHeader,
   DetailRow,
   DotsLoader,
+  feeExplanation,
+  ReviewCard,
+  RouteCard,
   shortenHash,
-  TransferSummary,
   ValueWithIcon,
 } from "./DepositParts";
 import styles from "./IntentsQuoteView.module.css";
@@ -54,15 +57,30 @@ type IntentsQuoteViewProps = {
   onBack: () => void;
   onClose: () => void;
   isBackDisabled?: boolean;
+  /** Connector name of the EVM wallet, e.g. "MetaMask". */
+  walletName?: string;
   /** Send actions; shown once the deposit address is published. */
   fundingSlot?: ReactNode;
+  /**
+   * The reviewed wallet sends the deposit: Confirm goes straight to the
+   * wallet prompt, and the deposit address screen is skipped.
+   */
+  isWalletSend?: boolean;
+  /** The wallet is being asked to send. */
+  isFunding?: boolean;
+  /** Last wallet send failure, e.g. a rejected request. */
+  fundingError?: string | null;
+  /** Asks the wallet again after a rejection. */
+  onFund?: () => Promise<void> | void;
+  /** Opens the deposit address to pay from another wallet or exchange. */
+  onShowAddress?: () => void;
 };
 
-const feeExplanation =
-  "1Click's fee is included in the amount you receive. You pay the source network fee; forwarding to the bridge is sponsored.";
-
 /**
- * Review of a 1Click request, then the deposit screen (backend.md §8, §9):
+ * Review of a 1Click request (collapsible card, as in the design). With a
+ * connected wallet, Confirm creates the operation and the wallet is asked to
+ * send it right away. Otherwise, or after "Pay from another wallet", the
+ * deposit screen follows (backend.md §8, §9):
  * network, exact amount, deposit address with QR code, memo, countdown to
  * `fundingExpiresAt` and the refund address, so the user can pay from any
  * wallet or exchange. Every phase renders here: local review → creating →
@@ -79,7 +97,13 @@ export function IntentsQuoteView({
   onBack,
   onClose,
   isBackDisabled = false,
+  walletName,
   fundingSlot,
+  isWalletSend = false,
+  isFunding = false,
+  fundingError = null,
+  onFund,
+  onShowAddress,
 }: IntentsQuoteViewProps) {
   const { option, settlement, request, preview } = review;
   const { asset, network } = option;
@@ -90,25 +114,35 @@ export function IntentsQuoteView({
     `${formatRawAmount(raw, settlement.decimals)} ${destination.symbol}`;
   const destinationAmount = (raw: string) =>
     `${formatRawAmount(raw, destination.decimals)} ${destination.symbol}`;
-  const instructions =
+  const readyInstructions =
     operationView?.status === "ready"
       ? record?.backend?.fundingInstructions
       : null;
+  // A wallet send never shows the deposit address screen.
+  const instructions = isWalletSend ? null : readyInstructions;
   const isCreating = review.phase === "creating";
-  const sourceIcon = (size: "small" | "xlarge") => (
+  const sourceIcon = (
     <RTokenIcon
       label={asset.symbol}
-      size={size}
+      size="small"
       src={getIntentTokenIcon(asset.symbol, asset.coingeckoId)}
     />
   );
-  const destinationIcon = (
+  const destinationIcon = (size: "small" | "large") => (
     <RTokenIcon
       label={destination.symbol}
-      size="small"
+      size={size}
       src={getIntentTokenIcon(destination.symbol)}
     />
   );
+  // The wallet that sends: reviewed with the request, kept by the record.
+  const wallet = review.sourceWallet;
+  const fromAddress =
+    typeof wallet === "string" ? wallet : (wallet?.address ?? null);
+  const fromName =
+    typeof wallet === "string"
+      ? (record?.sourceWalletName ?? walletName ?? "Wallet")
+      : wallet?.walletName;
   const amountIn = instructions?.amount ?? request.amountIn;
   const expected = instructions
     ? settlementAmount(instructions.bridgeableAmountOut)
@@ -118,108 +152,315 @@ export function IntentsQuoteView({
     : destinationAmount(preview.destinationMinAmountOut);
   const timeEstimate = formatTimeEstimate(preview.providerTimeEstimateSeconds);
 
-  const warning =
-    review.phase !== "operation"
-      ? null
-      : operationView?.status === "paused"
-        ? "Deposits are temporarily unavailable. Do not send anything. Go back and try again later."
-        : operationView?.status === "mismatch"
-          ? `The deposit service returned instructions that do not match your request (${operationView.detail}). Do not send anything.`
+  const isOperationPhase = review.phase === "operation";
+  const warning: { header: string; text: string } | null = !isOperationPhase
+    ? null
+    : operationView?.status === "paused"
+      ? {
+          header: "Nothing was sent",
+          text: "Deposits are temporarily unavailable. Do not send anything. Go back and try again later.",
+        }
+      : operationView?.status === "mismatch"
+        ? {
+            header: "Nothing was sent",
+            text: `The deposit service returned instructions that do not match your request (${operationView.detail}). Do not send anything.`,
+          }
+        : operationView?.status === "review"
+          ? { header: operationView.title, text: operationView.detail }
           : null;
+  // A waiting issue beside the normal flow, e.g. 1Click is unavailable.
+  const operationNote =
+    isOperationPhase &&
+    (operationView?.status === "preparing" || operationView?.status === "ready")
+      ? (operationView.note ?? null)
+      : null;
 
-  return (
-    <div className={styles.screen}>
+  const feeValue = (
+    <RTooltip content={feeExplanation}>
+      <span
+        aria-label={`Fee. ${feeExplanation}`}
+        className={styles.fee}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+      >
+        {preview.withdrawFee && preview.withdrawFee !== "0"
+          ? `${formatRawAmount(preview.withdrawFee, settlement.decimals)} ${settlement.symbol}`
+          : "Included"}
+        <RIcon name="info" size="small" />
+      </span>
+    </RTooltip>
+  );
+  const networkValue = (
+    <ValueWithIcon
+      icon={
+        <RTokenIcon
+          label={network.name}
+          size="small"
+          src={getIntentNetworkIcon(network.key)}
+        />
+      }
+    >
+      {network.name}
+    </ValueWithIcon>
+  );
+  const fromValue = fromAddress
+    ? `${shortenHash(fromAddress)} · ${fromName}`
+    : "Any wallet or exchange";
+  const hasRefundFee = Boolean(preview.refundFee && preview.refundFee !== "0");
+  // Refunds go back to the sending wallet; only another address is shown.
+  const isRefundElsewhere =
+    !fromAddress ||
+    fromAddress.toLowerCase() !== request.refundAddress.toLowerCase();
+
+  const alerts = (
+    <>
+      {notice && (
+        <RAlert header="Price updated" role="status">
+          {notice}
+        </RAlert>
+      )}
+      {operationNote && (
+        <RAlert header="Please wait" role="status">
+          {operationNote}
+        </RAlert>
+      )}
+      {warning && (
+        <RAlert header={warning.header} role="alert">
+          {warning.text}
+        </RAlert>
+      )}
+      {error && (
+        <RAlert header="Something went wrong" role="alert" type="error">
+          {error}
+        </RAlert>
+      )}
+    </>
+  );
+
+  const header = (
+    <>
       <DepositModalHeader
         isBackDisabled={isCreating || isBackDisabled}
         onBack={onBack}
         onClose={onClose}
-        title={instructions ? "Send your deposit" : "Review deposit"}
+        title={instructions ? "Send Your Deposit" : "Review Deposit"}
       />
 
-      <TransferSummary
-        amount={sourceAmount(amountIn)}
-        amountCaption={`on ${network.name}`}
-        recipient={request.recipient}
-        recipientCaption="Your Equiteez wallet on Mavryk"
-        tokenIcon={sourceIcon("xlarge")}
+      <RouteCard
+        from={{
+          icon: destinationIcon("large"),
+          label: "Receiving",
+          value: expected,
+        }}
+        to={{
+          icon: <AccountAvatar />,
+          label: "To",
+          value: shortenHash(request.recipient),
+        }}
       />
+    </>
+  );
 
-      {instructions && (
-        <>
-          <div className={styles.qr}>
-            <QRCode
-              aria-label={`QR code for the ${network.name} deposit address`}
-              role="img"
-              size={146}
-              value={instructions.depositAddress}
-            />
-          </div>
-          <RAlert header={`Send exactly ${sourceAmount(instructions.amount)}`}>
-            Send it on {network.name} before the timer runs out. An exchange
-            that deducts a withdrawal fee delivers less, and 1Click then refunds
-            instead of swapping.
-            {instructions.depositMemo &&
-              " Include the memo below, or the deposit cannot be credited."}
+  if (!instructions) {
+    const isOperation = review.phase === "operation";
+    const sendFailure =
+      isWalletSend &&
+      isOperation &&
+      !isFunding &&
+      (record?.fundingState === "rejected" ||
+        (record?.fundingState === "not_started" && Boolean(fundingError)))
+        ? (fundingError ?? record?.fundingError ?? null)
+        : null;
+    const canRetry = Boolean(
+      isWalletSend &&
+        isOperation &&
+        !isFunding &&
+        operationView?.status === "ready" &&
+        (record?.fundingState === "rejected" ||
+          record?.fundingState === "not_started") &&
+        (sendFailure || record?.fundingState === "rejected")
+    );
+    const isBusy = isCreating || (isOperation && !canRetry && !warning);
+
+    return (
+      <div className={styles.screen}>
+        {header}
+
+        <ReviewCard
+          details={
+            <>
+              <DetailRow label="From">{fromValue}</DetailRow>
+              <DetailRow label="Network">{networkValue}</DetailRow>
+              <DetailRow label="Fee">{feeValue}</DetailRow>
+              <DetailRow label="Max slippage">
+                {formatBps(request.slippageBps)}
+              </DetailRow>
+              {timeEstimate && (
+                <DetailRow label="Estimated Time">{timeEstimate}</DetailRow>
+              )}
+              {isRefundElsewhere && (
+                <DetailRow label="Refunds go to">
+                  <CopyableAddress
+                    address={request.refundAddress}
+                    label="refund address"
+                  />
+                </DetailRow>
+              )}
+              {hasRefundFee && preview.refundFee && (
+                <DetailRow label="Refund fee (only if refunded)">
+                  {sourceAmount(preview.refundFee)}
+                </DetailRow>
+              )}
+            </>
+          }
+          label="Deposit request"
+          summary={
+            <>
+              <DetailRow label="You Send">
+                <ValueWithIcon icon={sourceIcon}>
+                  {sourceAmount(amountIn)}
+                </ValueWithIcon>
+              </DetailRow>
+              <DetailRow label="Minimum Received">
+                <ValueWithIcon icon={destinationIcon("small")}>
+                  {minimum}
+                </ValueWithIcon>
+              </DetailRow>
+            </>
+          }
+        />
+
+        {alerts}
+        {sendFailure && (
+          <RAlert header="Transfer not sent" role="alert" type="error">
+            {sendFailure}
           </RAlert>
-        </>
-      )}
+        )}
+
+        <div className={styles.actions}>
+          {isBusy ? (
+            <RButton
+              aria-busy="true"
+              className={styles.action}
+              disabled
+              iconLeft={<DotsLoader />}
+              size="large"
+              tone="black"
+            >
+              {isWalletSend
+                ? "Confirm In Your Wallet"
+                : "Preparing your deposit address…"}
+            </RButton>
+          ) : (
+            <RButton
+              className={styles.action}
+              disabled={isOperation && !canRetry}
+              onClick={canRetry ? onFund : onConfirm}
+              size="large"
+              tone="black"
+            >
+              Confirm Deposit
+            </RButton>
+          )}
+          {canRetry && onShowAddress && (
+            <button
+              className={styles.textAction}
+              onClick={onShowAddress}
+              type="button"
+            >
+              Pay from another wallet
+            </button>
+          )}
+          <p className={styles.caption} role={isBusy ? "status" : undefined}>
+            {isBusy && isWalletSend ? (
+              isFunding ? (
+                `Approve the ${sourceAmount(amountIn)} transfer in your wallet.`
+              ) : (
+                "Preparing your deposit…"
+              )
+            ) : isWalletSend ? (
+              <>
+                Transfers are irreversible.
+                <br />
+                Tokens arrive in your Mavryk wallet automatically.
+              </>
+            ) : (
+              <>
+                Nothing is sent yet. Next you get the deposit address and send
+                the exact amount; a price below your minimum is rejected.
+                <br />
+                Tokens arrive in your Mavryk wallet automatically.
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Deposit address screen: pay from any wallet or exchange.
+  return (
+    <div className={styles.screen}>
+      {header}
+
+      <div className={styles.qr}>
+        <QRCode
+          aria-label={`QR code for the ${network.name} deposit address`}
+          role="img"
+          size={146}
+          value={instructions.depositAddress}
+        />
+      </div>
+      <RAlert header={`Send exactly ${sourceAmount(instructions.amount)}`}>
+        Send it on {network.name} before the timer runs out. An exchange that
+        deducts a withdrawal fee delivers less, and 1Click then refunds instead
+        of swapping.
+        {instructions.depositMemo &&
+          " Include the memo below, or the deposit cannot be credited."}
+      </RAlert>
 
       <hr className={styles.divider} />
 
       <dl aria-label="Deposit route" className={styles.rows}>
-        <DetailRow label="Network">
-          <ValueWithIcon
-            icon={
-              <RTokenIcon
-                label={network.name}
-                size="small"
-                src={getIntentNetworkIcon(network.key)}
-              />
-            }
-          >
-            {network.name}
-          </ValueWithIcon>
+        <DetailRow label="From">{fromValue}</DetailRow>
+        <DetailRow label="Network">{networkValue}</DetailRow>
+        <DetailRow label="Amount to send">
+          <CopyableAddress
+            address={fromRawAmount(
+              instructions.amount,
+              asset.decimals
+            ).toFixed()}
+            isFull
+            label="exact amount"
+          />
         </DetailRow>
-        {instructions && (
-          <>
-            <DetailRow label="Amount to send">
-              <CopyableAddress
-                address={fromRawAmount(
-                  instructions.amount,
-                  asset.decimals
-                ).toFixed()}
-                isFull
-                label="exact amount"
-              />
-            </DetailRow>
-            <DetailRow label="Deposit address">
-              <CopyableAddress
-                address={instructions.depositAddress}
-                label="deposit address"
-              />
-            </DetailRow>
-            {instructions.depositMemo && (
-              <DetailRow label="Memo (required)">
-                <CopyableAddress
-                  address={instructions.depositMemo}
-                  className={styles.memo}
-                  isFull
-                  label="memo"
-                />
-              </DetailRow>
-            )}
-            <DetailRow label="Send within">
-              <span aria-live="off">
-                {formatCountdown(
-                  secondsUntil(instructions.fundingExpiresAt, now)
-                )}
-              </span>
-            </DetailRow>
-          </>
+        <DetailRow label="Deposit address">
+          <CopyableAddress
+            address={instructions.depositAddress}
+            label="deposit address"
+          />
+        </DetailRow>
+        {instructions.depositMemo && (
+          <DetailRow label="Memo (required)">
+            <CopyableAddress
+              address={instructions.depositMemo}
+              className={styles.memo}
+              isFull
+              label="memo"
+            />
+          </DetailRow>
         )}
-        <DetailRow label="To">
-          {`${shortenHash(request.recipient)} (Equiteez)`}
+        <DetailRow label="Send within">
+          <span aria-live="off">
+            {formatCountdown(secondsUntil(instructions.fundingExpiresAt, now))}
+          </span>
         </DetailRow>
+        <DetailRow label="To">
+          {`${shortenHash(request.recipient)} · Mavryk`}
+        </DetailRow>
+        {timeEstimate && (
+          <DetailRow label="Estimated Time">{timeEstimate}</DetailRow>
+        )}
         <DetailRow label="Refunds go to">
           <CopyableAddress
             address={request.refundAddress}
@@ -230,43 +471,27 @@ export function IntentsQuoteView({
 
       <hr className={styles.divider} />
 
-      <dl
-        aria-label={instructions ? "Executable quote" : "Deposit request"}
-        className={styles.rows}
-      >
-        <DetailRow label={instructions ? "You send exactly" : "You send"}>
-          <ValueWithIcon icon={sourceIcon("small")}>
+      <dl aria-label="Executable quote" className={styles.rows}>
+        <DetailRow label="You Send Exactly">
+          <ValueWithIcon icon={sourceIcon}>
             {sourceAmount(amountIn)}
           </ValueWithIcon>
         </DetailRow>
-        <DetailRow label="You receive">
-          <ValueWithIcon icon={destinationIcon}>≈ {expected}</ValueWithIcon>
+        <DetailRow label="You Receive">
+          <ValueWithIcon icon={destinationIcon("small")}>
+            ≈ {expected}
+          </ValueWithIcon>
         </DetailRow>
         <DetailRow label="Minimum received">
-          <ValueWithIcon icon={destinationIcon}>{minimum}</ValueWithIcon>
+          <ValueWithIcon icon={destinationIcon("small")}>
+            {minimum}
+          </ValueWithIcon>
         </DetailRow>
-        <DetailRow label="Fee">
-          <RTooltip content={feeExplanation}>
-            <span
-              aria-label={`Fee. ${feeExplanation}`}
-              className={styles.fee}
-              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-              tabIndex={0}
-            >
-              {preview.withdrawFee && preview.withdrawFee !== "0"
-                ? `${formatRawAmount(preview.withdrawFee, settlement.decimals)} ${settlement.symbol} included`
-                : "Included"}
-              <RIcon name="info" size="small" />
-            </span>
-          </RTooltip>
-        </DetailRow>
-        {preview.refundFee && preview.refundFee !== "0" && (
+        <DetailRow label="Fee">{feeValue}</DetailRow>
+        {hasRefundFee && preview.refundFee && (
           <DetailRow label="Refund fee (only if refunded)">
             {sourceAmount(preview.refundFee)}
           </DetailRow>
-        )}
-        {timeEstimate && (
-          <DetailRow label="Swap time">{timeEstimate}</DetailRow>
         )}
         <DetailRow label="Max slippage">
           {formatBps(request.slippageBps)}
@@ -281,54 +506,9 @@ export function IntentsQuoteView({
         )}
       </dl>
 
-      {notice && (
-        <RAlert header="Price updated" role="status">
-          {notice}
-        </RAlert>
-      )}
-      {warning && (
-        <RAlert header="Nothing was sent" role="alert">
-          {warning}
-        </RAlert>
-      )}
-      {error && (
-        <RAlert header="Something went wrong" role="alert" type="error">
-          {error}
-        </RAlert>
-      )}
+      {alerts}
 
-      <div className={styles.actions}>
-        {review.phase !== "operation" ? (
-          <>
-            <RButton
-              className={styles.action}
-              isLoading={isCreating}
-              onClick={onConfirm}
-              size="large"
-              tone="black"
-            >
-              Confirm deposit
-            </RButton>
-            <p className={styles.caption}>
-              Nothing is sent yet. Next you get a deposit address with the exact
-              amount; a price below your minimum is rejected.
-            </p>
-          </>
-        ) : operationView?.status === "preparing" ? (
-          <RButton
-            aria-busy="true"
-            className={styles.action}
-            disabled
-            iconLeft={<DotsLoader />}
-            size="large"
-            tone="black"
-          >
-            Preparing your deposit address…
-          </RButton>
-        ) : (
-          instructions && fundingSlot
-        )}
-      </div>
+      <div className={styles.actions}>{fundingSlot}</div>
     </div>
   );
 }

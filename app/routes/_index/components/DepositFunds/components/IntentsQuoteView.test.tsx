@@ -10,7 +10,6 @@ import {
   fixtureDeposit,
   fixtureOperationId,
   fixtureOption,
-  fixtureRecipient,
   fixtureSettlement,
   fixtureSource,
   instructions,
@@ -70,21 +69,85 @@ const render = (
 describe("IntentsQuoteView", () => {
   it("reviews the request with the accepted minimum before anything is sent", () => {
     const html = render({ ...base, phase: "review" });
-    expect(html).toContain("Review deposit");
+    expect(html).toContain("Review Deposit");
+    expect(html).toContain("Receiving");
     expect(html).toContain("25 USDC");
-    expect(html).toContain("on Base");
-    expect(html).toContain("Minimum received");
+    expect(html).toContain("Minimum Received");
     expect(html).toContain("24.6 wUSDT");
-    expect(html).toContain("≈ 24.921 wUSDT");
-    expect(html).toContain("0.004 USDT0 included");
-    expect(html).toContain("~35 s");
-    expect(html).toContain("1%");
-    expect(html).toContain(fixtureRecipient);
-    expect(html).toContain(fixtureSource);
-    expect(html).toContain("Confirm deposit");
+    // The Receiving card shows the estimate; no separate You Receive row.
+    expect(html).toContain("24.921 wUSDT");
+    expect(html).not.toContain("You Receive");
+    // Route, fee and slippage stay behind "Show Details".
+    expect(html).toContain("Show Details");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain(">Base<");
+    expect(html).not.toContain("0.004 USDT0");
+    expect(html).toContain("Confirm Deposit");
     expect(html).toContain("Nothing is sent yet");
     expect(html).not.toContain("data-qr");
     expect(html).not.toContain("Send funds");
+  });
+
+  it("says a connected wallet sends right after Confirm", () => {
+    const html = renderToString(
+      <IntentsQuoteView
+        review={{ ...base, phase: "review", sourceWallet: fixtureSource }}
+        record={undefined}
+        operationView={null}
+        now={now}
+        error={null}
+        isWalletSend
+        onConfirm={vi.fn()}
+        onBack={vi.fn()}
+        onClose={vi.fn()}
+      />
+    ).replace(/<!-- -->/g, "");
+    expect(html).toContain("Confirm Deposit");
+    expect(html).toContain("Transfers are irreversible.");
+    expect(html).not.toContain("Nothing is sent yet");
+  });
+
+  it("asks the wallet instead of showing the deposit address", () => {
+    const sending = record({
+      operationId: fixtureOperationId,
+      backend: operation(),
+      sourceWallet: fixtureSource,
+    });
+    const view = (props: Partial<Parameters<typeof IntentsQuoteView>[0]>) =>
+      renderToString(
+        <IntentsQuoteView
+          review={{ ...base, phase: "operation", sourceWallet: fixtureSource }}
+          record={sending}
+          operationView={{ status: "ready" }}
+          now={now}
+          error={null}
+          isWalletSend
+          onConfirm={vi.fn()}
+          onBack={vi.fn()}
+          onClose={vi.fn()}
+          onFund={vi.fn()}
+          onShowAddress={vi.fn()}
+          fundingSlot={<button>Send funds</button>}
+          {...props}
+        />
+      ).replace(/<!-- -->/g, "");
+
+    const prompting = view({ isFunding: true });
+    expect(prompting).toContain("Confirm In Your Wallet");
+    expect(prompting).toContain("Approve the 25 USDC transfer in your wallet.");
+    expect(prompting).not.toContain("data-qr");
+    expect(prompting).not.toContain("Send funds");
+    expect(prompting).not.toContain("Pay from another wallet");
+
+    const rejected = view({
+      record: { ...sending, fundingState: "rejected" },
+      fundingError: "You rejected the request in your wallet.",
+    });
+    expect(rejected).toContain("Transfer not sent");
+    expect(rejected).toContain("You rejected the request in your wallet.");
+    expect(rejected).toContain(">Confirm Deposit<");
+    expect(rejected).toContain("Pay from another wallet");
+    expect(rejected).not.toContain("data-qr");
   });
 
   it("waits for the quote without a funding action", () => {
@@ -94,7 +157,7 @@ describe("IntentsQuoteView", () => {
     );
     expect(html).toContain("Preparing your deposit address");
     expect(html).not.toContain("Send funds");
-    expect(html).not.toContain("Confirm deposit");
+    expect(html).not.toContain("Confirm Deposit");
   });
 
   it.each([
@@ -111,8 +174,8 @@ describe("IntentsQuoteView", () => {
 
   it("shows the executable quote, deposit address and countdown with the funding action", () => {
     const html = render({ ...base, phase: "operation" }, { status: "ready" });
-    expect(html).toContain("Send your deposit");
-    expect(html).toContain("You send exactly");
+    expect(html).toContain("Send Your Deposit");
+    expect(html).toContain("You Send Exactly");
     expect(html).toContain("Send exactly 25 USDC");
     expect(html).toContain("deducts a withdrawal fee");
     expect(html).toContain("Deposit address");

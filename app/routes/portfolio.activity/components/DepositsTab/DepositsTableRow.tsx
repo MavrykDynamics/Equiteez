@@ -9,7 +9,7 @@ import { formatOrderDate } from "~/routes/trade.$address/components/AssetTabs/Op
 import { AssetIcon } from "~/templates/AssetIcon";
 
 import { DepositDetailsModal } from "./DepositDetailsModal";
-import { getTypeLabel } from "./depositTypeLabel";
+import { formatTransferChains, getTypeLabel } from "./depositTypeLabel";
 import { RTransferTypeIcon } from "./RTransferTypeIcon";
 import styles from "./styles.module.css";
 import { useAssetMetadata } from "~/lib/metadata";
@@ -101,11 +101,7 @@ export function DepositsTableRow({ deposit }: DepositsTableRowProps) {
           <OperationHash operationHash={deposit.operation_hash} />
         </div>
         <div className={classNames(styles.cell, styles.cellChain)} role="cell">
-          <RText size="body-sm">
-            {deposit.chain_from === deposit.chain_to
-              ? deposit.chain_from
-              : `${deposit.chain_from} - ${deposit.chain_to}`}
-          </RText>
+          <RText size="body-sm">{formatTransferChains(deposit)}</RText>
         </div>
         <div className={styles.cell} role="cell">
           <span className={styles.statusBadge}>

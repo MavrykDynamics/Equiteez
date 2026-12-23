@@ -1,3 +1,5 @@
+import { USDT_BRIDGE } from "~/consts/usdtBridge";
+
 import { bridgeNetwork, type BridgeTransaction } from "./bridgeTransactions";
 import type { BridgeDeposit } from "~/lib/apis/rwa/bridge/bridge.schema";
 
@@ -48,5 +50,5 @@ export const signerEventSequence = [
   status,
   updated_at,
   amount: "1500000000000000000",
-  erc_token: "0x5c05e82be66b19476bacb558e62e7d449b98635f",
+  erc_token: USDT_BRIDGE.sourceToken.address.toLowerCase(),
 }));

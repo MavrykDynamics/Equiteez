@@ -80,6 +80,8 @@ vi.mock("~/lib/apis/intents", async (original) => ({
 vi.mock("wagmi", () => ({
   useConfig: () => ({ chains: [base] }),
   useSwitchChain: () => ({ switchChainAsync: vi.fn(), isPending: false }),
+  // The direct bridge's fee estimate; unused by these 1Click flows.
+  usePublicClient: () => undefined,
 }));
 vi.mock("wagmi/actions", () => mocks.actions);
 vi.mock("~/lib/intents/wallets", async (original) => ({
@@ -134,6 +136,12 @@ const wallet = {
   userAddress: source,
   isConnected: true,
   chainId: base.id,
+  bridge: {
+    state: null,
+    submit: vi.fn(),
+    checkConfirmation: vi.fn(),
+    reset: vi.fn(),
+  },
 } as unknown as EthereumContext;
 
 function Modal() {
@@ -265,9 +273,11 @@ async function requestQuote() {
   await flush(6_000);
 }
 
+/** Once the instructions are published, the reviewed wallet is asked once. */
 async function startDeposit() {
   await requestQuote();
-  expect(deposit$.operationView).toEqual({ status: "ready" });
+  await flush();
+  // Tracking now: further send requests are no-ops, never a second prompt.
   await act(async () => {
     void deposit$.fund();
     void deposit$.fund();
@@ -312,25 +322,25 @@ describe("1Click deposit inside Equiteez", () => {
     await flush(20_000);
     expect(deposit$.trackedModel?.state).toMatchObject({
       status: "progress",
-      step: 4,
+      step: 3,
     });
-    expect(mocks.success).not.toHaveBeenCalled();
 
-    // The backend confirms the mint on the expected FA2.
+    // The backend confirms the mint on the expected FA2. The widget card
+    // ("Deposit Complete") announces it; there is no separate toast.
     await flush(15_000);
     expect(deposit$.trackedModel?.state).toEqual({
       status: "success",
-      description: "24.921 wUSDT arrived in your Mavryk account.",
+      description: "24.921 wUSDT is ready.",
     });
-    expect(mocks.success).toHaveBeenCalledOnce();
+    expect(mocks.success).not.toHaveBeenCalled();
 
-    // Reload: nothing is resent or announced again, one card at most.
+    // Reload: nothing is resent, one card at most.
     await act(async () => root.unmount());
     root = createRoot(document.createElement("div"));
     await render();
     await flush(5_000);
     expect(mocks.actions.writeContract).toHaveBeenCalledOnce();
-    expect(mocks.success).toHaveBeenCalledOnce();
+    expect(mocks.success).not.toHaveBeenCalled();
     expect(
       widgets.models.filter((model) => model.kind === "intent").length
     ).toBeLessThanOrEqual(1);
@@ -340,8 +350,7 @@ describe("1Click deposit inside Equiteez", () => {
     mocks.scenario = "untracked";
     await startDeposit();
     await flush(60_000);
-    expect(deposit$.trackedModel?.state).toMatchObject({ step: 4 });
-    expect(mocks.success).not.toHaveBeenCalled();
+    expect(deposit$.trackedModel?.state).toMatchObject({ step: 3 });
     const [event] = deposit$.activeRecord!.backend!.forwarding.bridgeEvents;
     // A completion for the 1Click funding hash proves nothing.
     mocks.fetchDeposits.mockResolvedValue([
@@ -349,7 +358,7 @@ describe("1Click deposit inside Equiteez", () => {
     ]);
     await act(async () => transactions.refresh());
     await flush();
-    expect(deposit$.trackedModel?.state).toMatchObject({ step: 4 });
+    expect(deposit$.trackedModel?.state).toMatchObject({ step: 3 });
     mocks.fetchDeposits.mockResolvedValue([
       deposit({
         evm_tx_hash: event.transactionHash,
@@ -360,7 +369,7 @@ describe("1Click deposit inside Equiteez", () => {
     await act(async () => transactions.refresh());
     await flush();
     expect(deposit$.trackedModel?.state).toMatchObject({ status: "success" });
-    expect(mocks.success).toHaveBeenCalledOnce();
+    expect(mocks.success).not.toHaveBeenCalled();
   });
 
   it("never prompts the wallet when no quote meets the accepted minimum", async () => {
@@ -439,25 +448,27 @@ describe("1Click deposit inside Equiteez", () => {
     expect(deposit$.canWalletSend).toBe(true);
     expect(deposit$.refundAddress).toBe(fixtureSolanaRefund);
     expect(deposit$.canReview).toBe(true);
-    await act(async () => deposit$.startReview());
-    await act(async () => deposit$.confirmRequest());
-    await flush(6_000);
-    expect(deposit$.operationView).toEqual({ status: "ready" });
-    const record = deposit$.activeRecord!;
     // The wallet's transfer reaches 1Click, which the mock then observes.
     mocks.solana.onNextSend(async () => {
-      simulateMockDeposit(mocks.api, record.capability, record.operationId!);
+      const sent = deposit$.activeRecord!;
+      simulateMockDeposit(mocks.api, sent.capability, sent.operationId!);
       return "5solanaSignature";
     });
+    await act(async () => deposit$.startReview());
+    expect(deposit$.isWalletSend).toBe(true);
+    // Confirm, then the wallet is asked as soon as the address is published.
+    await act(async () => deposit$.confirmRequest());
+    await flush(6_000);
+    await flush();
     await act(async () => {
       void deposit$.fund();
       void deposit$.fund();
     });
-    await flush();
+    const record = deposit$.activeRecord!;
     expect(mocks.solana.sends).toHaveLength(1);
     expect(mocks.solana.sends[0]).toMatchObject({
       from: fixtureSolanaRefund,
-      to: record.backend!.fundingInstructions!.depositAddress,
+      to: record.lastInstructions!.depositAddress,
       amount: 1_000_000_000n,
       asset: { kind: "native", symbol: "SOL", decimals: 9 },
     });
@@ -484,13 +495,18 @@ describe("1Click deposit inside Equiteez", () => {
     await act(async () => deposit$.setAmount(new BigNumber(1)));
     await flush(1_000);
     await flush();
-    await act(async () => deposit$.startReview());
-    await act(async () => deposit$.confirmRequest());
-    await flush(6_000);
     mocks.solana.onNextSend(() =>
       Promise.reject(Object.assign(new Error("User rejected"), { code: 4001 }))
     );
-    await act(async () => deposit$.fund());
+    await act(async () => deposit$.startReview());
+    await act(async () => deposit$.confirmRequest());
+    await flush(6_000);
+    await flush();
+    // Asked once automatically; the user declined and stays on the review.
+    expect(mocks.solana.sends).toHaveLength(1);
+    expect(deposit$.activeRecord?.fundingState).toBe("rejected");
+    expect(deposit$.review.phase).toBe("operation");
+    await flush(6_000);
     expect(deposit$.activeRecord?.fundingState).toBe("rejected");
     // Declined: nothing was sent, so a new request is allowed.
     mocks.solana.onNextSend(() => Promise.reject(new Error("Network glitch")));
@@ -512,7 +528,13 @@ describe("1Click deposit inside Equiteez", () => {
     await flush();
     await act(async () => deposit$.startReview());
     await act(async () => deposit$.confirmRequest());
+    // "Pay from another wallet": no automatic prompt; the deposit screen's
+    // "Send from wallet" still runs the same checks.
+    await act(async () => deposit$.showDepositAddress());
     await flush(6_000);
+    expect(deposit$.operationView).toEqual({ status: "ready" });
+    expect(deposit$.isWalletSend).toBe(false);
+    expect(mocks.solana.sends).toHaveLength(0);
     mocks.solana.switchAccount("9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin");
     await act(async () => deposit$.fund());
     expect(mocks.solana.sends).toHaveLength(0);

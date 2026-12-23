@@ -69,7 +69,7 @@ Terms used below:
 
 | Environment                 | Base URL                                    | State                                                                                                                |
 | --------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Test                        | `https://basenet.bridge-api.mavryk.network` | API live. On 26 November 2026 metadata lists no settlement token and no source assets yet, so no transfer can start. |
+| Test                        | `https://bridge-api.mavryk.network`         | Replaces `basenet.bridge-api.mavryk.network` (Cloudflare 525 since 8 December 2026). On 8 December 2026 `/v1/*` returns 404. |
 | Production (Mavryk mainnet) | Provided before launch                      | Not deployed yet.                                                                                                    |
 | Local                       | `http://127.0.0.1:8080`                     | Development only; local fixture assets are not real.                                                                 |
 

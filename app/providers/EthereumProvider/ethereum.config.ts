@@ -1,6 +1,7 @@
 import {
   createConfig,
   createStorage,
+  fallback,
   http,
   type CreateConnectorFn,
   type Transport,
@@ -8,7 +9,7 @@ import {
 import { arbitrumSepolia } from "wagmi/chains";
 import { injected, walletConnect } from "wagmi/connectors";
 
-import { INTENTS_EVM_CHAINS } from "~/consts/intents";
+import { getIntentsEvmRpcUrls, INTENTS_EVM_CHAINS } from "~/consts/intents";
 import { USDT_BRIDGE } from "~/consts/usdtBridge";
 
 export const ETHEREUM_CHAIN = arbitrumSepolia;
@@ -45,7 +46,8 @@ export function createEthereumConfig() {
   }
 
   // The direct bridge chain stays first (default); the 1Click EVM source
-  // chains follow, on their public RPCs (reads and wallet sends only).
+  // chains follow (reads and wallet sends only). Each tries its RPCs in order
+  // and moves on when one fails, is rate-limited or blocks the browser.
   // Wrong-network checks for the direct bridge still compare to ETHEREUM_CHAIN.
   const intentChains = INTENTS_EVM_CHAINS;
   return createConfig({
@@ -59,7 +61,10 @@ export function createEthereumConfig() {
     transports: {
       [arbitrumSepolia.id]: http(ETHEREUM_RPC_URL),
       ...(Object.fromEntries(
-        intentChains.map((chain) => [chain.id, http()])
+        intentChains.map((chain) => [
+          chain.id,
+          fallback(getIntentsEvmRpcUrls(chain.id).map((url) => http(url))),
+        ])
       ) as Record<(typeof intentChains)[number]["id"], Transport>),
     },
   });

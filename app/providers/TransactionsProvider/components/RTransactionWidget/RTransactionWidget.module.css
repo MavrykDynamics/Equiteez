@@ -1,11 +1,11 @@
+/* Figma "widget": 9050:52035 (in progress), 9050:52036 (complete). */
 .widget {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--r-space-3);
-  width: 284px;
+  width: 304px;
   max-width: 100%;
-  min-height: 107px;
   padding: var(--r-space-3);
   border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
   border-radius: var(--r-radius-12);
@@ -18,15 +18,23 @@
 .header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--r-space-1) var(--r-space-2);
+  gap: var(--r-space-1);
 }
 
-.amount {
-  overflow-wrap: anywhere;
+.title {
   min-width: 0;
-  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.tokenIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* The design's 20px logo between RTokenIcon's small and medium sizes. */
+.tokenIcon > * {
+  width: 20px;
+  height: 20px;
 }
 
 .header .dismiss {
@@ -34,49 +42,40 @@
   height: var(--r-space-6);
   min-width: var(--r-space-6);
   min-height: var(--r-space-6);
+  margin-left: auto;
   padding: 0;
   flex-shrink: 0;
 }
 
-.recipient {
-  display: flex;
-  align-items: center;
-  gap: var(--r-space-1);
-  min-width: 0;
-  max-width: 100%;
-}
-
-.address {
-  padding: 0;
-  border: 0;
-  background: transparent;
+.link {
   color: var(--r-color-neutral-black);
-  font: inherit;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.address:focus-visible {
+.link:focus-visible {
   outline: none;
   box-shadow: var(--r-focus-ring);
 }
 
+/* Room for the current step: 28px indicator, 4px gap, one line of label. */
 .steps {
   position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--r-space-3);
+  min-height: 50px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* The track runs through the 24px indicators (2px top offset + 12px) and
+   stops short of the edge, as the design's 260px line does. */
 .steps::before {
   position: absolute;
   top: 14px;
-  right: 0;
+  right: 20px;
   left: 0;
   height: var(--r-border-width-sm);
   background: var(--r-color-neutral-100);
@@ -86,13 +85,10 @@
 .step {
   position: relative;
   display: flex;
-  flex: 0 1 var(--r-space-6);
+  flex: 0 0 var(--r-space-6);
   min-width: 0;
-  min-height: 64px;
-  box-sizing: border-box;
   flex-direction: column;
   align-items: center;
-  gap: var(--r-space-1);
   padding-top: 2px;
   transition:
     flex-basis var(--r-motion-duration-base) var(--r-motion-ease-premium),
@@ -100,18 +96,19 @@
 }
 
 .step[data-current] {
-  flex: 0 1 103px;
-  min-width: 0;
+  flex-basis: 103px;
   padding-top: 0;
 }
 
 .indicator {
+  position: relative;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   width: var(--r-space-6);
   height: var(--r-space-6);
   border-radius: 50%;
+  color: var(--r-color-neutral-black);
   font-size: var(--r-font-size-body-s);
   line-height: var(--r-line-height-body-s);
   background: var(--r-color-neutral-50);
@@ -151,17 +148,20 @@
   );
 }
 
-.indicator[data-status="warning"] {
-  color: var(--r-color-yellow-500);
+.indicator[data-status="warning"],
+.indicator[data-status="waiting"] {
+  color: var(--r-color-yellow-700);
   background: var(--r-surface-warning);
 }
 
+/* 20px on the 24 grid: Figma's 8.5px check and 12px loading arc, 1px line. */
 .statusIcon {
-  width: var(--r-space-3);
-  height: var(--r-space-3);
+  width: 20px;
+  height: 20px;
 }
 
-.indicator[data-status="warning"] .statusIcon {
+.indicator[data-status="warning"] .statusIcon,
+.indicator[data-status="waiting"] .statusIcon {
   width: var(--r-size-icon-small);
   height: var(--r-size-icon-small);
 }
@@ -169,9 +169,9 @@
 .stepLabel {
   position: absolute;
   top: 32px;
-  width: 103px;
+  width: 109px;
   text-align: center;
-  white-space: normal;
+  white-space: nowrap;
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--r-motion-duration-fast) var(--r-motion-ease-premium);
@@ -187,11 +187,19 @@
   gap: var(--r-space-3);
 }
 
+.widget[data-status="success"] .message {
+  align-items: center;
+}
+
 .messageCopy {
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.widget[data-status="success"] .messageCopy {
+  display: block;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -204,10 +212,4 @@
   .statusIcon {
     animation: none;
   }
-}
-
-.details {
-  display: block;
-  overflow-wrap: anywhere;
-  margin-top: var(--r-space-2);
 }

@@ -130,6 +130,21 @@ describe("lifecycle rules", () => {
       },
       true,
     ],
+    [
+      "refunded surplus",
+      {
+        backend: operation({
+          refund: {
+            status: "REPORTED",
+            amount: "1",
+            asset: "a",
+            recipient: "0x1111111111111111111111111111111111111111",
+            scope: "EXCESS",
+          },
+        }),
+      },
+      false,
+    ],
     ["lost access", { access: "lost" as const }, true],
     [
       "unfunded expiry",

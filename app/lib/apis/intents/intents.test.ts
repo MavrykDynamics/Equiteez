@@ -11,6 +11,7 @@ import {
   preview,
   request,
 } from "~/lib/intents/intents.fixtures";
+import { USDT_BRIDGE } from "~/consts/usdtBridge";
 import { toIntentPreviewRequest } from "~/lib/intents/intentQuote";
 import { createIntentsHttpApi, parseRetryAfter } from "./intents.http";
 import {
@@ -279,6 +280,55 @@ describe("HTTP client", () => {
     );
     expect(result.phase).toBe("UNKNOWN");
     expect(result.attention).toBe("UNKNOWN");
+  });
+
+  it("reads the v0.1.5 status fields, and operations without them", async () => {
+    const v014 = client({ status: 200, data: operation() });
+    const old = await v014.api.getOperation(
+      fixtureCapability,
+      fixtureOperationId
+    );
+    expect(old.issue).toBeUndefined();
+    expect(old.fundsLocation).toBeUndefined();
+    expect(old.stages).toBeUndefined();
+
+    const { api } = client({
+      status: 200,
+      data: {
+        ...operation(),
+        issue: {
+          stage: "FORWARDING",
+          code: "SOMETHING_NEW",
+          userAction: "WAIT",
+          since: "2026-12-14T10:16:00.000Z",
+        },
+        fundsLocation: "SOMEWHERE_NEW",
+        stages: [
+          {
+            stage: "QUOTE",
+            state: "DONE",
+            enteredAt: "2026-12-14T10:00:00.000Z",
+            completedAt: null,
+          },
+        ],
+        refund: {
+          status: "REPORTED",
+          amount: "1",
+          asset: "a",
+          recipient: "r",
+          scope: "EXCESS",
+        },
+      },
+    });
+    const result = await api.getOperation(
+      fixtureCapability,
+      fixtureOperationId
+    );
+    // Unknown values parse as UNKNOWN and never fail the read.
+    expect(result.issue).toMatchObject({ code: "UNKNOWN", userAction: "WAIT" });
+    expect(result.fundsLocation).toBe("UNKNOWN");
+    expect(result.stages?.[0]).toMatchObject({ stage: "QUOTE", state: "DONE" });
+    expect(result.refund?.scope).toBe("EXCESS");
   });
 
   it("never wraps the axios error, whose config holds the capability", async () => {
@@ -556,7 +606,7 @@ describe("mock API", () => {
     const done = seen[6];
     expect(done.settlement).toMatchObject({
       status: "CONFIRMED",
-      tokenAddress: "KT1Wewg18Z8D3kjYqJqXZL1fqSGqjWe5MABE",
+      tokenAddress: USDT_BRIDGE.destinationToken.address,
       tokenId: "0",
       confirmedAmount: published.fundingInstructions!.bridgeableAmountOut,
     });

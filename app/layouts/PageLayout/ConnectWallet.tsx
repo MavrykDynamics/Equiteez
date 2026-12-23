@@ -15,8 +15,8 @@ import { MavrykWalletMenu } from "./WalletMenu/MavrykWalletMenu";
 import { RText } from "~/lib/atoms/RTypography/RText";
 
 const SETUP_LABEL = {
-  creating: "Setting up account",
-  restoring: "Restoring account",
+  creating: "Setting Up Account",
+  restoring: "Restoring Account",
 } as const;
 
 export const ConnectWallet = () => {
@@ -73,7 +73,7 @@ export const ConnectWallet = () => {
             >
               <RIcon aria-hidden isBouncing name="dots" size="small" />
               <RText color="neutral-black" size="body-s" weight="medium">
-                Signing in
+                Signing In
               </RText>
             </span>
           </span>

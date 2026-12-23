@@ -10,6 +10,8 @@ import type { BigNumber } from "bignumber.js";
 import { useConfig, useSwitchChain } from "wagmi";
 
 import { INTENTS_DEFAULT_SLIPPAGE_BPS } from "~/consts/intents";
+import { USDT_BRIDGE } from "~/consts/usdtBridge";
+import { getUsdtBridgeAmountError } from "~/contracts/usdtBridge.contract";
 import { useIntentsCatalog } from "~/hooks/useIntentsCatalog";
 import { useIntentsPreview } from "~/hooks/useIntentsPreview";
 import { useIntentWalletHoldings } from "~/hooks/useIntentWalletHoldings";
@@ -36,6 +38,11 @@ import {
   type IntentSettlement,
   type IntentSourceOption,
 } from "~/lib/intents/intentCatalog";
+import {
+  INTENT_BRIDGE_DESTINATION,
+  INTENT_BRIDGE_OPTION,
+  isIntentBridgeOption,
+} from "~/lib/intents/intentBridge";
 import {
   newIdempotencyKey,
   newOperationCapability,
@@ -67,7 +74,13 @@ import {
 } from "~/lib/intents/intentQuote";
 import type { EthereumContext } from "~/providers/EthereumProvider/ethereum.provider.types";
 import { useIntentSourceBalance } from "~/providers/EthereumProvider/hooks/useIntentSourceBalance";
+import { canIntentWalletSend } from "~/lib/intents/intentFunding";
+import {
+  getIntentIssueCopy,
+  isIntentIssueReview,
+} from "~/lib/intents/intentIssue";
 import { useIntentsFunding } from "~/providers/EthereumProvider/hooks/useIntentsFunding";
+import { useUsdtBridgeEstimate } from "~/providers/EthereumProvider/hooks/useUsdtBridgeEstimate";
 import { useIntentWalletsContext } from "~/providers/IntentWalletsProvider/IntentWalletsProvider";
 import type { IntentWalletAccount } from "~/lib/intents/wallets";
 import type { IntentOperations } from "~/providers/TransactionsProvider/intentOperations";
@@ -109,13 +122,38 @@ export type IntentsReview =
   /** A committed operation shown in the modal (same model as the widget). */
   | { phase: "tracking"; session: IntentOperations; localId: string };
 
-/** What the operation step can show, derived from the backend snapshot. */
+/**
+ * Review of a direct bridge deposit (`INTENT_BRIDGE_OPTION`). Nothing is
+ * created on a backend: Confirm asks the wallet to approve USDT (when the
+ * allowance is short) and to call `wrapToken`; `ethereumWallet.bridge`
+ * runs and tracks it, the widget follows the published record.
+ */
+export type IntentsBridgeReview = {
+  /** Inputs the review was built from; a different key closes it. */
+  key: string;
+  option: IntentSourceOption;
+  amount: BigNumber;
+  recipient: string;
+  /** Lower-cased EVM wallet that sends. */
+  sourceWallet: string;
+};
+
+/** Bridge review on screen: before the lock is broadcast, then tracking. */
+export type IntentsBridgeView = "review" | "tracking";
+
+/**
+ * What the operation step can show, derived from the backend snapshot.
+ * `note` is a waiting issue (e.g. 1Click unavailable) beside the normal flow.
+ */
 export type IntentsOperationView =
-  | { status: "preparing" }
-  | { status: "ready" }
+  | { status: "preparing"; note?: string }
+  | { status: "ready"; note?: string }
   | { status: "paused" }
   | { status: "expired" }
-  | { status: "rejected" }
+  /** `reason`: the backend's issue copy, when it gave one. */
+  | { status: "rejected"; reason?: string }
+  /** An operator has to look: no payment is offered, nothing is replaced. */
+  | { status: "review"; title: string; detail: string }
   | { status: "mismatch"; detail: string };
 
 const noRecords: ReadonlyMap<string, IntentRecord> = new Map();
@@ -144,23 +182,40 @@ export function getIntentsOperationView(
   if (!record || !backend) return { status: "preparing" };
   const mismatch = getOperationMismatch(record, backend);
   if (mismatch) return { status: "mismatch", detail: mismatch };
-  if (backend.closure !== "OPEN") return { status: "rejected" };
+  const { issue } = backend;
+  const issueCopy = issue ? getIntentIssueCopy(issue) : null;
+  if (issueCopy && isIntentIssueReview(issue))
+    return {
+      status: "review",
+      title: issueCopy.title,
+      detail: `${issueCopy.description} Contact support with operation ID ${backend.id}.`,
+    };
+  if (backend.closure !== "OPEN")
+    return issueCopy
+      ? { status: "rejected", reason: issueCopy.description }
+      : { status: "rejected" };
+  // A pause can be reported before the funding status follows it.
+  if (issue?.code === "FUNDING_PAUSED") return { status: "paused" };
+  const note =
+    issueCopy && issue?.userAction === "WAIT"
+      ? issueCopy.description
+      : undefined;
   switch (backend.fundingStatus) {
     case "AVAILABLE": {
       const instructions = backend.fundingInstructions;
-      if (!instructions) return { status: "preparing" };
+      if (!instructions) return { status: "preparing", note };
       const detail = getInstructionsMismatch(record, instructions);
       if (detail) return { status: "mismatch", detail };
       return isIntentInstructionsExpired(instructions.fundingExpiresAt, now)
         ? { status: "expired" }
-        : { status: "ready" };
+        : { status: "ready", note };
     }
     case "PAUSED":
       return { status: "paused" };
     case "EXPIRED":
       return { status: "expired" };
     case "NOT_READY":
-      return { status: "preparing" };
+      return { status: "preparing", note };
     default:
       // OBSERVED is handled by tracking; UNKNOWN never enables funding.
       return { status: "mismatch", detail: "funding status" };
@@ -211,7 +266,21 @@ export function useIntentsDeposit({
       !canRequestIntentFunding(activeRecord.fundingState)
   );
 
-  const options = useMemo(() => catalog?.options ?? [], [catalog]);
+  const isCatalogAvailable = catalog?.status === "available";
+  // The direct bridge needs no 1Click metadata, so it is always offered;
+  // 1Click assets only while the catalog accepts new transfers.
+  const options = useMemo(
+    () => [
+      INTENT_BRIDGE_OPTION,
+      ...(catalog?.status === "available" ? catalog.options : []),
+    ],
+    [catalog]
+  );
+  // 1Click is off (service down, disabled, paused or empty): the deposit
+  // goes on with the direct bridge alone.
+  const isBridgeOnly =
+    catalogState.status !== "loading" &&
+    options.every((option) => isIntentBridgeOption(option));
   const settlement = catalog?.settlement;
   const selected = useMemo(
     () =>
@@ -220,11 +289,14 @@ export function useIntentsDeposit({
     [options, selectedAssetId]
   );
   const network = selected?.network;
+  const isBridge = isIntentBridgeOption(selected);
+  const destination = isBridge
+    ? INTENT_BRIDGE_DESTINATION
+    : settlement?.destination;
   const catalogError =
     catalog && catalog.status !== "available"
       ? intentCatalogStatusCopy[catalog.status]
       : null;
-  const isCatalogAvailable = catalog?.status === "available";
 
   // A connected wallet sends in one click: the wagmi wallet for EVM assets,
   // the network's own wallet (Solana, NEAR, Aptos, Bitcoin) otherwise. Without
@@ -251,7 +323,10 @@ export function useIntentsDeposit({
       network &&
       !getRefundAddressError(network, nativeAccount.address)
   );
-  const canWalletSend = (canEvmSend || canNativeSend) && api.env !== "mock";
+  // Mock mode fakes 1Click on mainnets; the bridge is a real testnet send.
+  const canWalletSend = isBridge
+    ? canEvmSend
+    : (canEvmSend || canNativeSend) && api.env !== "mock";
   const sendingWallet: string | IntentWalletAccount | undefined = !canWalletSend
     ? undefined
     : canEvmSend
@@ -274,7 +349,7 @@ export function useIntentsDeposit({
         ? walletAddress.toLowerCase()
         : null,
     nativeAccounts: intentWallets.accounts,
-    enabled: isOpen && isCatalogAvailable,
+    enabled: isOpen && catalogState.status !== "loading",
   });
   // Until the user picks an asset, start from one they hold. Never after a
   // pick, during a review, or once an amount or refund address was entered.
@@ -300,8 +375,9 @@ export function useIntentsDeposit({
   );
 
   // Refunds go to the sending wallet when there is one; otherwise to an
-  // address the user pastes and confirms (backend.md §6.2, §7).
-  const isRefundFromWallet = Boolean(sourceWallet);
+  // address the user pastes and confirms (backend.md §6.2, §7). The bridge
+  // has no refunds: the wallet's own transaction either locks or reverts.
+  const isRefundFromWallet = isBridge || Boolean(sourceWallet);
   const refundAddress =
     network && (sourceWallet ?? refundInput.trim())
       ? normalizeRefundAddress(network, sourceWallet ?? refundInput)
@@ -320,11 +396,11 @@ export function useIntentsDeposit({
   const decimals = selected?.asset.decimals ?? 0;
   const amountIn = selected && amount ? toRawAmount(amount, decimals) : null;
   const amountError = selected
-    ? getIntentAmountError(
+    ? (getIntentAmountError(
         selected,
         amount,
         canWalletSend ? sourceBalance.balance : undefined
-      )
+      ) ?? (isBridge ? getUsdtBridgeAmountError(amount) : null))
     : null;
   const slippageError = getIntentSlippageError(slippageBps);
   // The connected Mavryk wallet must be the authenticated tracking account,
@@ -332,15 +408,16 @@ export function useIntentsDeposit({
   const sessionError =
     recipient && !depositAvailability.isAllowed
       ? depositAvailability.reason
-      : recipient && (!intentSession || account !== recipient)
+      : recipient && (account !== recipient || (!isBridge && !intentSession))
         ? "Your Equiteez session is not ready. Reconnect your Mavryk wallet to continue."
-        : recipient && !isIntentRecipient(recipient)
+        : recipient && !isBridge && !isIntentRecipient(recipient)
           ? "Cross-chain deposits can only go to mv1 Mavryk accounts. Use Receive On Mavryk instead."
           : null;
 
   // The refund address is validated before any price (backend.md §6.2).
   const previewRequest = useMemo<IntentPreviewRequest | null>(
     () =>
+      !isBridge &&
       isCatalogAvailable &&
       selected &&
       settlement &&
@@ -368,6 +445,7 @@ export function useIntentsDeposit({
       account,
       amountError,
       amountIn,
+      isBridge,
       isCatalogAvailable,
       network,
       recipient,
@@ -382,17 +460,39 @@ export function useIntentsDeposit({
   const preview = useIntentsPreview(previewRequest);
   const previewError = preview.error ? getIntentErrorCopy(preview.error) : null;
 
-  const canReview = Boolean(
-    previewRequest &&
-      preview.status === "ready" &&
-      isRefundReady &&
-      (!canWalletSend || sourceBalance.status === "ready") &&
-      !isPreparingReview
+  // Network fee of the approve + wrap transactions, for the bridge only.
+  const isBridgeReady = Boolean(
+    isBridge &&
+      canWalletSend &&
+      account &&
+      recipient === account &&
+      !sessionError &&
+      amountIn &&
+      amountIn !== "0" &&
+      !amountError
   );
-  const requestKey = `${getIntentRequestKey({
-    account,
-    ...(previewRequest ?? {}),
-  })}|${sourceWallet ?? ""}`;
+  const bridgeEstimate = useUsdtBridgeEstimate(
+    isBridgeReady ? walletAddress : null,
+    amount,
+    recipient ?? "",
+    isOpen && isBridgeReady
+  );
+
+  const canReview = isBridge
+    ? isBridgeReady && sourceBalance.status === "ready" && !isPreparingReview
+    : Boolean(
+        previewRequest &&
+          preview.status === "ready" &&
+          isRefundReady &&
+          (!canWalletSend || sourceBalance.status === "ready") &&
+          !isPreparingReview
+      );
+  const requestKey = isBridge
+    ? `bridge|${account ?? ""}|${recipient ?? ""}|${amountIn ?? ""}|${sourceWallet ?? ""}`
+    : `${getIntentRequestKey({
+        account,
+        ...(previewRequest ?? {}),
+      })}|${sourceWallet ?? ""}`;
   const keyRef = useRef(requestKey);
   keyRef.current = requestKey;
   const sessionRef = useRef(intentSession);
@@ -506,7 +606,8 @@ export function useIntentsDeposit({
     if (activeRecord.fundingState !== "not_started") return;
     if (operationView?.status === "rejected")
       resetReview(
-        "We couldn't get a price that meets your minimum. Nothing was sent. Try a higher slippage tolerance or a different amount."
+        operationView.reason ??
+          "We couldn't get a price that meets your minimum. Nothing was sent. Try a higher slippage tolerance or a different amount."
       );
     else if (operationView?.status === "expired")
       resetReview(
@@ -514,11 +615,115 @@ export function useIntentsDeposit({
       );
   }, [activeRecord, operationView, resetReview, review.phase]);
 
+  // Direct bridge deposit (USDT on the bridge chain → wUSDT on Mavryk).
+  const bridge = ethereumWallet.bridge;
+  const [bridgeReview, setBridgeReview] = useState<IntentsBridgeReview | null>(
+    null
+  );
+  const [bridgeError, setBridgeError] = useState<string | null>(null);
+  const bridgeBusyRef = useRef(false);
+  const bridgeState = bridgeReview ? bridge.state : null;
+  const bridgeLockHash =
+    bridgeState?.progress?.step === "lock"
+      ? bridgeState.progress.hash
+      : undefined;
+  // Once the lock is broadcast, the modal follows the deposit like the widget.
+  const bridgeView: IntentsBridgeView | null = !bridgeReview
+    ? null
+    : bridgeLockHash
+      ? "tracking"
+      : "review";
+  const isBridgeBusy = Boolean(bridgeState?.isBusy);
+  const resetBridge = bridge.reset;
+
+  const closeBridgeReview = useCallback(
+    (error: string | null = null) => {
+      resetBridge();
+      setBridgeReview(null);
+      setBridgeError(null);
+      setReviewError(error);
+    },
+    [resetBridge]
+  );
+
+  // Changed inputs close a review that has not locked anything yet.
+  useEffect(() => {
+    if (!bridgeReview || bridgeLockHash || isBridgeBusy) return;
+    if (bridgeReview.key !== requestKey)
+      closeBridgeReview(
+        "The deposit was cleared because your account, wallet or amount changed."
+      );
+  }, [
+    bridgeLockHash,
+    bridgeReview,
+    closeBridgeReview,
+    isBridgeBusy,
+    requestKey,
+  ]);
+
+  /**
+   * Approve (when the allowance is short) and `wrapToken` from the connected
+   * wallet, after switching it to the bridge chain. Errors stay on the review.
+   */
+  const confirmBridge = useCallback(async () => {
+    const current = bridgeReview;
+    if (!current || bridgeBusyRef.current) return;
+    bridgeBusyRef.current = true;
+    setBridgeError(null);
+    try {
+      if (ethereumWallet.chainId !== USDT_BRIDGE.chainId) {
+        try {
+          await switchChainAsync({ chainId: USDT_BRIDGE.chainId });
+        } catch {
+          setBridgeError(
+            `Unable to switch networks. Select ${USDT_BRIDGE.chainName} in your wallet and try again.`
+          );
+          return;
+        }
+      }
+      let isStarted = false;
+      await bridge.submit(current.amount, current.recipient, () => {
+        isStarted = true;
+      });
+      // `submit` returns without a run while an earlier one still confirms
+      // or when the Equiteez session does not match the recipient.
+      if (!isStarted)
+        setBridgeError(
+          "The deposit could not start. If an earlier deposit is still confirming, wait a moment and try again."
+        );
+      void sourceBalance.refetch();
+    } finally {
+      bridgeBusyRef.current = false;
+    }
+  }, [
+    bridge,
+    bridgeReview,
+    ethereumWallet.chainId,
+    sourceBalance,
+    switchChainAsync,
+  ]);
+
   /**
    * Local review: refreshes metadata and the price, then builds the exact
    * request from the fresh preview (backend.md §6.1–6.3). Nothing is sent.
+   * A bridge deposit has no price to fetch: its review opens directly.
    */
   const startReview = useCallback(async () => {
+    if (isBridge) {
+      if (!canReview || !selected || !amount || !recipient || !sourceWallet)
+        return;
+      resetBridge();
+      setReviewError(null);
+      setBridgeError(null);
+      setBridgeReview({
+        key: requestKey,
+        option: selected,
+        amount,
+        recipient,
+        sourceWallet,
+      });
+      return;
+    }
     if (
       !canReview ||
       !selected ||
@@ -559,15 +764,20 @@ export function useIntentsDeposit({
       if (runId === runRef.current) setIsPreparingReview(false);
     }
   }, [
+    amount,
     canReview,
     catalogState,
     intentSession,
+    isBridge,
     preview,
     previewRequest,
+    recipient,
     requestKey,
+    resetBridge,
     selected,
     settlement,
     sendingWallet,
+    sourceWallet,
   ]);
 
   /**
@@ -727,6 +937,47 @@ export function useIntentsDeposit({
   );
 
   /**
+   * The design's one-click deposit: once the reviewed wallet can send the
+   * published instructions, Confirm goes straight to the wallet prompt
+   * ("Confirm In Your Wallet") instead of the deposit address screen. Asked
+   * once per operation; after a rejection the user retries from the review
+   * or opens the deposit address ("Pay from another wallet").
+   */
+  const [addressShownId, setAddressShownId] = useState<string | null>(null);
+  const autoSentIds = useRef(new Set<string>());
+  const reviewLocalId = "localId" in review ? review.localId : null;
+  const isAddressShown =
+    reviewLocalId !== null && addressShownId === reviewLocalId;
+  const isWalletSend = Boolean(
+    review.phase !== "form" &&
+      review.phase !== "tracking" &&
+      review.sourceWallet &&
+      api.env !== "mock" &&
+      !isAddressShown &&
+      (!activeRecord?.backend?.fundingInstructions ||
+        canIntentWalletSend(
+          activeRecord,
+          activeRecord.backend.fundingInstructions
+        ))
+  );
+  const shouldAutoSend = Boolean(
+    isWalletSend &&
+      review.phase === "operation" &&
+      operationView?.status === "ready" &&
+      activeRecord?.fundingState === "not_started" &&
+      !autoSentIds.current.has(activeRecord.localId)
+  );
+  useEffect(() => {
+    if (!shouldAutoSend || !reviewLocalId) return;
+    autoSentIds.current.add(reviewLocalId);
+    void fund();
+  }, [fund, reviewLocalId, shouldAutoSend]);
+  const showDepositAddress = useCallback(() => {
+    funding.clearError();
+    setAddressShownId(reviewLocalId);
+  }, [funding, reviewLocalId]);
+
+  /**
    * Reopening Deposit Funds shows the newest committed, unfinished operation
    * of this account instead of a new form. Returns whether one was found.
    */
@@ -790,9 +1041,11 @@ export function useIntentsDeposit({
 
   const resetForm = useCallback(() => {
     resetReview();
+    // A running bridge deposit keeps publishing to the widget.
+    closeBridgeReview();
     setAmount(undefined);
     setNetworkError(null);
-  }, [resetReview]);
+  }, [closeBridgeReview, resetReview]);
 
   return {
     catalog: {
@@ -803,8 +1056,11 @@ export function useIntentsDeposit({
       settlement,
     },
     catalogError,
+    isBridgeOnly,
     selected,
     network,
+    destination,
+    isBridge,
     recipient,
     walletAddress,
     canWalletSend,
@@ -853,8 +1109,20 @@ export function useIntentsDeposit({
     fund,
     markSent,
     simulateFunding,
+    isWalletSend,
+    isAddressShown,
+    showDepositAddress,
     isFunding: Boolean(funding.busyId),
     fundingError: funding.error,
+    bridgeEstimate,
+    bridgeReview,
+    bridgeView,
+    bridgeState,
+    bridgeError: bridgeState?.error ?? bridgeError,
+    isBridgeBusy,
+    confirmBridge,
+    checkBridgeConfirmation: bridge.checkConfirmation,
+    closeBridgeReview,
   };
 }
 

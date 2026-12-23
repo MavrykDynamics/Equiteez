@@ -54,7 +54,9 @@ export function SuccessStep({
             text={transactionHash}
             type="block"
           >
-            {formatTransactionHash(transactionHash)}
+            <span className={styles.transactionHash}>
+              {formatTransactionHash(transactionHash)}
+            </span>
             <RIcon aria-hidden="true" name="copy" size="small" />
           </CopyButton>
         </span>

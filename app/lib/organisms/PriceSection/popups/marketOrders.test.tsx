@@ -200,8 +200,9 @@ vi.mock("~/lib/molecules/RHoverSwitch/RHoverSwitch", () => ({
 vi.mock("~/lib/organisms/TabSwitcherV2/TabSwitcherV2", () => ({
   TabSwitcherV2: () => null,
 }));
-vi.mock("~/templates/PopupWIthIcon/PopupWithIcon", () => ({
-  PopupWithIcon: () => null,
+// The mobile Order Book sheet
+vi.mock("~/lib/organisms/CustomPopup/CustomPopup", () => ({
+  default: () => null,
 }));
 vi.mock("~/lib/organisms/OrderBookPopup/OrderBookTable", () => ({
   OrderBookTable: () => null,

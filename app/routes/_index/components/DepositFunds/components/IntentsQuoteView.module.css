@@ -12,7 +12,7 @@
 .rows {
   display: flex;
   flex-direction: column;
-  gap: var(--r-space-4);
+  gap: var(--r-space-2);
   margin: 0;
 }
 
@@ -35,6 +35,10 @@
 
 .caption {
   composes: caption from "./DepositScreen.module.css";
+}
+
+.textAction {
+  composes: textAction from "./DepositScreen.module.css";
 }
 
 /* Deposit address QR: fixed size so the screen does not jump. */

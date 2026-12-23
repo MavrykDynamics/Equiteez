@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { BigNumber } from "bignumber.js";
 
 import type { IntentsDepositController } from "~/hooks/useIntentsDeposit";
 import { groupIntentNetworks } from "~/lib/intents/intentGroups";
@@ -22,6 +23,10 @@ type IntentsViewProps = {
   ethereumWallet: EthereumContext;
   /** Connector name of the external wallet, e.g. "MetaMask". */
   walletName: string | undefined;
+  /** Connector logo of the external wallet, when it has one. */
+  walletIcon?: string;
+  /** Mavryk balance of the token received; omitted while unknown. */
+  receiveBalance?: BigNumber;
   isMavrykBusy: boolean;
   onConnectMavryk: () => Promise<void> | void;
   onReview: () => Promise<void> | void;
@@ -32,30 +37,35 @@ type IntentsViewProps = {
 };
 
 const stepLabels: Record<IntentsFormStep, string> = {
-  wallets: "Wallets",
-  details: "Deposit details",
+  wallets: "Step 1. Connect",
+  details: "Step 2. Deposit",
 };
 
 /** What the connected EVM wallet holds, for the wallets step; null while unknown. */
 function getEvmHoldingsHint(
   options: readonly IntentSourceOption[],
-  holdings: IntentHoldings
+  holdings: IntentHoldings,
+  isBridgeOnly: boolean
 ) {
   const evm = options.filter((option) => option.network.family === "evm");
   const names = groupIntentNetworks(evm)
     .filter((group) => hasFundedResult(holdings, group.options))
     .map((group) => group.network.name);
   if (names.length) return `Found balances on ${names.join(", ")}.`;
-  return isHoldingsScanEmpty(holdings, evm)
-    ? "No supported assets found in this wallet. You can still pay from any wallet or exchange."
-    : null;
+  if (!isHoldingsScanEmpty(holdings, evm)) return null;
+  // The direct bridge is sent from the connected wallet only.
+  return isBridgeOnly
+    ? "No supported assets found in this wallet."
+    : "No supported assets found in this wallet. You can still pay from any wallet or exchange.";
 }
 
-/** "Send From Any Network": wallets, then deposit details. */
+/** "Any Network": Step 1. Connect, then Step 2. Deposit. */
 export function IntentsView({
   deposit,
   ethereumWallet,
   walletName,
+  walletIcon,
+  receiveBalance,
   isMavrykBusy,
   onConnectMavryk,
   onReview,
@@ -65,14 +75,20 @@ export function IntentsView({
   onOpenPicker,
 }: IntentsViewProps) {
   const holdingsHint = useMemo(
-    () => getEvmHoldingsHint(deposit.catalog.options, deposit.holdings),
-    [deposit.catalog.options, deposit.holdings]
+    () =>
+      getEvmHoldingsHint(
+        deposit.catalog.options,
+        deposit.holdings,
+        deposit.isBridgeOnly
+      ),
+    [deposit.catalog.options, deposit.holdings, deposit.isBridgeOnly]
   );
   return (
     <div
-      aria-label="Send from any network"
+      aria-label="Deposit from any network"
       className={styles.view}
-      role="tabpanel"
+      // The method tabs are shown on the first step only.
+      role={step === "wallets" ? "tabpanel" : "region"}
     >
       <ol aria-label="Deposit steps" className={styles.steps}>
         {(["wallets", "details"] as const).map((item) => (
@@ -92,10 +108,12 @@ export function IntentsView({
         <IntentsWalletsStep
           ethereumWallet={ethereumWallet}
           holdingsHint={holdingsHint}
+          isBridgeOnly={deposit.isBridgeOnly}
           isMavrykBusy={isMavrykBusy}
           onConnectMavryk={onConnectMavryk}
           onContinue={() => onStepChange("details")}
           recipient={deposit.recipient}
+          walletIcon={walletIcon}
           walletName={walletName}
         />
       ) : (
@@ -106,7 +124,9 @@ export function IntentsView({
           onConnectWallets={() => onStepChange("wallets")}
           onOpenPicker={onOpenPicker}
           onReview={onReview}
+          receiveBalance={receiveBalance}
           reviewError={reviewError}
+          walletIcon={walletIcon}
         />
       )}
     </div>

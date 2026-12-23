@@ -124,12 +124,12 @@ npx vitest run app/lib/apis/intents app/lib/intents app/contracts/intentsFunding
    `/v1/metadata`, and every operation gets a fresh capability and key.
 2. Deployed preview (`*.equiteez-app.pages.dev`): `wrangler.toml`
    `[env.preview.vars]` already sets `INTENTS_DEPOSIT_ENABLED=true` and
-   `INTENTS_API=https://basenet.bridge-api.mavryk.network`. Locally use the
+   `INTENTS_API=https://bridge-api.mavryk.network`. Locally use the
    proxy instead (the Gateway CORS allowlist has no localhost):
    ```bash
    INTENTS_DEPOSIT_ENABLED=true
    INTENTS_API=/intents-api
-   INTENTS_API_PROXY_TARGET=https://basenet.bridge-api.mavryk.network
+   INTENTS_API_PROXY_TARGET=https://bridge-api.mavryk.network
    ```
 3. Connect an EVM wallet on Arbitrum Sepolia with ≥1 Mock USDT
    (`0x5c05e82b…`) and some Sepolia ETH, and sign in to Equiteez with an `mv1`
