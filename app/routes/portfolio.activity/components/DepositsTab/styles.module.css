@@ -139,9 +139,11 @@
   gap: var(--r-space-4);
 }
 
-.row .cellChain {
-  text-transform: capitalize;
+.cellChain > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+
 @media (--media-tablet-max) {
   .table {
     min-width: 1000px;
