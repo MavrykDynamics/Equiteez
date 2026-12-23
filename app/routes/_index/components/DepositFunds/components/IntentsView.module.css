@@ -67,33 +67,6 @@
   line-height: var(--r-line-height-body-sm);
 }
 
-/* REthereumWalletDropdown trigger styled as the design's black pill. */
-.walletSection .connectDropdown {
-  max-width: none;
-  max-height: none;
-}
-
-.walletSection .connectTrigger.connectTrigger {
-  min-height: 45px;
-  max-height: none;
-  padding: 12px 24px;
-  color: var(--r-color-neutral-white);
-  background: var(--r-surface-primary-black-button-default);
-  border: 0;
-  border-radius: var(--r-radius-pill);
-}
-
-.walletSection .connectTrigger.connectTrigger:hover {
-  background: var(--r-surface-primary-black-button-hover);
-}
-
-.walletSection .connectTrigger span {
-  color: inherit;
-  font-size: var(--r-font-size-body-sm);
-  font-weight: var(--r-font-weight-medium);
-  line-height: var(--r-line-height-body-sm);
-}
-
 .hint,
 .error {
   margin: 0;

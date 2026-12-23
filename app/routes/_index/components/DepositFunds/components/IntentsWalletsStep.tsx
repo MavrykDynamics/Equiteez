@@ -1,5 +1,4 @@
 import { RButton } from "~/lib/atoms/RButton";
-import { REthereumWalletDropdown } from "~/lib/organisms/REthereumWalletDropdown";
 import type { EthereumContext } from "~/providers/EthereumProvider/ethereum.provider.types";
 
 import {
@@ -43,7 +42,8 @@ export function IntentsWalletsStep({
   onConnectMavryk,
   onContinue,
 }: IntentsWalletsStepProps) {
-  const { userAddress, isConnecting, isReconnecting, signOut } = ethereumWallet;
+  const { userAddress, isConnecting, isReconnecting, connect, signOut } =
+    ethereumWallet;
   const isWalletBusy = isConnecting || isReconnecting;
   const isReady = Boolean(recipient);
   const hint = !recipient
@@ -84,10 +84,14 @@ export function IntentsWalletsStep({
         ) : (
           <WalletCard
             action={
-              <REthereumWalletDropdown
-                className={styles.connectDropdown}
-                triggerClassName={styles.connectTrigger}
-              />
+              <RButton
+                isLoading={isWalletBusy}
+                onClick={connect}
+                size="medium"
+                tone="black"
+              >
+                Connect Wallet
+              </RButton>
             }
             icon={<WalletAvatar />}
             label="Any Wallet"

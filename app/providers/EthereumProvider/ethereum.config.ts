@@ -3,14 +3,14 @@ import {
   createStorage,
   fallback,
   http,
-  type CreateConnectorFn,
   type Transport,
 } from "wagmi";
 import { arbitrumSepolia } from "wagmi/chains";
-import { injected, walletConnect } from "wagmi/connectors";
 
 import { getIntentsEvmRpcUrls, INTENTS_EVM_CHAINS } from "~/consts/intents";
 import { USDT_BRIDGE } from "~/consts/usdtBridge";
+
+import { createEthereumWalletConnectors } from "./ethereum.wallets.client";
 
 export const ETHEREUM_CHAIN = arbitrumSepolia;
 export const ETHEREUM_RPC_URL =
@@ -19,32 +19,13 @@ export const ETHEREUM_RPC_URL =
 export const WALLETCONNECT_PROJECT_ID =
   process.env.WALLETCONNECT_PROJECT_ID?.trim() ||
   "a41a5ab5fcd42d5ce23e73f62de5beed";
+export const ETHEREUM_APP_NAME = "Equiteez";
 
 export const ETHEREUM_DEPOSIT_TOKEN = USDT_BRIDGE.sourceToken;
 
 export const ETHEREUM_DEPOSIT_ASSET_SLUG = `eip155:${arbitrumSepolia.id}:${ETHEREUM_DEPOSIT_TOKEN.address}`;
 
 export function createEthereumConfig() {
-  const connectors: CreateConnectorFn[] = [injected()];
-
-  // WalletConnect initializes browser storage and its QR modal during setup.
-  if (typeof window !== "undefined" && WALLETCONNECT_PROJECT_ID) {
-    connectors.push(
-      walletConnect({
-        projectId: WALLETCONNECT_PROJECT_ID,
-        metadata: {
-          name: "Equiteez",
-          description: "Connect your Ethereum wallet to Equiteez",
-          url: window.location.origin,
-          icons: [`${window.location.origin}/favicon.ico`],
-        },
-        qrModalOptions: {
-          themeVariables: { "--wcm-z-index": "500" },
-        },
-      })
-    );
-  }
-
   // The direct bridge chain stays first (default); the 1Click EVM source
   // chains follow (reads and wallet sends only). Each tries its RPCs in order
   // and moves on when one fails, is rate-limited or blocks the browser.
@@ -52,7 +33,14 @@ export function createEthereumConfig() {
   const intentChains = INTENTS_EVM_CHAINS;
   return createConfig({
     chains: [arbitrumSepolia, ...intentChains],
-    connectors,
+    // `.client` module: undefined on the server, which renders without wallets.
+    connectors:
+      typeof window === "undefined"
+        ? []
+        : createEthereumWalletConnectors({
+            appName: ETHEREUM_APP_NAME,
+            projectId: WALLETCONNECT_PROJECT_ID,
+          }),
     ssr: true,
     storage: createStorage({
       key: "equiteez.ethereum",
