@@ -11,7 +11,7 @@ import { RDepositFundsModal } from "./RDepositFundsModal";
 const mocks = vi.hoisted(() => ({
   holdDeposit: vi.fn(),
   releaseDeposit: vi.fn(),
-  closeWallet: vi.fn(),
+  resetEthereumError: vi.fn(),
   resetIntents: vi.fn(),
   cancelReview: vi.fn(),
   resumeIntent: vi.fn(() => false),
@@ -116,7 +116,7 @@ vi.mock("~/templates/ConnectWalletModal/connectWalletModal.context", () => ({
 vi.mock("~/providers/EthereumProvider/ethereum.provider", () => ({
   useEthereumContext: () => ({
     userAddress: null,
-    walletSelection: { onClose: mocks.closeWallet },
+    resetError: mocks.resetEthereumError,
   }),
 }));
 vi.mock("~/lib/organisms/CustomPopup/CustomPopup", () => ({
@@ -229,7 +229,7 @@ describe("RDepositFundsModal", () => {
       await act(async () => button("Close deposit funds")!.click());
       expect(onClose).toHaveBeenCalled();
       expect(mocks.resetIntents).toHaveBeenCalled();
-      expect(mocks.closeWallet).toHaveBeenCalled();
+      expect(mocks.resetEthereumError).toHaveBeenCalled();
       await render(false);
       await render(true);
       expect(element.textContent).toContain("Intents wallets");

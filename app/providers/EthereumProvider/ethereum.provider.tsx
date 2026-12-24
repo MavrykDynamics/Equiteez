@@ -5,10 +5,16 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { WagmiProvider, useAccount, useConnectors } from "wagmi";
+import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
+import { WagmiProvider, useAccount } from "wagmi";
 
-import { createEthereumConfig, ETHEREUM_CHAIN } from "./ethereum.config";
+import {
+  createEthereumConfig,
+  ETHEREUM_APP_NAME,
+  ETHEREUM_CHAIN,
+} from "./ethereum.config";
 import type { EthereumContext } from "./ethereum.provider.types";
+import { ETHEREUM_WALLET_THEME_CSS } from "./ethereum.theme";
 import { useEthereumDepositAsset } from "./hooks/useEthereumDepositAsset";
 import { useEthereumWalletActions } from "./hooks/useEthereumWalletActions";
 import { useUsdtBridge } from "./hooks/useUsdtBridge";
@@ -17,12 +23,31 @@ export const ethereumContext = createContext<EthereumContext | undefined>(
   undefined
 );
 
+const ETHEREUM_APP_INFO = { appName: ETHEREUM_APP_NAME };
+
+/**
+ * EVM wallets: wagmi with RainbowKit's connect modal. No `initialChain`, so a
+ * wallet keeps its network when it is one of ours; deposit flows ask for the
+ * network they need.
+ */
 export function EthereumProvider({ children }: { children: ReactNode }) {
   const [config] = useState(createEthereumConfig);
 
   return (
     <WagmiProvider config={config}>
-      <EthereumStateProvider>{children}</EthereumStateProvider>
+      {/* theme={null}: the theme is the <style> below, with no wrapper element */}
+      <RainbowKitProvider
+        appInfo={ETHEREUM_APP_INFO}
+        locale="en-US"
+        modalSize="compact"
+        theme={null}
+      >
+        <style
+          // Static theme from our tokens; no user input.
+          dangerouslySetInnerHTML={{ __html: ETHEREUM_WALLET_THEME_CSS }}
+        />
+        <EthereumStateProvider>{children}</EthereumStateProvider>
+      </RainbowKitProvider>
     </WagmiProvider>
   );
 }
@@ -35,17 +60,8 @@ function EthereumStateProvider({ children }: { children: ReactNode }) {
     isConnected,
     isReconnecting,
   } = useAccount();
-  const connectors = useConnectors();
-  const {
-    connect,
-    signOut,
-    switchNetwork,
-    handleConnectWallet,
-    handleClose,
-    isWalletModalOpen,
-    isConnecting,
-    error,
-  } = useEthereumWalletActions(isConnected, activeConnector, chainId);
+  const { connect, signOut, switchNetwork, resetError, isPending, error } =
+    useEthereumWalletActions(isConnected, activeConnector, chainId);
   const isWrongNetwork = isConnected && chainId !== ETHEREUM_CHAIN.id;
   const depositAsset = useEthereumDepositAsset(
     address,
@@ -59,7 +75,7 @@ function EthereumStateProvider({ children }: { children: ReactNode }) {
       userAddress: isConnected ? (address ?? null) : null,
       chainId: chainId ?? null,
       isConnected,
-      isConnecting,
+      isConnecting: isPending,
       isReconnecting,
       isWrongNetwork,
       error,
@@ -68,12 +84,7 @@ function EthereumStateProvider({ children }: { children: ReactNode }) {
       connect,
       signOut,
       switchNetwork,
-      walletSelection: {
-        connectors,
-        isOpen: isWalletModalOpen,
-        onClose: handleClose,
-        onConnect: handleConnectWallet,
-      },
+      resetError,
     }),
     [
       address,
@@ -83,15 +94,12 @@ function EthereumStateProvider({ children }: { children: ReactNode }) {
       bridge,
       error,
       isConnected,
-      isConnecting,
+      isPending,
       isReconnecting,
       isWrongNetwork,
       signOut,
       switchNetwork,
-      connectors,
-      isWalletModalOpen,
-      handleClose,
-      handleConnectWallet,
+      resetError,
     ]
   );
 

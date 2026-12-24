@@ -60,7 +60,7 @@ export function RDepositFundsModal({
   const { holdDeposit, models } = useTransactionWidget();
   const mavrykAddress = userAddress ?? "";
 
-  const closeWalletSelection = ethereumWallet.walletSelection.onClose;
+  const resetEthereumError = ethereumWallet.resetError;
   const resetIntentsForm = intents.resetForm;
   const intentsReview = intents.review;
   const isIntentsTab = activeTab === "intents";
@@ -157,12 +157,12 @@ export function RDepositFundsModal({
   const wasOpen = useRef(isOpen);
   const resetModal = useCallback(() => {
     resetIntentsForm();
-    closeWalletSelection();
+    resetEthereumError();
     setActiveTab("intents");
     setIntentsStep("wallets");
     setPicker(null);
     setSubmittedId(null);
-  }, [resetIntentsForm, closeWalletSelection]);
+  }, [resetIntentsForm, resetEthereumError]);
 
   const wasOpened = useRef(false);
   useEffect(() => {

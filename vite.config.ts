@@ -13,6 +13,8 @@ installGlobals();
 
 const { RemixVitePWAPlugin, RemixPWAPreset } = RemixVitePWA();
 
+const RAINBOWKIT_PACKAGE = "/node_modules/@rainbow-me/rainbowkit/";
+
 /**
  * The only variables inlined into the bundles as process.env. Everything else
  * in the build environment stays out, so a server secret that ends up there
@@ -97,8 +99,9 @@ export default defineConfig(({ mode }) => {
         ],
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB
-          // Non-EVM wallet SDKs load only when a user picks that network.
-          globIgnores: ["**/*Wallet.adapter-*.js"],
+          // Non-EVM wallet SDKs load only when a user picks that network;
+          // RainbowKit's locales and icons only with its modal (see build).
+          globIgnores: ["**/*Wallet.adapter-*.js", "**/rainbowkit-*.js"],
         },
         manifest: {
           name: "Equiteez",
@@ -122,6 +125,19 @@ export default defineConfig(({ mode }) => {
         devOptions: { enabled: false },
       }),
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          // RainbowKit's lazy chunks (locales, wallet and chain icons) get a
+          // prefix the PWA precache skips. Its core is bundled with the app.
+          chunkFileNames: (chunk) =>
+            chunk.isDynamicEntry &&
+            chunk.moduleIds.every((id) => id.includes(RAINBOWKIT_PACKAGE))
+              ? "assets/rainbowkit-[name]-[hash].js"
+              : "assets/[name]-[hash].js",
+        },
+      },
+    },
     define: { "process.env": publicEnv },
     // 1Click backend Gateway CORS allows only the Equiteez production/preview
     // origins. Locally, set INTENTS_API=/intents-api and

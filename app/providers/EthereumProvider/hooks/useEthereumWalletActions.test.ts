@@ -6,20 +6,25 @@ import { useEthereumWalletActions } from "./useEthereumWalletActions";
 
 const mocks = vi.hoisted(() => ({
   setState: vi.fn(),
+  disconnectAsync: vi.fn(),
   switchChainAsync: vi.fn(),
+  openConnectModal: vi.fn() as (() => void) | undefined,
 }));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   useState: () => [null, mocks.setState],
 }));
+vi.mock("@rainbow-me/rainbowkit", () => ({
+  useConnectModal: () => ({ openConnectModal: mocks.openConnectModal }),
+}));
 vi.mock("wagmi", () => ({
-  useConnect: () => ({ connectAsync: vi.fn() }),
-  useDisconnect: () => ({ disconnectAsync: vi.fn() }),
+  useDisconnect: () => ({ disconnectAsync: mocks.disconnectAsync }),
   useSwitchChain: () => ({ switchChainAsync: mocks.switchChainAsync }),
 }));
 vi.mock("../ethereum.config", () => ({ ETHEREUM_CHAIN: { id: 421614 } }));
 vi.mock("../helpers/ethereumErrors", () => ({
-  getEthereumErrorMessage: (error: Error) => error.message,
+  getEthereumErrorMessage: (error: Error, action: string) =>
+    `${action}: ${error.message}`,
 }));
 
 function setup() {
@@ -32,19 +37,45 @@ function setup() {
   return actions;
 }
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.openConnectModal = vi.fn();
+});
 
-it("clears wallet selection, loading and errors on close", async () => {
+it("opens the RainbowKit connect modal and clears the previous error", () => {
+  const openConnectModal = vi.fn();
+  mocks.openConnectModal = openConnectModal;
+  setup().connect();
+  expect(mocks.setState).toHaveBeenCalledWith(null);
+  expect(openConnectModal).toHaveBeenCalledOnce();
+});
+
+it("does nothing on connect while RainbowKit offers no modal (connected)", () => {
+  mocks.openConnectModal = undefined;
+  expect(() => setup().connect()).not.toThrow();
+});
+
+it("maps switch and disconnect failures to messages", async () => {
+  mocks.switchChainAsync.mockRejectedValueOnce(new Error("Switch declined"));
+  mocks.disconnectAsync.mockRejectedValueOnce(new Error("Busy"));
+  const actions = setup();
+  await actions.switchNetwork();
+  expect(mocks.switchChainAsync).toHaveBeenCalledWith({ chainId: 421614 });
+  expect(mocks.setState).toHaveBeenCalledWith("switchNetwork: Switch declined");
+  await actions.signOut();
+  expect(mocks.setState).toHaveBeenCalledWith("disconnect: Busy");
+});
+
+it("clears the pending state and error on reset", async () => {
   mocks.switchChainAsync.mockRejectedValueOnce(new Error("Switch declined"));
   const actions = setup();
   await actions.switchNetwork();
-  expect(mocks.setState).toHaveBeenCalledWith("Switch declined");
   mocks.setState.mockClear();
-  actions.handleClose();
-  expect(mocks.setState.mock.calls).toEqual([[false], [false], [null]]);
+  actions.resetError();
+  expect(mocks.setState.mock.calls).toEqual([[false], [null]]);
 });
 
-it("ignores late wallet errors after close and releases the pending action guard", async () => {
+it("ignores late wallet errors after reset and releases the pending action guard", async () => {
   let rejectSwitch!: (error: Error) => void;
   mocks.switchChainAsync.mockImplementationOnce(
     () =>
@@ -54,7 +85,10 @@ it("ignores late wallet errors after close and releases the pending action guard
   );
   const actions = setup();
   const pending = actions.switchNetwork();
-  actions.handleClose();
+  // A second action while one is running is ignored.
+  await actions.signOut();
+  expect(mocks.disconnectAsync).not.toHaveBeenCalled();
+  actions.resetError();
   mocks.setState.mockClear();
   rejectSwitch(new Error("Late rejection"));
   await pending;

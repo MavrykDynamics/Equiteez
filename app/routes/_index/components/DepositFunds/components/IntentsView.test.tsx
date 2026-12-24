@@ -22,9 +22,6 @@ import {
 } from "~/lib/intents/intentBridge";
 import { IntentsView, type IntentsFormStep } from "./IntentsView";
 
-vi.mock("~/lib/organisms/REthereumWalletDropdown", () => ({
-  REthereumWalletDropdown: () => <button>Connect Wallet</button>,
-}));
 const walletsContext = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("~/providers/IntentWalletsProvider/IntentWalletsProvider", () => ({
   useIntentWalletsContext: () => walletsContext.value,
@@ -161,7 +158,10 @@ describe("IntentsView wallets step", () => {
     const html = render({ step: "wallets", ethereumWallet: disconnected });
     expect(html).toContain("Any Wallet");
     expect(html).toContain("Not Connected");
-    expect(html).toContain("Connect Wallet");
+    // "Send from" opens the RainbowKit modal from its own button.
+    expect(html.match(/<button[^>]*><span[^>]*>Connect Wallet</g)).toHaveLength(
+      1
+    );
     expect(html).toContain("Your Mavryk wallet is ready.");
     expect(html).toContain("pay from another network or an exchange");
     expect(html).not.toMatch(disabledButton("Continue"));
