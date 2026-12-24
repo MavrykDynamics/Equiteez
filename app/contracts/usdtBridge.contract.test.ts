@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BigNumber } from "bignumber.js";
-import { encodeFunctionData, hexToString, type Address, type Hash } from "viem";
+import {
+  encodeFunctionData,
+  hexToString,
+  parseGwei,
+  type Address,
+  type Hash,
+} from "viem";
 import { createConfig, http } from "wagmi";
 import { arbitrumSepolia } from "wagmi/chains";
 
@@ -15,6 +21,7 @@ import {
 } from "./usdtBridge.contract";
 
 const actions = vi.hoisted(() => ({
+  estimateFeesPerGas: vi.fn(),
   getTransactionConfirmations: vi.fn(),
   readContract: vi.fn(),
   simulateContract: vi.fn(),
@@ -64,6 +71,10 @@ beforeEach(() => {
     async (_config: unknown, request: unknown) => ({ request, result: true })
   );
   actions.writeContract.mockResolvedValue(hash);
+  actions.estimateFeesPerGas.mockResolvedValue({
+    maxFeePerGas: parseGwei("0.02"),
+    maxPriorityFeePerGas: 0n,
+  });
   actions.getTransactionConfirmations.mockResolvedValue(3n);
   actions.waitForTransactionReceipt.mockResolvedValue({
     status: "success",
@@ -74,6 +85,7 @@ beforeEach(() => {
 describe("USDT bridge amount and deployed call", () => {
   it("encodes the deployed selector, exact 18-decimal amount, and UTF-8 Mavryk recipient", () => {
     const call = buildUsdtWrapCall(amount, ` ${recipient} `);
+    // The wrapped bridge and USDT of app/consts/bridgeAllowlist.basenet.json.
     expect(call.address).toBe("0xB9ACe3a710373220164C1b0109D58610e1299F0E");
     expect(call.args[0]).toBe("0x2f09069da0f963b57369af44bbe1cd9f30a41728");
     expect(call.args[1]).toBe(rawAmount);
@@ -149,6 +161,26 @@ describe("USDT approval and lock execution", () => {
       hash,
       confirmations: 3,
     });
+  });
+
+  it("never reports negative confirmations when the cached head lags the receipt", async () => {
+    mockBalances(rawAmount, rawAmount);
+    // Arbitrum: the cached block number is behind the transaction's block.
+    actions.getTransactionConfirmations
+      .mockResolvedValueOnce(-15n)
+      .mockResolvedValueOnce(0n)
+      .mockResolvedValue(3n);
+    await execute();
+    const counts = progress.mock.calls
+      .map(([item]) => item.confirmations)
+      .filter((value): value is number => value !== undefined);
+    expect(counts.every((value) => value >= 0)).toBe(true);
+    expect(counts.filter((value) => value > 0)).toEqual(
+      [...counts.filter((value) => value > 0)].sort((a, b) => a - b)
+    );
+    expect(progress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "confirmed", confirmations: 3 })
+    );
   });
 
   it("reuses sufficient allowance", async () => {
@@ -331,4 +363,29 @@ describe("receipt recovery", () => {
       );
     }
   );
+});
+
+describe("USDT bridge fees", () => {
+  it("raises the max fee to the bridge chain minimum", async () => {
+    await execute();
+    for (const [, request] of actions.simulateContract.mock.calls)
+      expect(request).toMatchObject({
+        maxFeePerGas: USDT_BRIDGE.minMaxFeePerGas,
+        maxPriorityFeePerGas: 0n,
+      });
+    expect(USDT_BRIDGE.minMaxFeePerGas).toBe(parseGwei("0.025"));
+  });
+
+  it("keeps a higher network max fee", async () => {
+    actions.estimateFeesPerGas.mockResolvedValue({
+      maxFeePerGas: parseGwei("0.1"),
+      maxPriorityFeePerGas: parseGwei("0.01"),
+    });
+    await execute();
+    for (const [, request] of actions.simulateContract.mock.calls)
+      expect(request).toMatchObject({
+        maxFeePerGas: parseGwei("0.1"),
+        maxPriorityFeePerGas: parseGwei("0.01"),
+      });
+  });
 });

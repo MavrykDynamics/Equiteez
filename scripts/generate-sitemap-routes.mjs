@@ -85,7 +85,9 @@ const sortPathnames = (firstPathname, secondPathname) => {
   return firstPathname.localeCompare(secondPathname);
 };
 
-const staticPathnames = [...new Set(Object.keys(routeManifest).map(getRoutePathname))]
+const staticPathnames = [
+  ...new Set(Object.keys(routeManifest).map(getRoutePathname)),
+]
   .filter(isStaticPathname)
   .filter((pathname) => !isExcludedPathname(pathname))
   .sort(sortPathnames);

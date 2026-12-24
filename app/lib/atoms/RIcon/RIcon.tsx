@@ -237,15 +237,14 @@ const rIconPaths: Record<RIconName, ReactNode> = {
       <path d="M14.152 15.234C14 15.602 14 16.068 14 17s0 1.398.152 1.766a3 3 0 0 0 1.082 1.082C15.602 20 16.068 20 17 20s1.398 0 1.766-.152a3 3 0 0 0 1.082-1.082C20 18.398 20 17.932 20 17s0-1.398-.152-1.766a3 3 0 0 0-1.082-1.082C18.398 14 17.932 14 17 14s-1.398 0-1.766.152a3 3 0 0 0-1.082 1.082Z" />
     </>
   ),
+  // Figma "icon/info" (16px grid, 1px line) scaled into the 24 grid: the
+  // 13-unit glyph it replaces sat small in the top-left corner
   info: (
-    <>
-      <path
-        d="M6.5 4.13346V6.80013M6.5 12.5C3.18629 12.5 0.5 9.81371 0.5 6.5C0.5 3.18629 3.18629 0.5 6.5 0.5C9.81371 0.5 12.5 3.18629 12.5 6.5C12.5 9.81371 9.81371 12.5 6.5 12.5ZM6.5332 8.80013V8.8668L6.4668 8.86654V8.80013H6.5332Z"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </>
+    <path
+      d="M8 7.33333V10.6667M8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14ZM8.0332 5.33333V5.4L7.9668 5.40013V5.33333H8.0332Z"
+      strokeWidth={1}
+      transform="scale(1.5)"
+    />
   ),
   // Figma "icon/info" on a 16px grid (12px circle, 1px line)
   "info-16": (

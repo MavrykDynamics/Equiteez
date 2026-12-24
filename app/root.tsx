@@ -13,6 +13,7 @@ import { json, LinksFunction, LoaderFunctionArgs } from "@remix-run/node";
 // global styles
 import stylesheet from "~/styles/index.css?url";
 import marqueeStylesheet from "~/styles/marquee.css?url";
+import rainbowKitStylesheet from "@rainbow-me/rainbowkit/styles.css?url";
 import "react-datepicker/dist/react-datepicker.css";
 
 // providers
@@ -23,6 +24,7 @@ import { TransactionsProvider } from "./providers/TransactionsProvider/Transacti
 import { RTransactionWidgetHost } from "./providers/TransactionsProvider/components/RTransactionWidget/RTransactionWidgetHost";
 import { TransactionWidgetProvider } from "./providers/TransactionsProvider/TransactionWidgetProvider";
 import { EthereumProvider } from "./providers/EthereumProvider/ethereum.provider";
+import { IntentWalletsProvider } from "./providers/IntentWalletsProvider/IntentWalletsProvider";
 import { AuthProvider } from "./providers/AuthProvider/auth.provider";
 import { TokensProvider } from "./providers/TokensProvider/tokens.provider";
 import { PopupProvider } from "./providers/PopupProvider/popup.provider";
@@ -58,6 +60,8 @@ export const links: LinksFunction = () => [
   { rel: "stylesheet", href: stylesheet },
   { rel: "preload", as: "style", href: marqueeStylesheet },
   { rel: "stylesheet", href: marqueeStylesheet },
+  // RainbowKit (EVM wallet modal); rules are scoped to its [data-rk] roots.
+  { rel: "stylesheet", href: rainbowKitStylesheet },
 ];
 
 const queryClient = new QueryClient({
@@ -162,16 +166,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
                                 <NotificationsProviderListeners />
                                 <TransactionsProvider>
                                   <EthereumProvider>
-                                    <TransactionWidgetProvider>
-                                      <RTransactionWidgetHost />
-                                      <PopupProvider>
-                                        <ConnectWalletModalProvider>
-                                          <PageLayout includeContainer={false}>
-                                            {children}
-                                          </PageLayout>
-                                        </ConnectWalletModalProvider>
-                                      </PopupProvider>
-                                    </TransactionWidgetProvider>
+                                    <IntentWalletsProvider>
+                                      <TransactionWidgetProvider>
+                                        <RTransactionWidgetHost />
+                                        <PopupProvider>
+                                          <ConnectWalletModalProvider>
+                                            <PageLayout
+                                              includeContainer={false}
+                                            >
+                                              {children}
+                                            </PageLayout>
+                                          </ConnectWalletModalProvider>
+                                        </PopupProvider>
+                                      </TransactionWidgetProvider>
+                                    </IntentWalletsProvider>
                                   </EthereumProvider>
                                 </TransactionsProvider>
                               </NotificationsProvider>

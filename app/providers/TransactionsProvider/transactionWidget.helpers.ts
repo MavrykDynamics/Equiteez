@@ -1,6 +1,6 @@
 import { BigNumber } from "bignumber.js";
+import { arbitrumSepolia } from "wagmi/chains";
 import { USDT_BRIDGE } from "~/consts/usdtBridge";
-import { ETHEREUM_CHAIN } from "~/providers/EthereumProvider/ethereum.config";
 import { getBridgeDepositId } from "~/lib/apis/rwa/bridge/bridge.schema";
 import {
   getBridgeEventId,
@@ -10,15 +10,23 @@ import type { BridgeTransaction } from "./bridgeTransactions";
 import type { RTransactionWidgetState } from "./components/RTransactionWidget/RTransactionWidget";
 
 export type TransactionWidgetModel = {
+  /** Absent for direct bridge deposits. */
+  kind?: "bridge" | "intent";
   operationId: string;
   /** Popup waiting cards retain their identity when the first event supplies a log ID. */
   presentationId?: string;
   backendId?: string;
   amount: string | null;
+  /** The amount is an estimate (shown with "≈"). */
+  isAmountEstimate?: boolean;
   symbol: string;
+  /** Logo of `symbol`, shown after the amount (1Click cards). */
+  tokenIcon?: string;
   recipient: string;
   sourceExplorerUrl?: string;
   state: RTransactionWidgetState;
+  /** Step labels; defaults to the three deposit steps. */
+  steps?: readonly string[];
   isHistorical: boolean;
   /** Only confirmed WSS terminal states can enable dismissal/expiry. */
   isTerminal: boolean;
@@ -37,10 +45,8 @@ function getState(
   if (events.length) {
     // The two-signer flow in events.md completes on two distinct COMPLETED updates.
     if (hasCompletedBridgeSigners(events)) return { status: "success" };
-    return {
-      status: "progress",
-      step: Math.min(events.length, 4) as 1 | 2 | 3 | 4,
-    };
+    // Validators are signing: Sending To Mavryk.
+    return { status: "progress", step: 2 };
   }
   if (record.isWidgetRequested) {
     return record.executionError
@@ -189,8 +195,8 @@ export function toTransactionWidget(
     symbol,
     recipient: record.account,
     sourceExplorerUrl:
-      USDT_BRIDGE.chainId === ETHEREUM_CHAIN.id
-        ? `${ETHEREUM_CHAIN.blockExplorers.default.url}/tx/${event?.initial_tx_hash ?? backend?.evm_tx_hash ?? record.sourceHashes.at(-1)}`
+      USDT_BRIDGE.chainId === arbitrumSepolia.id
+        ? `${arbitrumSepolia.blockExplorers.default.url}/tx/${event?.initial_tx_hash ?? backend?.evm_tx_hash ?? record.sourceHashes.at(-1)}`
         : undefined,
     state,
     isTerminal: Boolean(event && state.status === "success"),

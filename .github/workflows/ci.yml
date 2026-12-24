@@ -1,0 +1,78 @@
+name: CI
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Public values from wrangler.toml [env.preview.vars]; the build inlines them
+# (vite.config.ts PUBLIC_ENV_KEYS). No secrets are needed to build.
+env:
+  NODE_VERSION: "22"
+  RPC_NODE_URL: https://basenet.rpc.mavryk.network
+  API_URL: https://basenet.api.mavryk.network/v1
+  TOKENS_METADATA_API: https://basenet.metadata.mavryk.network/v1/graphql
+  MAVRYK_WALLET_API_URL: https://temple-api-mainnet.prod.templewallet.com
+  BASE_URL: https://dev.equiteez-app.pages.dev
+  GRAPHQL_API: https://basenet.api.equiteez.com/v1/graphql
+  GRAPHQL_WSS_API: wss:/basenet.api.equiteez.com/v1/graphql
+  RWA_API: https://test-api.rwa.equiteez.com/api/v1
+  RWA_SERVICES_API: https://services.api.mavryk.network/v1/rwa
+  INTENTS_API: https://bridge-api.mavryk.network
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run test:run
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build

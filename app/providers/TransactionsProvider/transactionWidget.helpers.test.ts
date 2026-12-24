@@ -42,7 +42,7 @@ it("keeps event progress, success and amounts independent of newer backend rows 
     ).toMatchObject({
       amount: "1.5",
       symbol: "USDT",
-      state: { status: "progress", step: 4 },
+      state: { status: "progress", step: 2 },
       isHistorical: false,
     });
     expect(

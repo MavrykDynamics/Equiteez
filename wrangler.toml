@@ -26,6 +26,8 @@ GOOGLE_CLIENT_ID="254522200081-cr8oe58k3bq8qs18868up1g65o4op9h1.apps.googleuserc
 WALLET_CHOICE_ENABLED="true"
 KYC_SELF_SERVICE_ENABLED="true"
 KYC_CONTRACT="KT1U6z4YZPswGHcw7xAJsGZn4Wb7CZUKN1HL"
+INTENTS_DEPOSIT_ENABLED="true"
+INTENTS_API="https://bridge-api.mavryk.network"
 
 [env.production.vars]
 RPC_NODE_URL="https://basenet.rpc.mavryk.network"
@@ -47,3 +49,5 @@ GOOGLE_CLIENT_ID="254522200081-cr8oe58k3bq8qs18868up1g65o4op9h1.apps.googleuserc
 WALLET_CHOICE_ENABLED="false"
 KYC_SELF_SERVICE_ENABLED="true"
 KYC_CONTRACT="KT1U6z4YZPswGHcw7xAJsGZn4Wb7CZUKN1HL"
+INTENTS_DEPOSIT_ENABLED="true"
+INTENTS_API="https://bridge-api.mavryk.network"

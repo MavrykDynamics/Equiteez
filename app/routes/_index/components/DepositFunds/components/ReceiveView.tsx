@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import QRCode from "react-qr-code";
 
 import { Icon } from "~/lib/atoms/Icon";
@@ -6,11 +7,10 @@ import { RIcon } from "~/lib/atoms/RIcon";
 import { RText } from "~/lib/atoms/RTypography/RText";
 
 import styles from "../RDepositFundsModal.module.css";
-import { WarningNotice } from "./WarningNotice";
 
 type ReceiveViewProps = {
   mavrykAddress: string;
-  /** Replaces the default text, which points to the modal's Bridge tab */
+  /** Replaces the default text, which points to the modal's Send From Any Network tab */
   description?: string;
   /** false outside the deposit modal's tabs */
   isTabPanel?: boolean;
@@ -32,7 +32,7 @@ export function ReceiveView({
         size="body-sm"
       >
         {description ??
-          "Send USDT from another Mavryk Wallet straight to this address. This is for assets already on Mavryk. To move funds from Ethereum, use the Bridge tab."}
+          "Send USDT from another Mavryk Wallet straight to this address. This is for assets already on Mavryk. To move funds from another network, use Send From Any Network."}
       </RText>
       <div className={styles.addressBlock}>
         <div className={styles.qrCode}>
@@ -59,12 +59,18 @@ export function ReceiveView({
           />
         </CopyButton>
       </div>
-      <WarningNotice icon={<Icon className="w-4 h-4" icon="warning" />}>
-        <strong>Send only Mavryk assets to this address.</strong>
-        <br />
-        Sending assets straight from Ethereum or another chain to this address
-        will lose them. Use the bridge for anything on Ethereum.
-      </WarningNotice>
+      <div className={clsx(styles.notice, styles.warning)}>
+        <div className="flex items-start justify-center mt-1">
+          <Icon className="w-4 h-4" icon="warning" />
+        </div>
+        <RText color="neutral-700" size="body-sm">
+          <strong>Send only Mavryk assets to this address.</strong>
+          <br />
+          Sending assets straight from Ethereum or another chain to this address
+          will lose them. Use Send From Any Network for anything on another
+          chain.
+        </RText>
+      </div>
     </div>
   );
 }

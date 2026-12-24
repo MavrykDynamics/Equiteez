@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { BigNumber } from "bignumber.js";
 import { beforeEach, expect, it, vi } from "vitest";
+import { USDT_BRIDGE } from "~/consts/usdtBridge";
 import {
   BridgeConfirmationError,
   executeUsdtBridge,
@@ -252,7 +253,7 @@ it("re-checks the destination Mavryk wallet before every bridge step", async () 
     address: sender,
     isConnected: true,
     connector: {
-      getChainId: async () => 421614,
+      getChainId: async () => USDT_BRIDGE.chainId,
       getAccounts: async () => [sender],
     },
   };

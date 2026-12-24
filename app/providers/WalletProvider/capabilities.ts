@@ -14,7 +14,7 @@ export type WalletAction =
   | "orderbook.refund"
   | "primary.purchase"
   | "withdraw"
-  /** Ethereum → Mavryk bridge into this wallet */
+  /** Deposit into this wallet from another network (1Click / NEAR Intents, direct bridge) */
   | "bridge.deposit"
   /** Mavryk → Ethereum: no submit flow exists in the app */
   | "bridge.withdraw"

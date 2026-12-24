@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-08T11:21:55Z",
+  "evm": {
+    "network": "arbitrum-sepolia",
+    "chain_id": 421614,
+    "bridge_admins": ["0x355cC3C0d1CD489669b32bB2e09F0410aD38ebC4"],
+    "minter_bridges": ["0x37750129C0A3CEf8A025C9c09db18AEe22d92cca"],
+    "wrapped_bridges": ["0xB9ACe3a710373220164C1b0109D58610e1299F0E"],
+    "tokens": [
+      {
+        "symbol": "USDT",
+        "address": "0x2f09069DA0f963b57369Af44bBE1CD9f30A41728",
+        "standard": "erc20",
+        "decimals": 18
+      },
+      {
+        "symbol": "wMVRK",
+        "address": "0x5325a0A2D2e096C7582f571566dcEd98585bF26d",
+        "standard": "erc20",
+        "decimals": 18
+      }
+    ]
+  },
+  "mavryk": {
+    "network": "basenet",
+    "bridge_admins": ["KT1SvwWnZ8mGa9W6d3awYxKpzJ9p9ZQFSbqZ"],
+    "minter_bridges": ["KT1EjikEzs2Q97LeSviBmLxqDiXkDZPNoxBf"],
+    "wrapped_bridges": ["KT1GbJRH4G8QTmCFZWEPDhL4BxGqjSZLyNCm"],
+    "tokens": [
+      {
+        "symbol": "wUSDT",
+        "address": "KT1FhZmvucwzh7p4unyS6memW5hkpUivMmFA",
+        "standard": "fa2",
+        "token_id": 0,
+        "decimals": 6
+      },
+      {
+        "symbol": "MVRK",
+        "address": "mv2ZZZZZZZZZZZZZZZZZZZZZZZZZZZDXMF2d",
+        "standard": "native",
+        "token_id": 0,
+        "decimals": 6
+      }
+    ]
+  }
+}
