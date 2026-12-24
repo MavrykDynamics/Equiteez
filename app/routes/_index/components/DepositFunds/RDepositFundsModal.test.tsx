@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MemoryRouter } from "react-router-dom";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +11,7 @@ import { RDepositFundsModal } from "./RDepositFundsModal";
 const mocks = vi.hoisted(() => ({
   holdDeposit: vi.fn(),
   releaseDeposit: vi.fn(),
-  closeWallet: vi.fn(),
+  resetEthereumError: vi.fn(),
   resetIntents: vi.fn(),
   cancelReview: vi.fn(),
   resumeIntent: vi.fn(() => false),
@@ -115,7 +116,7 @@ vi.mock("~/templates/ConnectWalletModal/connectWalletModal.context", () => ({
 vi.mock("~/providers/EthereumProvider/ethereum.provider", () => ({
   useEthereumContext: () => ({
     userAddress: null,
-    walletSelection: { onClose: mocks.closeWallet },
+    resetError: mocks.resetEthereumError,
   }),
 }));
 vi.mock("~/lib/organisms/CustomPopup/CustomPopup", () => ({
@@ -147,7 +148,11 @@ async function renderModal() {
   const onClose = vi.fn();
   const render = (isOpen = true) =>
     act(async () =>
-      root.render(<RDepositFundsModal isOpen={isOpen} onClose={onClose} />)
+      root.render(
+        <MemoryRouter>
+          <RDepositFundsModal isOpen={isOpen} onClose={onClose} />
+        </MemoryRouter>
+      )
     );
   const button = (label: string) =>
     [...element.querySelectorAll("button")].find(
@@ -224,7 +229,7 @@ describe("RDepositFundsModal", () => {
       await act(async () => button("Close deposit funds")!.click());
       expect(onClose).toHaveBeenCalled();
       expect(mocks.resetIntents).toHaveBeenCalled();
-      expect(mocks.closeWallet).toHaveBeenCalled();
+      expect(mocks.resetEthereumError).toHaveBeenCalled();
       await render(false);
       await render(true);
       expect(element.textContent).toContain("Intents wallets");

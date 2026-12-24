@@ -25,7 +25,7 @@ export type TransactionWidgetModel = {
   recipient: string;
   sourceExplorerUrl?: string;
   state: RTransactionWidgetState;
-  /** Four step labels; defaults to the direct bridge labels. */
+  /** Step labels; defaults to the three deposit steps. */
   steps?: readonly string[];
   isHistorical: boolean;
   /** Only confirmed WSS terminal states can enable dismissal/expiry. */
@@ -45,10 +45,8 @@ function getState(
   if (events.length) {
     // The two-signer flow in events.md completes on two distinct COMPLETED updates.
     if (hasCompletedBridgeSigners(events)) return { status: "success" };
-    return {
-      status: "progress",
-      step: Math.min(events.length, 4) as 1 | 2 | 3 | 4,
-    };
+    // Validators are signing: Sending To Mavryk.
+    return { status: "progress", step: 2 };
   }
   if (record.isWidgetRequested) {
     return record.executionError

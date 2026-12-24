@@ -2,6 +2,7 @@ import { createRef, useEffect, useRef, type RefObject } from "react";
 import { CSSTransition, TransitionGroup } from "react-transition-group";
 import { useTransactionWidget } from "../../TransactionWidgetProvider";
 import { RTokenIcon } from "~/lib/atoms/RTokenIcon";
+import { getIntentTokenIcon } from "~/lib/intents/intentAssetIcon";
 
 import { RTransactionWidget } from "./RTransactionWidget";
 import styles from "./RTransactionWidgetHost.module.css";
@@ -61,6 +62,9 @@ export function RTransactionWidgetHost() {
             const id =
               model.presentationId ?? model.backendId ?? model.operationId;
             const ref = getItemRef(id);
+            // Bridge cards get a logo only for a known token, never a letter.
+            const tokenIconSrc =
+              model.tokenIcon ?? getIntentTokenIcon(model.symbol);
             return (
               <CSSTransition
                 key={id}
@@ -92,15 +96,14 @@ export function RTransactionWidgetHost() {
                         isAmountEstimate={model.isAmountEstimate}
                         symbol={model.symbol}
                         tokenIcon={
-                          model.kind === "intent" ? (
+                          model.kind === "intent" || tokenIconSrc ? (
                             <RTokenIcon
                               label={model.symbol}
                               size="small"
-                              src={model.tokenIcon}
+                              src={tokenIconSrc}
                             />
                           ) : undefined
                         }
-                        recipient={model.recipient}
                         sourceExplorerUrl={model.sourceExplorerUrl}
                         state={model.state}
                         steps={model.steps}

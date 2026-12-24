@@ -166,7 +166,7 @@ afterEach(() => {
 });
 
 describe("DynamicWalletPanel", () => {
-  it("lists MVRK, then EQTZ assets, then listed tokens with their badges", async () => {
+  it("lists MVRK and wUSDT (pinned), then EQTZ assets, with their badges", async () => {
     await render();
 
     const rows = Array.from(container.querySelectorAll("li")).map(
@@ -176,8 +176,8 @@ describe("DynamicWalletPanel", () => {
     expect(rows).toHaveLength(3);
     expect(rows[0]).toMatch(/^MVRK/);
     expect(rows[0]).toContain("No price");
-    expect(rows[1]).toMatch(/^VGRTEQTZ asset/);
-    expect(rows[2]).toMatch(/^USDTMRC-20/);
+    expect(rows[1]).toMatch(/^USDTMRC-20/);
+    expect(rows[2]).toMatch(/^VGRTEQTZ asset/);
     // No unlisted tokens: no "Other assets" block
     expect(text()).not.toContain("Other assets");
   });
@@ -230,8 +230,8 @@ describe("DynamicWalletPanel", () => {
       (row) => row.textContent ?? ""
     );
 
-    expect(rows[1]).toMatch(/^VGRTEQTZ asset/);
-    expect(rows[2]).toMatch(/^USDTTether/);
+    expect(rows[1]).toMatch(/^USDTTether/);
+    expect(rows[2]).toMatch(/^VGRTEQTZ asset/);
   });
 
   it("hides and shows the portfolio value", async () => {
@@ -240,7 +240,7 @@ describe("DynamicWalletPanel", () => {
 
     await click("Hide portfolio value");
     expect(text()).not.toContain("12,450");
-    expect(text()).toContain("$******");
+    expect(text()).toContain("$*****");
 
     await click("Show portfolio value");
     expect(text()).toContain("12,450");
@@ -260,7 +260,7 @@ describe("DynamicWalletPanel", () => {
     act(() => root.unmount());
     root = createRoot(container);
     await render();
-    expect(text()).toContain("$******");
+    expect(text()).toContain("$*****");
 
     await click(/^VGRT/);
     expect(text()).toContain("**** VGRT");

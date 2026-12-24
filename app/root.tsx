@@ -13,6 +13,7 @@ import { json, LinksFunction, LoaderFunctionArgs } from "@remix-run/node";
 // global styles
 import stylesheet from "~/styles/index.css?url";
 import marqueeStylesheet from "~/styles/marquee.css?url";
+import rainbowKitStylesheet from "@rainbow-me/rainbowkit/styles.css?url";
 import "react-datepicker/dist/react-datepicker.css";
 
 // providers
@@ -59,6 +60,8 @@ export const links: LinksFunction = () => [
   { rel: "stylesheet", href: stylesheet },
   { rel: "preload", as: "style", href: marqueeStylesheet },
   { rel: "stylesheet", href: marqueeStylesheet },
+  // RainbowKit (EVM wallet modal); rules are scoped to its [data-rk] roots.
+  { rel: "stylesheet", href: rainbowKitStylesheet },
 ];
 
 const queryClient = new QueryClient({
@@ -107,6 +110,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
       addGtmScript(gaTrackingId);
     }
   }, [gaTrackingId]);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") {
+      addContentsquareScript();
+    }
+  }, []);
 
   return (
     <html lang="en">
@@ -222,6 +231,24 @@ export function ErrorBoundary() {
       type="fatal"
     />
   );
+}
+
+/**
+ * Contentsquare (Hotjar) user behavior analytics.
+ * Injected after hydration: the script mutates <head>, and rendering it
+ * in JSX makes the server HTML mismatch the client on hydrate.
+ */
+const CONTENTSQUARE_SRC = "https://t.contentsquare.net/uxa/35ecac218d256.js";
+
+function addContentsquareScript() {
+  if (document.querySelector(`script[src="${CONTENTSQUARE_SRC}"]`)) {
+    return;
+  }
+
+  const script = document.createElement("script");
+  script.src = CONTENTSQUARE_SRC;
+  script.async = true;
+  document.head.appendChild(script);
 }
 
 /**

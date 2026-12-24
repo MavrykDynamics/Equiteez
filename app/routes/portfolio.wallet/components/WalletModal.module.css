@@ -338,8 +338,8 @@
   }
 }
 
-/* Phones (Figma "Mobile – Security" 8669:1528): a full-screen sheet, 16px
-   top and sides, 24px bottom. The buttons sit at the bottom, stacked, the
+/* Phones (Figma "Mobile – Security" 8669:1528): a full-screen sheet, 24px
+   top and bottom, 16px sides. The buttons sit at the bottom, stacked, the
    main one on top, 12px apart. Classes doubled to beat CustomPopup's own
    padding and radius. */
 @media (--media-phone-max) {
@@ -358,7 +358,7 @@
   .content {
     box-sizing: border-box;
     min-height: 100%;
-    padding: var(--r-space-4) var(--r-space-4) var(--r-space-6);
+    padding: var(--r-space-6) var(--r-space-4);
   }
 
   .actions {

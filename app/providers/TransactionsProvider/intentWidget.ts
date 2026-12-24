@@ -4,20 +4,27 @@ import {
   hasIntentArrived,
   hasIntentFundingStarted,
   hasIntentFundsObserved,
+  isIntentRefunded,
   type IntentRecord,
 } from "~/lib/intents/intentOperation";
+import {
+  getIntentIssueCopy,
+  isIntentIssueReview,
+} from "~/lib/intents/intentIssue";
 import { formatRawAmount, fromRawAmount } from "~/lib/intents/intentCatalog";
 import { getIntentNetwork } from "~/lib/intents/intentNetworks";
 import { getIntentTokenIcon } from "~/lib/intents/intentAssetIcon";
-import type { RTransactionWidgetState } from "./components/RTransactionWidget/RTransactionWidget";
+import {
+  transactionWidgetStepLabels,
+  type RTransactionWidgetState,
+} from "./components/RTransactionWidget/RTransactionWidget";
 import type { TransactionWidgetModel } from "./transactionWidget.helpers";
 
-export const intentWidgetStepLabels = [
-  "Send Funds",
-  "Swap",
-  "Forward To Bridge",
-  "Bridge To Mavryk",
-] as const;
+/**
+ * Payment Confirmed (the transfer, until 1Click sees it) → Sending To Mavryk
+ * (swap, delivery check, sponsored forward) → Complete (Mavryk mint).
+ */
+export const intentWidgetStepLabels = transactionWidgetStepLabels;
 
 /** Composite widget identity; never collides with a bridge hash/log ID. */
 export const getIntentWidgetId = (record: Pick<IntentRecord, "localId">) =>
@@ -61,9 +68,51 @@ const attentionCopy: Partial<Record<IntentAttention, string>> = {
   REFUND_PENDING: "1Click is preparing a refund to your source wallet.",
 };
 
+/**
+ * Extra progress copy. A backend `issue` (v0.1.5) names the cause and also
+ * reports the delays read off the clock, which raise no attention; the
+ * attention overlay is read only for a backend before it. A surplus refunded
+ * beside a deposit that goes on is a note.
+ */
 const withAttention = (record: IntentRecord, description: string) => {
-  const extra = record.backend && attentionCopy[record.backend.attention];
-  return extra ? `${description} ${extra}` : description;
+  const { backend } = record;
+  if (!backend) return description;
+  // Only a waiting issue belongs beside progress. A deposit the wallet sent
+  // is still tracked after `NEW_TRANSFER` (e.g. FUNDING_EXPIRED before
+  // 1Click reported it), so it never invites a new transfer here.
+  const isWaiting =
+    backend.issue?.userAction === "WAIT" ||
+    backend.issue?.userAction === "UNKNOWN";
+  const issueCopy =
+    backend.issue && isWaiting ? getIntentIssueCopy(backend.issue) : null;
+  const issue = issueCopy
+    ? `${withChain(record, issueCopy.description)}${issueCopy.shouldShowOperationId ? support(record) : ""}`
+    : attentionCopy[backend.attention];
+  const excess =
+    backend.refund?.scope === "EXCESS"
+      ? withChain(
+          record,
+          `An excess of ${formatRawAmount(backend.refund.amount, record.source.decimals)} ${record.source.symbol} was reported refunded to your {chain} refund address.`
+        )
+      : undefined;
+  return [description, issue, excess].filter(Boolean).join(" ");
+};
+
+/** A backend issue that needs a person; the card offers no second payment. */
+const issueReviewState = (
+  record: IntentRecord
+): { state: RTransactionWidgetState; isTerminal: boolean } | null => {
+  const issue = record.backend?.issue;
+  if (!issue || !isIntentIssueReview(issue)) return null;
+  const copy = getIntentIssueCopy(issue);
+  return {
+    isTerminal: false,
+    state: {
+      status: "warning",
+      title: copy.title,
+      description: `${withChain(record, copy.description)}${support(record)}`,
+    },
+  };
 };
 
 const destinationAmount = (record: IntentRecord) => {
@@ -89,7 +138,7 @@ export function getIntentWidgetState(record: IntentRecord): {
     return {
       state: {
         status: "success",
-        description: `${destinationAmount(record)} arrived in your Mavryk account.`,
+        description: `${destinationAmount(record)} is ready.`,
       },
       isTerminal: true,
     };
@@ -113,7 +162,7 @@ export function getIntentWidgetState(record: IntentRecord): {
           description: `The bridge reported a mint that could not be matched to ${record.destination.symbol}.${support(record)}`,
         },
       };
-    if (backend.refund)
+    if (backend.refund && isIntentRefunded(backend))
       return {
         isTerminal: true,
         state: {
@@ -125,6 +174,8 @@ export function getIntentWidgetState(record: IntentRecord): {
           ),
         },
       };
+    const issueReview = issueReviewState(record);
+    if (issueReview) return issueReview;
     if (
       reviewAttention.has(backend.attention) ||
       backend.delivery.status === "AMBIGUOUS" ||
@@ -140,13 +191,32 @@ export function getIntentWidgetState(record: IntentRecord): {
           description: `Your deposit needs a manual check. Do not send another deposit.${support(record)}`,
         },
       };
-    if (backend.attention === "DEPOSIT_INCOMPLETE")
+    // Refunded before 1Click gave the amount, or a code this app does not
+    // know that asks to check the refund.
+    if (backend.issue?.userAction === "CHECK_REFUND") {
+      const copy = getIntentIssueCopy(backend.issue);
+      return {
+        isTerminal: false,
+        state: {
+          status: "warning",
+          title: copy.title,
+          description: `${withChain(record, copy.description)}${copy.shouldShowOperationId ? support(record) : ""}`,
+        },
+      };
+    }
+    if (
+      backend.issue?.code === "DEPOSIT_INCOMPLETE" ||
+      backend.attention === "DEPOSIT_INCOMPLETE"
+    )
       return {
         isTerminal: false,
         state: {
           status: "warning",
           title: "Incomplete deposit",
-          description: `1Click received less than the quoted amount. Do not send another deposit.${support(record)}`,
+          description:
+            backend.issue?.code === "DEPOSIT_INCOMPLETE"
+              ? `${getIntentIssueCopy(backend.issue).description}${support(record)}`
+              : `1Click received less than the quoted amount. Do not send another deposit.${support(record)}`,
         },
       };
     if (
@@ -169,7 +239,7 @@ export function getIntentWidgetState(record: IntentRecord): {
           ? {
               state: {
                 status: "progress",
-                step: 4,
+                step: 3,
                 description:
                   "Handed to the Mavryk bridge. Tokens will appear in your balance shortly; arrival is not confirmed yet.",
               },
@@ -179,7 +249,7 @@ export function getIntentWidgetState(record: IntentRecord): {
           : {
               state: {
                 status: "progress",
-                step: 4,
+                step: 3,
                 description: withAttention(
                   record,
                   "Waiting for Mavryk confirmation."
@@ -194,7 +264,7 @@ export function getIntentWidgetState(record: IntentRecord): {
           isTerminal: false,
           state: {
             status: "progress",
-            step: 3,
+            step: 2,
             description: withAttention(
               record,
               backend.phase === "FORWARDING"
@@ -223,6 +293,9 @@ export function getIntentWidgetState(record: IntentRecord): {
         };
     }
   }
+
+  const issueReview = issueReviewState(record);
+  if (issueReview) return issueReview;
 
   switch (record.fundingState) {
     case "prompted":

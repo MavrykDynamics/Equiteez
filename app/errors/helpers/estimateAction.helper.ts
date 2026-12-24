@@ -17,7 +17,11 @@ import type {
   ActionSuccessReturnType,
   ContractActionLifecycleCallbacks,
 } from "~/contracts/actions.type";
-import { EstimatedBatchCall, WalletErrorPayload } from "../error.type";
+import {
+  EstimatedBatchCall,
+  InsufficientMvrk,
+  WalletErrorPayload,
+} from "../error.type";
 import { BatchOperationKindType } from "~/contracts/types";
 import { sendAndConfirmBatch } from "~/contracts/execution";
 
@@ -97,6 +101,7 @@ type EstimationResultError = {
   actionSuccess: false;
   data: null;
   error: WalletErrorPayload | string;
+  insufficientMvrk?: InsufficientMvrk;
 };
 
 type EstimationResult = EstimationResultSuccess | EstimationResultError;
@@ -111,6 +116,7 @@ export async function getEstimationBatchResult(
     return {
       actionSuccess: false,
       error: estimateBatchOp.error,
+      insufficientMvrk: estimateBatchOp.insufficientMvrk,
       data: null,
     };
   }

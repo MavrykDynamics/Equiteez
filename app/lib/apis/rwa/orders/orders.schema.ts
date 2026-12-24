@@ -79,13 +79,32 @@ export const TransferHistoryItemSchema = HistoryItemBaseSchema.extend({
   price_per_token: z.number().nullable(),
   status: z.string().optional(),
   total: z.number().nullable(),
-  chain_from: z.string(),
-  chain_to: z.string(),
+  // Omitted by the API when unknown (launchpad rows among them)
+  chain_from: z.string().optional(),
+  chain_to: z.string().optional(),
   from: z.string().optional(),
   to: z.string().optional(),
 });
 
 export const TransferHistorySchema = PaginationSchema.extend({
   items: z.array(TransferHistoryItemSchema),
+  as_of: AsOfSchema,
+});
+
+/**
+ * A launchpad purchase (API v0.25.0). A transfer row: no orderbook, and
+ * `price_per_token` / `total` / `quote_token` are null or absent when the
+ * payment could not be attributed.
+ */
+export const LaunchpadBuyItemSchema = TransferHistoryItemSchema.extend({
+  type: z.literal("primary_buy"),
+  operation_hash: z.string().nullable(),
+  status: z.string().default("confirmed"),
+  quote_token: QuoteTokenSchema.optional(),
+});
+
+/** Activity → Transaction History: orders and launchpad purchases */
+export const TransactionHistorySchema = PaginationSchema.extend({
+  items: z.array(z.union([LaunchpadBuyItemSchema, OrderHistoryItemSchema])),
   as_of: AsOfSchema,
 });

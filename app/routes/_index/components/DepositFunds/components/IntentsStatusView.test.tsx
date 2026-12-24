@@ -39,35 +39,64 @@ const render = (backend: IntentOperation) => {
       record={item}
       model={toIntentWidget(item)}
       onClose={vi.fn()}
+      onExplore={vi.fn()}
       onStartNew={vi.fn()}
     />
   ).replace(/<!-- -->/g, "");
 };
 
 describe("IntentsStatusView", () => {
-  it("shows the shared progress and keeps every identifier separate", () => {
-    const html = render(wrappedOperation("NOT_TRACKED"));
-    expect(html).toContain("Bridge To Mavryk");
-    expect(html).toContain(fixtureOperationId);
-    expect(html).toContain(`basescan.org/tx/${funding}`);
+  it("opens the running step's transactions and keeps every identifier separate", () => {
+    const html = render({
+      ...wrappedOperation("PENDING"),
+      phase: "FORWARDING",
+    });
+    expect(html).toContain("Processing Your Transaction…");
+    expect(html).toContain("Sending To Mavryk");
+    expect(html).toContain("Forwarding to the bridge");
+    // The running step's dropdown is open; completed steps are collapsed.
+    expect(html).toContain("Sending To Mavryk details");
     expect(html).toContain(delivery);
     expect(html).toContain("Sponsored forward");
     expect(html).toContain(`${fixtureWrapHash}:3`);
-    expect(html).toContain("arrival is not confirmed yet");
-    expect(html).not.toContain("arrived in your Mavryk account");
+    expect(html).not.toContain("Payment Confirmed details");
+    expect(html).not.toContain(`basescan.org/tx/${funding}`);
+    expect(html).toContain('aria-expanded="false"');
   });
 
-  it("shows the confirmed amount and the Mavryk mint", () => {
-    const html = render(wrappedOperation("CONFIRMED"));
-    expect(html).toContain("24.921 wUSDT arrived in your Mavryk account.");
-    expect(html).toContain("Received in your Mavryk Wallet");
-    expect(html).toMatch(/>24\.921 wUSDT</);
-    expect(html).toContain("Mavryk mint");
-    expect(html).toContain("ooMint");
+  it("shows the funding transaction while the payment is confirmed", () => {
+    const item = fixtureRecord({
+      operationId: fixtureOperationId,
+      fundingState: "broadcast",
+      sourceHashes: [funding],
+    });
+    const html = renderToString(
+      <IntentsStatusView
+        record={item}
+        model={toIntentWidget(item)}
+        onClose={vi.fn()}
+        onExplore={vi.fn()}
+        onStartNew={vi.fn()}
+      />
+    ).replace(/<!-- -->/g, "");
+    expect(html).toContain("Payment Confirmed details");
+    expect(html).toContain("You sent");
     expect(html).toContain(`basescan.org/tx/${funding}`);
-    expect(html).toContain(">Close<");
+    expect(html).toContain(fixtureOperationId);
+  });
+
+  it("finishes with the received amount and Start Investing", () => {
+    const html = render(wrappedOperation("CONFIRMED"));
+    expect(html).toContain("Transaction Completed!");
+    expect(html).toMatch(/Deposit 24\.921 wUSDT/);
+    expect(html).not.toContain("arrived in your Mavryk account");
+    expect(html).not.toContain(">In progress<");
+    expect(html).toContain(">Start Investing<");
     expect(html).not.toContain("Start a new deposit");
     expect(html).not.toContain("You can close this window");
+    // Every step completed: the dropdowns are closed but still available.
+    expect(html).not.toContain("Mavryk mint");
+    expect(html).toContain("Complete: Complete. Show transaction details");
   });
 
   it("offers a new deposit while the operation keeps moving", () => {
@@ -75,13 +104,12 @@ describe("IntentsStatusView", () => {
       operation({ phase: "SWAP_IN_PROGRESS", fundingStatus: "OBSERVED" })
     );
     expect(html).toContain("Start a new deposit");
-    expect(html).toContain("Depositing funds to your Mavryk Wallet");
+    expect(html).toContain("Processing Your Transaction…");
     expect(html).toContain("You can close this window");
-    expect(html).toContain("Minimize And Continue Browsing");
+    expect(html).toContain("Minimize &amp; Explore");
     expect(html).toContain('aria-current="step"');
     expect(html).toContain(">Complete<");
     expect(html).toContain(">In progress<");
-    expect(html).toContain("You sent");
     expect(html).not.toContain(">Close<");
   });
 
@@ -99,6 +127,7 @@ describe("IntentsStatusView", () => {
         },
       })
     );
+    expect(html).toContain("Deposit Needs Attention");
     expect(html).toContain("Refund reported");
     expect(html).toContain('role="alert"');
     expect(html).toContain(">Close<");

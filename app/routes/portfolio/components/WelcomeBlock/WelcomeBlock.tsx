@@ -62,7 +62,7 @@ export function WelcomeBlock({ activeTab }: { activeTab: string }) {
       },
       {
         id: ROUTES.portfolioWallet,
-        label: "Wallet",
+        label: "Account",
       },
     ],
     [unreadNotificationsCount]

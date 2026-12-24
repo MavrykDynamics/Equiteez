@@ -1,15 +1,6 @@
 import { AssetType } from "~/lib/apis/rwa/assets/assets.types";
+import { toTitleCase } from "~/lib/utils/toTitleCase";
 import { AssetTypeOption } from "~/providers/AssetsProvider/assets.provider.types";
-
-export function formatAssetTypeLabel(value: string) {
-  return value
-    .split("_")
-    .filter(Boolean)
-    .map(
-      (part) => `${part.charAt(0).toUpperCase()}${part.slice(1).toLowerCase()}`
-    )
-    .join(" ");
-}
 
 export function getAssetTypeLabelsFromAssets(assets: AssetType[]) {
   return assets.reduce<Record<string, AssetTypeOption>>((types, asset) => {
@@ -18,7 +9,7 @@ export function getAssetTypeLabelsFromAssets(assets: AssetType[]) {
     if (value) {
       types[value] = {
         value,
-        label: formatAssetTypeLabel(value),
+        label: toTitleCase(value),
       };
     }
 

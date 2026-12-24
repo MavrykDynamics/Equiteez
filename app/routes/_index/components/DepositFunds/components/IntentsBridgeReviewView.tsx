@@ -16,6 +16,8 @@ import {
   AccountAvatar,
   DepositModalHeader,
   DetailRow,
+  DotsLoader,
+  ReviewCard,
   RouteCard,
   shortenHash,
   ValueWithIcon,
@@ -37,6 +39,14 @@ type IntentsBridgeReviewViewProps = {
   onBack: () => void;
   onClose: () => void;
 };
+
+/** Busy button label: the design's "Confirm In Your Wallet", per signature. */
+function getBusyLabel(state: UsdtBridgeState | null, symbol: string) {
+  const progress = state?.progress;
+  if (progress?.step === "approve" && progress.status === "signature")
+    return `Approve ${symbol} In Your Wallet`;
+  return "Confirm In Your Wallet";
+}
 
 /** What the wallet is doing while the deposit runs. */
 function getProgressLabel(state: UsdtBridgeState | null) {
@@ -108,56 +118,58 @@ export function IntentsBridgeReviewView({
         }}
       />
 
-      <hr className={styles.divider} />
-
-      <dl aria-label="Deposit route" className={styles.rows}>
-        <DetailRow label="From">
-          {`${shortenHash(sourceWallet)} · ${walletName ?? "Wallet"}`}
-        </DetailRow>
-        <DetailRow label="Network">
-          <ValueWithIcon
-            icon={
-              <RTokenIcon
-                label={network.name}
-                size="small"
-                src={getIntentNetworkIcon(network.key)}
-              />
-            }
-          >
-            {network.name}
-          </ValueWithIcon>
-        </DetailRow>
-        <DetailRow label="To">{`${shortenHash(recipient)} · Mavryk`}</DetailRow>
-        <DetailRow label="Estimated Time">
-          {INTENT_BRIDGE_TIME_ESTIMATE}
-        </DetailRow>
-      </dl>
-
-      <hr className={styles.divider} />
-
-      <dl aria-label="Deposit request" className={styles.rows}>
-        <DetailRow label="You Send">
-          <ValueWithIcon
-            icon={
-              <RTokenIcon
-                label={asset.symbol}
-                size="small"
-                src={getIntentTokenIcon(asset.symbol, asset.coingeckoId)}
-              />
-            }
-          >
-            {`${amountText} ${asset.symbol}`}
-          </ValueWithIcon>
-        </DetailRow>
-        <DetailRow label="You Receive">
-          <ValueWithIcon icon={destinationIcon("small")}>
-            {received}
-          </ValueWithIcon>
-        </DetailRow>
-        <DetailRow label="Network fee">
-          {fee ? `≈ ${fee} ${feeSymbol}` : "Paid in your wallet"}
-        </DetailRow>
-      </dl>
+      <ReviewCard
+        details={
+          <>
+            <DetailRow label="From">
+              {`${shortenHash(sourceWallet)} · ${walletName ?? "Wallet"}`}
+            </DetailRow>
+            <DetailRow label="Network">
+              <ValueWithIcon
+                icon={
+                  <RTokenIcon
+                    label={network.name}
+                    size="small"
+                    src={getIntentNetworkIcon(network.key)}
+                  />
+                }
+              >
+                {network.name}
+              </ValueWithIcon>
+            </DetailRow>
+            <DetailRow label="Fee">
+              {fee ? `≈ ${fee} ${feeSymbol}` : "Paid in your wallet"}
+            </DetailRow>
+            <DetailRow label="Estimated Time">
+              {INTENT_BRIDGE_TIME_ESTIMATE}
+            </DetailRow>
+          </>
+        }
+        label="Deposit request"
+        summary={
+          <>
+            <DetailRow label="You Send">
+              <ValueWithIcon
+                icon={
+                  <RTokenIcon
+                    label={asset.symbol}
+                    size="small"
+                    src={getIntentTokenIcon(asset.symbol, asset.coingeckoId)}
+                  />
+                }
+              >
+                {`${amountText} ${asset.symbol}`}
+              </ValueWithIcon>
+            </DetailRow>
+            {/* The bridge mints the locked amount 1:1. */}
+            <DetailRow label="Minimum Received">
+              <ValueWithIcon icon={destinationIcon("small")}>
+                {received}
+              </ValueWithIcon>
+            </DetailRow>
+          </>
+        }
+      />
 
       {error && (
         <RAlert header="Something went wrong" role="alert" type="error">
@@ -175,10 +187,20 @@ export function IntentsBridgeReviewView({
           >
             Check Again
           </RButton>
+        ) : isBusy ? (
+          <RButton
+            aria-busy="true"
+            className={styles.action}
+            disabled
+            iconLeft={<DotsLoader />}
+            size="large"
+            tone="black"
+          >
+            {getBusyLabel(state, asset.symbol)}
+          </RButton>
         ) : (
           <RButton
             className={styles.action}
-            isLoading={isBusy}
             onClick={onConfirm}
             size="large"
             tone="black"
@@ -192,8 +214,7 @@ export function IntentsBridgeReviewView({
         >
           {progressLabel ?? (
             <>
-              Your wallet asks you to approve {asset.symbol} (only when needed)
-              and then to confirm the deposit on {network.name}.
+              Transfers are irreversible.
               <br />
               Tokens arrive in your Mavryk wallet automatically.
             </>

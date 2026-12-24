@@ -302,8 +302,13 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  /* Scrolls without a visible scrollbar: it covered the last digit */
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+}
+
+.tableViewport::-webkit-scrollbar {
+  display: none;
 }
 
 .tableViewport > * {

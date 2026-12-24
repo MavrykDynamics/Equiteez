@@ -16,7 +16,7 @@ import {
   AuthVerifyResponse,
 } from "~/providers/AuthProvider/auth.provider.types";
 import { buildAuthPayloadHex } from "~/providers/AuthProvider/helpers/utils";
-import { rwaApi } from "~/lib/apis/rwa/client";
+import { logoutUrl, rwaApi } from "~/lib/apis/rwa/client";
 import {
   getAuthTokensFromStorage,
   getLastNonceFromStorage,
@@ -158,7 +158,9 @@ export const AuthProvider = ({ children }: Props) => {
     const refreshToken = params.refreshToken ?? storedRefreshToken;
 
     try {
-      await rwaApi.post("/auth/logout", { refreshToken });
+      // Works with an expired access token too (API v0.25.0). A body without
+      // a token is a 400 that revokes nothing: send none instead.
+      await rwaApi.post(logoutUrl, refreshToken ? { refreshToken } : undefined);
     } finally {
       await clearAuthSession();
       setIsAuthenticated(false);

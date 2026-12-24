@@ -1,5 +1,4 @@
 import { RButton } from "~/lib/atoms/RButton";
-import { REthereumWalletDropdown } from "~/lib/organisms/REthereumWalletDropdown";
 import type { EthereumContext } from "~/providers/EthereumProvider/ethereum.provider.types";
 
 import {
@@ -43,21 +42,24 @@ export function IntentsWalletsStep({
   onConnectMavryk,
   onContinue,
 }: IntentsWalletsStepProps) {
-  const { userAddress, isConnecting, isReconnecting, signOut } = ethereumWallet;
+  const { userAddress, isConnecting, isReconnecting, connect, signOut } =
+    ethereumWallet;
   const isWalletBusy = isConnecting || isReconnecting;
   const isReady = Boolean(recipient);
   const hint = !recipient
-    ? "Connect your Mavryk wallet to continue."
+    ? userAddress
+      ? "Connect your Mavryk wallet to continue."
+      : "Connect both wallets to get started."
     : !userAddress
       ? isBridgeOnly
-        ? "Your Mavryk wallet is already connected. Connect the external wallet you'll send from."
-        : "Your Mavryk wallet is already connected. Connect the external wallet you'll send from, or continue to pay from any wallet or exchange."
+        ? "Your Mavryk wallet is ready. Connect the wallet you're sending from."
+        : "Your Mavryk wallet is ready. Connect the wallet you're sending from, or continue to pay from another network or an exchange."
       : holdingsHint;
 
   return (
     <div className={styles.step}>
       <section aria-label="Send from" className={styles.walletSection}>
-        <span className={styles.sectionTitle}>Send From</span>
+        <span className={styles.sectionTitle}>Send from</span>
         {userAddress ? (
           <WalletCard
             action={
@@ -82,10 +84,14 @@ export function IntentsWalletsStep({
         ) : (
           <WalletCard
             action={
-              <REthereumWalletDropdown
-                className={styles.connectDropdown}
-                triggerClassName={styles.connectTrigger}
-              />
+              <RButton
+                isLoading={isWalletBusy}
+                onClick={connect}
+                size="medium"
+                tone="black"
+              >
+                Connect Wallet
+              </RButton>
             }
             icon={<WalletAvatar />}
             label="Any Wallet"
@@ -94,14 +100,14 @@ export function IntentsWalletsStep({
         )}
       </section>
 
-      <section aria-label="Receive to" className={styles.walletSection}>
-        <span className={styles.sectionTitle}>Receive To</span>
+      <section aria-label="Deposit to" className={styles.walletSection}>
+        <span className={styles.sectionTitle}>Deposit to</span>
         {recipient ? (
           <WalletCard
             icon={<AccountAvatar />}
             label={
               <>
-                Mavryk Wallet <ConnectedStatus />
+                Your Mavryk Wallet <ConnectedStatus />
               </>
             }
             value={shortenHash(recipient)}
@@ -119,17 +125,14 @@ export function IntentsWalletsStep({
               </RButton>
             }
             icon={<WalletAvatar />}
-            label="Mavryk Wallet"
+            label="Your Mavryk Wallet"
             value="Not Connected"
           />
         )}
       </section>
 
       {hint && (
-        <p
-          className={styles.hint}
-          data-align={recipient ? undefined : "center"}
-        >
+        <p className={styles.hint} data-align="center">
           {hint}
         </p>
       )}

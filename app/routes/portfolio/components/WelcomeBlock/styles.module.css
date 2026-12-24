@@ -38,6 +38,14 @@
     padding: var(--r-space-4) 0;
   }
 
+  /* The KYC badge moves to a second line when it doesn't fit next to the
+     title */
+  .identity {
+    flex-wrap: wrap;
+    min-width: 0;
+    row-gap: var(--r-space-2);
+  }
+
   .welcome .title {
     font-family: var(--r-font-body);
     font-size: var(--r-font-size-body-l);

@@ -131,6 +131,16 @@
   border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
 }
 
+/* Figma "Sign out of wallet" (8228:76305): the light secondary stroke
+   (surface/secondary-black-button/default, #e6e6e6), 16px before the icon,
+   24px after the label. Doubled to beat RButton's own border and padding */
+.signOutButton.signOutButton {
+  gap: var(--r-space-1);
+  padding-right: var(--r-space-6);
+  padding-left: var(--r-space-4);
+  border-color: var(--r-color-neutral-100);
+}
+
 /* Security: rows 14px top and bottom, divided */
 .securityList {
   display: flex;

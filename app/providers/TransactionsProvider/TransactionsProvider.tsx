@@ -26,7 +26,7 @@ import {
   hasIntentArrived,
   type IntentRecord,
 } from "~/lib/intents/intentOperation";
-import { formatRawAmount } from "~/lib/intents/intentCatalog";
+import { getIntentEventOperationId } from "~/lib/intents/intentOperationEvent";
 import { getIntentsApi } from "~/lib/apis/intents";
 import { IntentOperations, type IntentSnapshot } from "./intentOperations";
 import { IntentOperationsTracker } from "./intentOperationsTracker";
@@ -155,14 +155,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     if (!store || currentStore.current !== store) return;
     for (const { record, shouldNotify } of records) {
       if (!shouldNotify) continue;
-      // A 1Click operation announces its own arrival once (below).
+      // A 1Click operation reports its own state (below).
       if (isIntentOwnedBridgeRecord(record, intentForwardIds)) continue;
-      if (record.settlement === "executed")
-        toaster.success(
-          "Bridge deposit arrived",
-          "Your deposit has arrived on Mavryk."
-        );
-      else
+      // Arrival is shown by the widget card ("Deposit Complete"), not a toast.
+      if (record.settlement !== "executed")
         toaster.warning(
           "Bridge deposit stalled",
           record.backend?.reason ??
@@ -215,21 +211,15 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
         refreshedIntents.current.add(key);
         invalidateSettlementData();
       }
-      // The persisted marker dedupes across reloads, reconnects and Strict Mode.
+      // The persisted marker dedupes the arrival refresh across reloads,
+      // reconnects and Strict Mode. The widget card ("Deposit Complete")
+      // announces the arrival; there is no separate toast.
       if (
         hasIntentArrived(record) &&
         !intentStore.get(record.localId)?.announced &&
         intentStore.patch(record.localId, { announced: true })
-      ) {
-        const settled = record.backend?.settlement.confirmedAmount;
-        toaster.success(
-          "Deposit arrived",
-          settled && settled !== "0"
-            ? `${formatRawAmount(settled, record.destination.decimals)} ${record.destination.symbol} arrived in your Mavryk account.`
-            : "Your cross-chain deposit has arrived on Mavryk."
-        );
+      )
         invalidateSettlementData();
-      }
     }
   }, [
     intents,
@@ -274,6 +264,15 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       status === NotifierConnectionStatus.Connected && wallet === account
     );
   }, [account, reconciler, status, wallet]);
+  // Frames sent while the socket was down are not replayed: read every open
+  // operation once on each (re)connect.
+  const isIntentSocketLive =
+    Boolean(account) &&
+    status === NotifierConnectionStatus.Connected &&
+    wallet === account;
+  useEffect(() => {
+    if (isIntentSocketLive) intentTracker?.refresh();
+  }, [intentTracker, isIntentSocketLive]);
   const handleBridgeEvent = useCallback(
     (frame: NotifierEventFrame, authenticatedWallet: string) => {
       if (
@@ -286,11 +285,27 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     },
     [account, store]
   );
-  // Exactly one adapter, active for the entire authenticated session.
+  // One adapter per event type, active for the entire authenticated session.
   useNotifierEvent(
     account ? NotifierChannel.Wallet : null,
     NotifierWalletEvent.BridgeDepositUpdated,
     handleBridgeEvent
+  );
+  // A 1Click change is only a hint to read `GET /v1/operations/:id` again;
+  // the payload is never rendered (near-intents/new-status-events.md §2).
+  const handleIntentEvent = useCallback(
+    (frame: NotifierEventFrame, authenticatedWallet: string) => {
+      if (!account || authenticatedWallet !== account) return;
+      if (currentIntentStore.current !== intentStore) return;
+      const operationId = getIntentEventOperationId(frame.payload);
+      if (operationId) intentTracker?.refreshOperation(operationId);
+    },
+    [account, intentStore, intentTracker]
+  );
+  useNotifierEvent(
+    account ? NotifierChannel.Wallet : null,
+    NotifierWalletEvent.IntentOperationUpdated,
+    handleIntentEvent
   );
   const value = useMemo(
     () => ({

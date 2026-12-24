@@ -166,6 +166,14 @@ export function hasIntentFundsObserved(operation: IntentOperation | undefined) {
 }
 
 /**
+ * The swap itself was refunded. A surplus returned beside a deposit that goes
+ * on (`scope: "EXCESS"`, e.g. after an overpayment) does not end it; a refund
+ * without a scope (backend before v0.1.5) does.
+ */
+export const isIntentRefunded = (operation: IntentOperation) =>
+  operation.refund !== null && operation.refund.scope !== "EXCESS";
+
+/**
  * Verified Mavryk receipt from the backend's settlement evidence: CONFIRMED,
  * at least one mint, and the verified destination asset is the one this
  * operation was created for. A ticker alone is insufficient (backend.md §6).
@@ -201,7 +209,7 @@ export const hasIntentFundingStarted = (record: IntentRecord) =>
 
 /**
  * No further backend progress is expected: arrival, quote rejection,
- * reported refund, settlement on an unexpected token, lost access, or
+ * reported refund of the swap itself, settlement on an unexpected token, lost access, or
  * instructions that expired while nothing was sent.
  */
 export function isIntentClosed(record: IntentRecord) {
@@ -211,7 +219,7 @@ export function isIntentClosed(record: IntentRecord) {
   if (!backend) return false;
   if (getIntentSettlementReceipt(record) === "mismatch") return true;
   if (backend.closure === "QUOTE_REJECTED") return true;
-  if (backend.refund !== null) return true;
+  if (isIntentRefunded(backend)) return true;
   return (
     backend.fundingStatus === "EXPIRED" &&
     !hasIntentFundsObserved(backend) &&

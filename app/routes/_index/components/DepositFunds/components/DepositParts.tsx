@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import clsx from "clsx";
 
 import WalletBalanceIcon from "~/icons/wallet-balance.svg";
@@ -216,6 +216,49 @@ export function DetailRow({
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
+  );
+}
+
+/**
+ * Review Deposit card: the summary rows always, the rest behind
+ * "Show Details" (collapsed by default, as in the design).
+ */
+export function ReviewCard({
+  label,
+  summary,
+  details,
+}: {
+  label: string;
+  /** `DetailRow`s shown at all times (You Send, Minimum Received). */
+  summary: ReactNode;
+  /** `DetailRow`s behind the toggle. */
+  details: ReactNode;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const detailsId = useId();
+  return (
+    <section aria-label={label} className={styles.reviewCard}>
+      <dl className={styles.reviewRows}>{summary}</dl>
+      <hr className={styles.reviewDivider} />
+      {isOpen && (
+        <dl className={styles.reviewRows} id={detailsId}>
+          {details}
+        </dl>
+      )}
+      <button
+        aria-controls={detailsId}
+        aria-expanded={isOpen}
+        className={styles.reviewToggle}
+        onClick={() => setIsOpen((value) => !value)}
+        type="button"
+      >
+        {isOpen ? "Hide Details" : "Show Details"}
+        <RIcon
+          name={isOpen ? "arrow-short-up" : "arrow-short-down"}
+          size="small"
+        />
+      </button>
+    </section>
   );
 }
 

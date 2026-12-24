@@ -9,8 +9,9 @@
 
 .inner {
   display: grid;
-  /* Links are centred in the space between the logo and the wallet widget. */
-  grid-template-columns: auto 1fr auto;
+  /* Equal side columns keep the links in the middle of the screen, whatever
+     the widths of the logo and the wallet widget. */
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: var(--r-space-3) 100px;
 }
@@ -37,7 +38,7 @@
 
 /* RSkeletonReveal adds ::before/::after (display: table) to the wrapper while
    it crossfades; in this flex row they'd become items and add two 8px gaps,
-   pushing the widget and the centred links 8px left until the fade ends */
+   pushing the widget 8px left until the fade ends */
 .inner .wallet::before,
 .inner .wallet::after {
   display: none;
@@ -84,13 +85,15 @@
   height: 38px;
 }
 
+/* The wallet pill (ConnectWallet.module.css .trigger): as wide as its
+   content, 8px padding plus the pill's 1px border at the sides, 8px gaps */
 .walletPillSkeleton {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--r-space-2);
-  width: 188px;
   height: 38px;
-  padding-left: 13px;
+  padding: 0 calc(var(--r-space-2) + var(--r-border-width-sm));
 }
 
 .avatarSkeleton {
@@ -98,8 +101,9 @@
   height: 24px;
 }
 
+/* About a shortened address ("mv1SGRD...okqf", body S-M) */
 .addressSkeleton {
-  width: 102px;
+  width: 105px;
   height: 14px;
 }
 
@@ -124,7 +128,9 @@
 }
 
 @media (--media-tablet) {
+  /* No links here: the logo, then the wallet widget in the rest */
   .inner {
+    grid-template-columns: auto 1fr;
     min-height: 53px;
   }
   .navigation {
@@ -137,6 +143,13 @@
 @media (--media-phone) {
   .wallet .depositButton,
   .depositSkeleton {
+    display: none;
+  }
+}
+
+/* Phones: the wallet pill has no chevron (ConnectWallet.module.css) */
+@media (--media-phone-max) {
+  .chevronSkeleton {
     display: none;
   }
 }

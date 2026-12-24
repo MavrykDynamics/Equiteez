@@ -113,6 +113,18 @@ it("renders the returned deposit with USD valuations and no invented status", as
   });
 });
 
+it("labels a launchpad buy as a buy", async () => {
+  mocks.query.mockReturnValue({
+    data: { items: [{ ...receipt, type: "primary_buy" }] },
+  });
+  await render((container) => {
+    const cells = [
+      ...container.querySelectorAll('[role="rowgroup"] [role="cell"]'),
+    ];
+    expect(cells[2].textContent).toBe("+ Buy");
+  });
+});
+
 it("renders missing valuations as dashes", async () => {
   mocks.query.mockReturnValue({
     data: { items: [{ ...receipt, price_per_token: null, total: null }] },

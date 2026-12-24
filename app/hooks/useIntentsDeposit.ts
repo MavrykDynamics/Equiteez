@@ -74,6 +74,11 @@ import {
 } from "~/lib/intents/intentQuote";
 import type { EthereumContext } from "~/providers/EthereumProvider/ethereum.provider.types";
 import { useIntentSourceBalance } from "~/providers/EthereumProvider/hooks/useIntentSourceBalance";
+import { canIntentWalletSend } from "~/lib/intents/intentFunding";
+import {
+  getIntentIssueCopy,
+  isIntentIssueReview,
+} from "~/lib/intents/intentIssue";
 import { useIntentsFunding } from "~/providers/EthereumProvider/hooks/useIntentsFunding";
 import { useUsdtBridgeEstimate } from "~/providers/EthereumProvider/hooks/useUsdtBridgeEstimate";
 import { useIntentWalletsContext } from "~/providers/IntentWalletsProvider/IntentWalletsProvider";
@@ -136,13 +141,19 @@ export type IntentsBridgeReview = {
 /** Bridge review on screen: before the lock is broadcast, then tracking. */
 export type IntentsBridgeView = "review" | "tracking";
 
-/** What the operation step can show, derived from the backend snapshot. */
+/**
+ * What the operation step can show, derived from the backend snapshot.
+ * `note` is a waiting issue (e.g. 1Click unavailable) beside the normal flow.
+ */
 export type IntentsOperationView =
-  | { status: "preparing" }
-  | { status: "ready" }
+  | { status: "preparing"; note?: string }
+  | { status: "ready"; note?: string }
   | { status: "paused" }
   | { status: "expired" }
-  | { status: "rejected" }
+  /** `reason`: the backend's issue copy, when it gave one. */
+  | { status: "rejected"; reason?: string }
+  /** An operator has to look: no payment is offered, nothing is replaced. */
+  | { status: "review"; title: string; detail: string }
   | { status: "mismatch"; detail: string };
 
 const noRecords: ReadonlyMap<string, IntentRecord> = new Map();
@@ -171,23 +182,40 @@ export function getIntentsOperationView(
   if (!record || !backend) return { status: "preparing" };
   const mismatch = getOperationMismatch(record, backend);
   if (mismatch) return { status: "mismatch", detail: mismatch };
-  if (backend.closure !== "OPEN") return { status: "rejected" };
+  const { issue } = backend;
+  const issueCopy = issue ? getIntentIssueCopy(issue) : null;
+  if (issueCopy && isIntentIssueReview(issue))
+    return {
+      status: "review",
+      title: issueCopy.title,
+      detail: `${issueCopy.description} Contact support with operation ID ${backend.id}.`,
+    };
+  if (backend.closure !== "OPEN")
+    return issueCopy
+      ? { status: "rejected", reason: issueCopy.description }
+      : { status: "rejected" };
+  // A pause can be reported before the funding status follows it.
+  if (issue?.code === "FUNDING_PAUSED") return { status: "paused" };
+  const note =
+    issueCopy && issue?.userAction === "WAIT"
+      ? issueCopy.description
+      : undefined;
   switch (backend.fundingStatus) {
     case "AVAILABLE": {
       const instructions = backend.fundingInstructions;
-      if (!instructions) return { status: "preparing" };
+      if (!instructions) return { status: "preparing", note };
       const detail = getInstructionsMismatch(record, instructions);
       if (detail) return { status: "mismatch", detail };
       return isIntentInstructionsExpired(instructions.fundingExpiresAt, now)
         ? { status: "expired" }
-        : { status: "ready" };
+        : { status: "ready", note };
     }
     case "PAUSED":
       return { status: "paused" };
     case "EXPIRED":
       return { status: "expired" };
     case "NOT_READY":
-      return { status: "preparing" };
+      return { status: "preparing", note };
     default:
       // OBSERVED is handled by tracking; UNKNOWN never enables funding.
       return { status: "mismatch", detail: "funding status" };
@@ -578,7 +606,8 @@ export function useIntentsDeposit({
     if (activeRecord.fundingState !== "not_started") return;
     if (operationView?.status === "rejected")
       resetReview(
-        "We couldn't get a price that meets your minimum. Nothing was sent. Try a higher slippage tolerance or a different amount."
+        operationView.reason ??
+          "We couldn't get a price that meets your minimum. Nothing was sent. Try a higher slippage tolerance or a different amount."
       );
     else if (operationView?.status === "expired")
       resetReview(
@@ -908,6 +937,47 @@ export function useIntentsDeposit({
   );
 
   /**
+   * The design's one-click deposit: once the reviewed wallet can send the
+   * published instructions, Confirm goes straight to the wallet prompt
+   * ("Confirm In Your Wallet") instead of the deposit address screen. Asked
+   * once per operation; after a rejection the user retries from the review
+   * or opens the deposit address ("Pay from another wallet").
+   */
+  const [addressShownId, setAddressShownId] = useState<string | null>(null);
+  const autoSentIds = useRef(new Set<string>());
+  const reviewLocalId = "localId" in review ? review.localId : null;
+  const isAddressShown =
+    reviewLocalId !== null && addressShownId === reviewLocalId;
+  const isWalletSend = Boolean(
+    review.phase !== "form" &&
+      review.phase !== "tracking" &&
+      review.sourceWallet &&
+      api.env !== "mock" &&
+      !isAddressShown &&
+      (!activeRecord?.backend?.fundingInstructions ||
+        canIntentWalletSend(
+          activeRecord,
+          activeRecord.backend.fundingInstructions
+        ))
+  );
+  const shouldAutoSend = Boolean(
+    isWalletSend &&
+      review.phase === "operation" &&
+      operationView?.status === "ready" &&
+      activeRecord?.fundingState === "not_started" &&
+      !autoSentIds.current.has(activeRecord.localId)
+  );
+  useEffect(() => {
+    if (!shouldAutoSend || !reviewLocalId) return;
+    autoSentIds.current.add(reviewLocalId);
+    void fund();
+  }, [fund, reviewLocalId, shouldAutoSend]);
+  const showDepositAddress = useCallback(() => {
+    funding.clearError();
+    setAddressShownId(reviewLocalId);
+  }, [funding, reviewLocalId]);
+
+  /**
    * Reopening Deposit Funds shows the newest committed, unfinished operation
    * of this account instead of a new form. Returns whether one was found.
    */
@@ -1039,6 +1109,9 @@ export function useIntentsDeposit({
     fund,
     markSent,
     simulateFunding,
+    isWalletSend,
+    isAddressShown,
+    showDepositAddress,
     isFunding: Boolean(funding.busyId),
     fundingError: funding.error,
     bridgeEstimate,

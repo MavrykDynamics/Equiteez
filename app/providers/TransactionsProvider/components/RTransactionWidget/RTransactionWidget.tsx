@@ -1,27 +1,29 @@
 import type { ComponentProps, ReactNode } from "react";
+import { Link } from "@remix-run/react";
 import clsx from "clsx";
 
 import Money from "~/lib/atoms/Money";
 import { RButton } from "~/lib/atoms/RButton/RButton";
-import { HashChip } from "~/lib/molecules/HashChip";
 
 import { RIcon, type RIconName } from "~/lib/atoms/RIcon";
 import { RText } from "~/lib/atoms/RTypography/RText";
 
 import styles from "./RTransactionWidget.module.css";
 
+/** The three deposit steps of the design, for both deposit routes. */
 export const transactionWidgetStepLabels = [
-  "Lock on Ethereum",
-  "Validators Sign",
-  "Mint on Mavryk",
-  "Transferring",
+  "Payment Confirmed",
+  "Sending To Mavryk",
+  "Complete",
 ] as const;
 
 export type RTransactionWidgetState =
   | {
       status: "progress";
-      step: 1 | 2 | 3 | 4;
+      step: 1 | 2 | 3;
+      /** Replaces the current step's label. */
       title?: string;
+      /** Not shown on the card (Figma "widget" 9050:52035). */
       description?: string;
     }
   | { status: "success"; description?: string }
@@ -40,12 +42,10 @@ export type RTransactionWidgetProps = {
   symbol?: string;
   /** Token logo shown after the amount. */
   tokenIcon?: ReactNode;
-  /** Full destination address, shortened and copied by HashChip. */
-  recipient: string;
   state: RTransactionWidgetState;
   sourceExplorerUrl?: string;
   className?: string;
-  /** Four step labels; defaults to the direct bridge labels. */
+  /** Step labels; defaults to the three deposit steps. */
   steps?: readonly string[];
   /** Accessible name of the card. */
   label?: string;
@@ -57,26 +57,44 @@ const messageIcons: Record<
   "success" | "error" | "warning" | "waiting",
   RIconName
 > = {
-  success: "ok",
-  error: "cross",
+  success: "check",
+  error: "close",
   warning: "info",
   waiting: "info",
 };
 
-/** Presentation only: callers supply the state, raw amount, and full address. */
+/**
+ * Presentation only: callers supply the state and raw amount. Figma
+ * "widget" 9050:52035 (in progress) and 9050:52036 (complete).
+ */
 export function RTransactionWidget({
   amount,
   symbol = "USD",
   amountMode = "fiat",
   isAmountEstimate = false,
   tokenIcon,
-  recipient,
   state,
   className,
   steps = transactionWidgetStepLabels,
   label = "Bridge transaction",
   onDismiss,
 }: RTransactionWidgetProps) {
+  const isSuccess = state.status === "success";
+  const amountText =
+    amount === null ? null : (
+      <>
+        {isAmountEstimate && "≈ "}
+        {amountMode === "token" ? (
+          amount.toString()
+        ) : (
+          <Money fiat tooltip={false}>
+            {amount}
+          </Money>
+        )}{" "}
+        {symbol}
+      </>
+    );
+
   return (
     <section
       aria-label={label}
@@ -84,50 +102,30 @@ export function RTransactionWidget({
       data-status={state.status}
     >
       <div className={styles.header}>
-        <RText className={styles.amount} size="body-sm" weight="medium">
-          {amount === null ? (
-            "Amount unavailable"
+        <RText className={styles.title} size="body-sm" weight="medium">
+          {isSuccess ? (
+            "Deposit Complete"
+          ) : amountText ? (
+            <>Depositing {amountText}</>
           ) : (
-            <>
-              {isAmountEstimate && "≈ "}
-              {amountMode === "token" ? (
-                amount.toString()
-              ) : (
-                <Money fiat tooltip={false}>
-                  {amount}
-                </Money>
-              )}{" "}
-              {symbol}
-              {tokenIcon && (
-                <span className={styles.tokenIcon}>{tokenIcon}</span>
-              )}
-            </>
+            "Deposit in progress"
           )}
         </RText>
-        {onDismiss && state.status !== "success" && (
+        {!isSuccess && amountText && tokenIcon && (
+          <span className={styles.tokenIcon}>{tokenIcon}</span>
+        )}
+        {onDismiss && !isSuccess && (
           <RButton
             aria-label="Dismiss transaction"
             className={styles.dismiss}
             size="small"
+            tone="black"
             variant="secondary"
             onClick={onDismiss}
           >
-            <RIcon name="cross" size="small" aria-hidden />
+            <RIcon name="close" size="small" aria-hidden />
           </RButton>
         )}
-        <RText className={styles.recipient} size="body-s">
-          <RText color="neutral-700" size="body-s">
-            To:
-          </RText>
-          <HashChip
-            aria-label={`Copy recipient address ${recipient}`}
-            className={styles.address}
-            firstCharsCount={9}
-            lastCharsCount={3}
-            hash={recipient}
-            type="link"
-          />
-        </RText>
       </div>
       <div role="status" aria-live="polite" aria-atomic="true">
         {state.status === "progress" ? (
@@ -162,8 +160,8 @@ export function RTransactionWidget({
                     ) : (
                       <RIcon
                         className={styles.statusIcon}
-                        name={isCurrent ? "loading" : "ok"}
-                        size="small"
+                        name={isCurrent ? "loading-progress" : "check"}
+                        strokeWidth={1.2}
                       />
                     )}
                   </span>
@@ -184,35 +182,33 @@ export function RTransactionWidget({
               <RIcon
                 className={styles.statusIcon}
                 name={messageIcons[state.status]}
-                size="small"
-                viewBox={
-                  messageIcons[state.status] === "info"
-                    ? "0 0 13 13"
-                    : "0 0 24 24"
-                }
-                strokeWidth={messageIcons[state.status] === "info" ? 1 : 1.5}
+                strokeWidth={1.2}
               />
             </span>
-            <div className={styles.messageCopy}>
-              <RText size="body-s">
-                {state.status === "success"
-                  ? "Successfully transferred"
-                  : (state.title ??
+            {state.status === "success" ? (
+              <RText className={styles.messageCopy} size="body-s">
+                {state.description ??
+                  (amount !== null && amountMode === "token"
+                    ? `${amount.toString()} ${symbol} is ready.`
+                    : "Your funds are ready.")}{" "}
+                <Link className={styles.link} to="/">
+                  Explore assets
+                </Link>
+              </RText>
+            ) : (
+              <div className={styles.messageCopy}>
+                <RText size="body-s" weight="medium">
+                  {state.title ??
                     (state.status === "error"
                       ? "Transfer failed"
-                      : "Confirmation pending"))}
-              </RText>
-              <RText color="neutral-700" size="body-s">
-                {state.description ??
-                  "Your funds are now available in your Mavryk wallet."}
-              </RText>
-            </div>
+                      : "Confirmation pending")}
+                </RText>
+                <RText color="neutral-700" size="body-s">
+                  {state.description}
+                </RText>
+              </div>
+            )}
           </div>
-        )}
-        {state.status === "progress" && state.description && (
-          <RText className={styles.details} color="neutral-700" size="body-s">
-            {state.description}
-          </RText>
         )}
       </div>
     </section>

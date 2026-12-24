@@ -66,6 +66,11 @@
   gap: var(--r-space-4);
 }
 
+/* RButton sizes to its label; each one fills its column. */
+.actions .action {
+  width: 100%;
+}
+
 @media (--media-phone) {
   .close {
     right: var(--r-space-4);

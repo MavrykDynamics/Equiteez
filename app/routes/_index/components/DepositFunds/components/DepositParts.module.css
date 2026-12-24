@@ -230,6 +230,51 @@
   white-space: nowrap;
 }
 
+/* Review Deposit card: summary rows, then details behind a toggle. */
+.reviewCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-space-3);
+  padding: var(--r-space-4);
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: var(--r-radius-12);
+}
+
+.reviewRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-space-2);
+  margin: 0;
+}
+
+.reviewDivider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+}
+
+.reviewToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--r-color-neutral-black);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  font-weight: var(--r-font-weight-medium);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-sm);
+  cursor: pointer;
+}
+
+.reviewToggle:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
+}
+
 .valueWithIcon {
   display: inline-flex;
   min-width: 0;

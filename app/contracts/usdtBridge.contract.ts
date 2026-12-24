@@ -154,11 +154,19 @@ export async function confirmUsdtBridgeTransaction(
         chainId: USDT_BRIDGE.chainId,
         hash,
       });
-      confirmations = Number(
-        count > BigInt(requiredConfirmations)
-          ? BigInt(requiredConfirmations)
-          : count
+      // The receipt was returned with `confirmations + 1` confirmations. The
+      // count reads a cached head (polling interval), which on a fast chain
+      // such as Arbitrum (~250 ms blocks) can be behind the transaction's
+      // block and come out zero or negative: never count below the receipt.
+      const observed = Math.max(
+        confirmations + 1,
+        Number(
+          count > BigInt(requiredConfirmations)
+            ? BigInt(requiredConfirmations)
+            : count
+        )
       );
+      confirmations = Math.min(observed, requiredConfirmations);
     } catch {
       throw new BridgeConfirmationError();
     }

@@ -113,7 +113,8 @@ const AssetContentItemsSchema = z
   .optional()
   .catch(undefined);
 
-const AssetRedemptionSchema = AssetContentItemSchema.optional().catch(
+/** One titled text block (Redemption, Origin); omitted when malformed */
+const AssetContentSectionSchema = AssetContentItemSchema.optional().catch(
   undefined
 );
 
@@ -144,7 +145,9 @@ const AssetProfileSchema = z.object({
   amenities: z.array(AssetProfileItemSchema).optional(),
   why_invest: AssetContentItemsSchema,
   how_it_works: AssetContentItemsSchema,
-  redemption: AssetRedemptionSchema,
+  redemption: AssetContentSectionSchema,
+  // API v0.25.0; for XAUG it holds the text Location used to carry
+  origin: AssetContentSectionSchema,
   location: AssetLocationSchema,
 });
 

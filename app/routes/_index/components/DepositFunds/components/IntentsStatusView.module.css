@@ -2,22 +2,12 @@
   composes: screen from "./DepositScreen.module.css";
 }
 
-/* "4,999.95 wUSDT (icon)" header title. */
-.title {
-  display: inline-flex;
-  max-width: 100%;
+/* "Deposit 4,999.95 wUSDT (icon)" under the title. */
+.subtitle {
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--r-space-2);
-  /* Figma: Body/L Medium, not the heading face. */
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-l);
-  font-weight: var(--r-font-weight-medium);
-  letter-spacing: var(--r-letter-spacing-body);
-  line-height: var(--r-line-height-body-l);
-}
-
-.subtitle {
+  gap: var(--r-space-1);
   margin: calc(var(--r-space-2) * -1) 0 0;
   color: var(--r-color-neutral-700);
   font-family: var(--r-font-body);
@@ -36,10 +26,41 @@
 
 .step {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--r-space-3);
   padding: var(--r-space-3) 0;
   border-bottom: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+}
+
+.stepRow {
+  display: flex;
+  align-items: center;
+  gap: var(--r-space-3);
+}
+
+/* Status label + chevron: opens the step's transaction details. */
+.stepToggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--r-space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--r-color-neutral-black);
+  cursor: pointer;
+}
+
+.stepToggle:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
+}
+
+.stepDetails {
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-space-2);
+  margin: 0;
 }
 
 .indicator {
@@ -103,8 +124,7 @@
   line-height: var(--r-line-height-body-sm);
 }
 
-.stepDescription,
-.notice {
+.stepDescription {
   margin: 0;
   color: var(--r-color-neutral-700);
   font-family: var(--r-font-body);
@@ -128,19 +148,13 @@
   color: var(--r-color-red-500);
 }
 
-.notice {
-  color: var(--r-color-green-500);
-  font-size: var(--r-font-size-body-sm);
-  line-height: var(--r-line-height-body-sm);
-}
-
 /* Grey "You can close this window" box. */
 .info {
   display: flex;
   align-items: flex-start;
   gap: var(--r-space-2);
   margin: 0;
-  padding: var(--r-space-4);
+  padding: var(--r-space-3);
   color: var(--r-color-neutral-black);
   background: var(--r-color-neutral-50);
   border-radius: var(--r-radius-12);
@@ -151,38 +165,7 @@
 
 .info svg {
   flex: 0 0 auto;
-  margin-top: 2px;
-}
-
-.details {
-  padding: 0 var(--r-space-1);
-}
-
-.detailsSummary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--r-space-1);
-  color: var(--r-color-neutral-700);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-sm);
-  line-height: var(--r-line-height-body-sm);
-  list-style: none;
-  cursor: pointer;
-}
-
-.detailsSummary::-webkit-details-marker {
-  display: none;
-}
-
-.details[open] .detailsSummary svg {
-  transform: rotate(180deg);
-}
-
-.detailsList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--r-space-3);
-  margin: var(--r-space-3) 0 0;
+  margin-top: 3px;
 }
 
 .link {
@@ -200,19 +183,5 @@
 }
 
 .textAction {
-  align-self: center;
-  padding: 0;
-  color: var(--r-color-neutral-700);
-  background: transparent;
-  border: 0;
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-s);
-  line-height: var(--r-line-height-body-s);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.textAction:focus-visible {
-  outline: none;
-  box-shadow: var(--r-focus-ring);
+  composes: textAction from "./DepositScreen.module.css";
 }

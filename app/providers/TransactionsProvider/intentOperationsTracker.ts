@@ -12,7 +12,14 @@ import {
 } from "~/lib/intents/intentOperation";
 import type { IntentOperations } from "./intentOperations";
 
-type Schedule = { nextAt: number; errorDelay: number };
+type Schedule = {
+  nextAt: number;
+  errorDelay: number;
+  /** The server asked for no request before this (`Retry-After`). */
+  blockedUntil: number;
+  /** An update was announced while a request was in flight: read once more. */
+  isStale: boolean;
+};
 
 /**
  * A deposit address was shown: the user may pay it from any wallet or
@@ -68,8 +75,10 @@ const clamp = (ms: number) =>
  * for open operations of one session. The interval follows the operation's
  * `retryAfterMs` with jitter; errors back off exponentially, and 429/503
  * honour `Retry-After`. One request in flight per operation. The owner
- * pauses it while the tab is hidden. There is no webhook/WebSocket in this
- * backend release and NotificationsProvider stays the only socket.
+ * pauses it while the tab is hidden. `INTENT_OPERATION_UPDATED` frames only
+ * bring the next read forward (`refreshOperation`); polling stays, because
+ * frames may be coalesced or lost and some changes are never announced
+ * (near-intents/new-status-events.md §1–2).
  */
 export class IntentOperationsTracker {
   private schedules = new Map<string, Schedule>();
@@ -116,6 +125,31 @@ export class IntentOperationsTracker {
     if (this.isRunning) void this.tick();
   }
 
+  /**
+   * The backend announced a change of this operation: read it now, never
+   * before a `Retry-After`. An operation this session does not hold is
+   * ignored; one it holds but stopped polling (e.g. past its late-deposit
+   * window) is read once, since the frame proves the backend still changes
+   * it. The frame itself is never used as state.
+   */
+  refreshOperation(operationId: string) {
+    if (!this.isRunning) return; // Every open operation is read on resume.
+    const record = [...this.store.getSnapshot().records.values()].find(
+      (item) => item.operationId === operationId
+    );
+    if (!record || record.access === "lost") return;
+    const schedule = this.schedules.get(record.localId);
+    if (!schedule) {
+      if (!this.inFlight.has(record.localId))
+        void this.poll(record, this.newSchedule());
+      return;
+    }
+    // The response under way may predate the change.
+    if (this.inFlight.has(record.localId)) schedule.isStale = true;
+    schedule.nextAt = schedule.blockedUntil;
+    void this.tick();
+  }
+
   private open() {
     const at = this.now();
     return [...this.store.getSnapshot().records.values()].filter((record) =>
@@ -124,7 +158,12 @@ export class IntentOperationsTracker {
   }
 
   private newSchedule(): Schedule {
-    return { nextAt: 0, errorDelay: INTENTS_POLL_INTERVALS.errorInitialMs };
+    return {
+      nextAt: 0,
+      errorDelay: INTENTS_POLL_INTERVALS.errorInitialMs,
+      blockedUntil: 0,
+      isStale: false,
+    };
   }
 
   private schedule() {
@@ -195,13 +234,17 @@ export class IntentOperationsTracker {
         );
       }
       delay = this.random(clamp(apiError?.retryAfterMs ?? schedule.errorDelay));
+      if (apiError?.retryAfterMs) schedule.blockedUntil = this.now() + delay;
       schedule.errorDelay = Math.min(
         schedule.errorDelay * 2,
         INTENTS_POLL_INTERVALS.maxMs
       );
     } finally {
       this.inFlight.delete(record.localId);
-      schedule.nextAt = this.now() + delay;
+      schedule.nextAt = schedule.isStale
+        ? schedule.blockedUntil
+        : this.now() + delay;
+      schedule.isStale = false;
       this.schedule();
     }
   }

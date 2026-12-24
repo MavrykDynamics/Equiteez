@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MemoryRouter } from "react-router-dom";
 import { QueryClient } from "@tanstack/react-query";
 import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -39,6 +40,11 @@ const mocks = vi.hoisted(() => ({
   api: null as unknown as IntentsApi,
   fetchDeposits: vi.fn(),
   success: vi.fn(),
+  handlers: new Set<(frame: unknown, wallet: string) => void>(),
+  register: (_channel: string, handler: () => void) => {
+    mocks.handlers.add(handler);
+    return () => mocks.handlers.delete(handler);
+  },
 }));
 vi.mock("~/consts/intents", async (original) => ({
   ...(await original<typeof import("~/consts/intents")>()),
@@ -58,7 +64,7 @@ vi.mock("~/providers/NotificationsProvider/NotificationsProvider", () => ({
   useNotificationsContext: () => ({
     status: NotifierConnectionStatus.Closed,
     wallet: mocks.account,
-    registerChannelHandler: vi.fn(),
+    registerChannelHandler: mocks.register,
   }),
 }));
 vi.mock("~/providers/ToasterProvider/toaster.provider", () => ({
@@ -98,13 +104,17 @@ const render = () =>
         StrictMode,
         null,
         createElement(
-          TransactionsProvider,
+          MemoryRouter,
           null,
           createElement(
-            TransactionWidgetProvider,
+            TransactionsProvider,
             null,
-            createElement(Probe),
-            createElement(RTransactionWidgetHost)
+            createElement(
+              TransactionWidgetProvider,
+              null,
+              createElement(Probe),
+              createElement(RTransactionWidgetHost)
+            )
           )
         )
       )
@@ -187,12 +197,12 @@ afterEach(async () => {
 });
 
 describe("1Click operations in the global widget", () => {
-  it("recovers after reload, never presents WRAPPED as receipt, and announces settlement once", async () => {
+  it("recovers after reload, never presents WRAPPED as receipt, and completes the card once", async () => {
     await seedFundedOperation();
     await render();
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(cards()).toHaveLength(1);
-    expect(element.textContent).toContain("Send Funds");
+    expect(element.textContent).toContain("Payment Confirmed");
 
     await act(async () => vi.advanceTimersByTimeAsync(6_000));
     expect(intentModels()[0].state).toMatchObject({
@@ -203,7 +213,7 @@ describe("1Click operations in the global widget", () => {
     await act(async () => vi.advanceTimersByTimeAsync(20_000));
     expect(intentModels()[0].state).toMatchObject({
       status: "progress",
-      step: 4,
+      step: 3,
       description: expect.stringMatching(/Waiting for Mavryk confirmation/),
     });
     expect(intentModels()[0].isTerminal).toBe(false);
@@ -213,22 +223,56 @@ describe("1Click operations in the global widget", () => {
     await act(async () => vi.advanceTimersByTimeAsync(15_000));
     expect(intentModels()[0].state).toEqual({
       status: "success",
-      description: "24.921 wUSDT arrived in your Mavryk account.",
+      description: "24.921 wUSDT is ready.",
     });
-    expect(mocks.success).toHaveBeenCalledOnce();
-    expect(mocks.success).toHaveBeenCalledWith(
-      "Deposit arrived",
-      "24.921 wUSDT arrived in your Mavryk account."
-    );
+    // The widget card ("Deposit Complete") announces it; no toast.
+    expect(mocks.success).not.toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalled();
     expect(storedRecord()).toMatchObject({ announced: true });
 
-    // Reconnect/remount: no second announcement.
+    // Reconnect/remount: no second refresh.
+    invalidate.mockClear();
     await act(async () => root.unmount());
     root = createRoot(element);
     await render();
     await act(async () => vi.advanceTimersByTimeAsync(5_000));
-    expect(mocks.success).toHaveBeenCalledOnce();
+    expect(mocks.success).not.toHaveBeenCalled();
+    expect(storedRecord()).toMatchObject({ announced: true });
+  });
+
+  it("reads the announced operation at once, and only for its own wallet", async () => {
+    await seedFundedOperation();
+    await render();
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    const getOperation = vi.spyOn(mocks.api, "getOperation");
+    const announce = (operationId: unknown, wallet = accountA) =>
+      act(async () => {
+        for (const handler of mocks.handlers)
+          handler(
+            {
+              type: "event",
+              channel: "wallet",
+              event_type: "INTENT_OPERATION_UPDATED",
+              event_id: "event-1",
+              occurred_at: "2026-11-13T10:00:02.000Z",
+              kind: null,
+              payload: { operationId, phase: "WRAPPED" },
+            },
+            wallet
+          );
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    const { operationId } = storedRecord();
+
+    await announce(operationId, accountB);
+    await announce("not-an-id");
+    await announce("00000000-0000-4000-8000-000000000000");
+    expect(getOperation).not.toHaveBeenCalled();
+
+    await announce(operationId);
+    expect(getOperation).toHaveBeenCalledOnce();
+    // The frame itself is never shown as state.
+    expect(intentModels()[0].state).not.toMatchObject({ step: 3 });
   });
 
   it("never shows another account's operation and does not duplicate on return", async () => {
@@ -272,8 +316,14 @@ describe("1Click operations in the global widget", () => {
     await render();
     await act(async () => vi.advanceTimersByTimeAsync(90_000));
     const model = intentModels()[0];
-    expect(model.state).toMatchObject({ status: "progress", step: 4 });
-    expect(element.textContent).toContain("arrival is not confirmed yet");
+    expect(model.state).toMatchObject({ status: "progress", step: 3 });
+    // The card shows only the steps (Figma 9050:52035); the copy stays on the model.
+    expect(model.state).toMatchObject({
+      description: expect.stringContaining("arrival is not confirmed yet"),
+    });
+    expect(
+      element.querySelector('[aria-label="Dismiss transaction"]')
+    ).not.toBeNull();
     expect(model.isTerminal).toBe(true);
     await act(async () => widgets.dismiss(model.backendId!));
     await act(async () => vi.advanceTimersByTimeAsync(400)); // exit animation
@@ -303,7 +353,7 @@ describe("1Click operations in the global widget", () => {
       receipt: "correlated",
       announced: true,
     });
-    expect(mocks.success).toHaveBeenCalledOnce();
+    expect(mocks.success).not.toHaveBeenCalled();
     // The forwarded bridge deposit is not a second card or toast.
     expect(
       widgets.models.filter((model) => model.kind !== "intent")
@@ -322,7 +372,7 @@ describe("1Click operations in the global widget", () => {
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(intentModels()[0].state).toMatchObject({
       status: "progress",
-      step: 4,
+      step: 3,
     });
     expect(mocks.success).not.toHaveBeenCalled();
   });

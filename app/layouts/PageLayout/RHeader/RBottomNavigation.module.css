@@ -21,6 +21,8 @@
   margin-inline: auto;
 }
 
+/* Figma "TabBar" (6053:44870): three equal tabs, 51px tall, icon 4px over
+   the label; the selected one on a grey pill (neutral 50, 44px radius) */
 .navItem {
   display: flex;
   flex: 1;
@@ -28,23 +30,74 @@
   gap: var(--r-space-1);
   align-items: center;
   justify-content: center;
+  height: 51px;
   color: var(--r-color-neutral-500);
   text-decoration: none;
+  background-color: transparent;
+  border-radius: 44px;
+  -webkit-tap-highlight-color: transparent;
   transition:
     color var(--r-transition-duration-fast) ease,
+    background-color var(--r-motion-duration-fast) var(--r-motion-ease-premium),
     box-shadow var(--r-transition-duration-fast) ease;
 }
 
 .navItemActive {
   color: var(--r-color-neutral-black);
-}
-.navItemActive svg path {
-  stroke-color: var(--r-color-neutral-black) !important;
+  background-color: var(--r-color-neutral-50);
 }
 
 .navItem:focus-visible {
   outline: none;
   box-shadow: var(--r-focus-ring);
+}
+
+/* Holds the icon so the press and pop scale it without moving the label */
+.iconSlot {
+  display: grid;
+  place-items: center;
+  transition: transform 120ms ease-out;
+}
+
+/* Pressed (Figma "Variant5"): the icon turns black and shrinks a little */
+.navItem:active .iconSlot {
+  color: var(--r-color-neutral-black);
+  transform: scale(0.86);
+}
+
+/* Selected by a tap: the filled icon pops in, like Instagram's tab bar */
+.iconPop {
+  animation: tabIconPop var(--r-motion-duration-base)
+    var(--r-motion-ease-premium);
+}
+
+@keyframes tabIconPop {
+  0% {
+    transform: scale(0.8);
+  }
+
+  45% {
+    transform: scale(1.12);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navItem,
+  .iconSlot {
+    transition: none;
+  }
+
+  .navItem:active .iconSlot {
+    transform: none;
+  }
+
+  .iconPop {
+    animation: none;
+  }
 }
 
 @media (--media-tablet) {

@@ -9,7 +9,7 @@ import { formatOrderDate } from "~/routes/trade.$address/components/AssetTabs/Op
 import { AssetIcon } from "~/templates/AssetIcon";
 
 import { DepositDetailsModal } from "./DepositDetailsModal";
-import { getTypeLabel } from "./depositTypeLabel";
+import { formatTransferChains, getTypeLabel } from "./depositTypeLabel";
 import { RTransferTypeIcon } from "./RTransferTypeIcon";
 import styles from "./styles.module.css";
 import { useAssetMetadata } from "~/lib/metadata";
@@ -31,6 +31,7 @@ export function DepositsTableRow({ deposit }: DepositsTableRowProps) {
   const assetSymbol = metadata?.symbol ?? "-";
   const assetName = metadata?.name ?? "Unknown token";
   const isDeposit = deposit.type === "deposit";
+  const transferChains = formatTransferChains(deposit);
   const hasTotalValue = deposit.total !== null;
 
   return (
@@ -101,10 +102,8 @@ export function DepositsTableRow({ deposit }: DepositsTableRowProps) {
           <OperationHash operationHash={deposit.operation_hash} />
         </div>
         <div className={classNames(styles.cell, styles.cellChain)} role="cell">
-          <RText size="body-sm">
-            {deposit.chain_from === deposit.chain_to
-              ? deposit.chain_from
-              : `${deposit.chain_from} - ${deposit.chain_to}`}
+          <RText size="body-sm" title={transferChains}>
+            {transferChains}
           </RText>
         </div>
         <div className={styles.cell} role="cell">

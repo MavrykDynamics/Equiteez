@@ -14,13 +14,17 @@ const receiptHistorySchema = TransferHistorySchema.extend({
   ),
 });
 
-/** The RWA API currently exposes receipts only, not verified purchase records. */
+/**
+ * Launchpad purchases: `primary_buy` where the backend types them, plain
+ * `deposit` receipts elsewhere. `primary_payment` legs are left out: their
+ * amounts are already in the matching `primary_buy` total.
+ */
 export async function fetchPrimaryPurchaseHistory(
   params: Omit<WalletTransferHistoryParams, "types">
 ) {
   const data = await fetchWalletTransferHistoryResponse({
     ...params,
-    types: ["deposit"],
+    types: ["deposit", "primary_buy"],
   });
   return receiptHistorySchema.parse(data);
 }

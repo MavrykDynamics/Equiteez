@@ -4,6 +4,7 @@ import { RText } from "~/lib/atoms/RTypography/RText";
 import styles from "./styles.module.css";
 import { RIcon } from "~/lib/atoms/RIcon";
 import { RAssetContentItems } from "./RAssetContentItems";
+import { RAssetContentSection } from "./RAssetContentSection";
 import { RAssetLocation } from "./RAssetLocation";
 
 type DetailGroup = {
@@ -13,7 +14,6 @@ type DetailGroup = {
 
 export function AssetOverviewTab({ asset }: { asset: AssetType }) {
   const tagline = asset.profile.tagline?.trim();
-  const redemption = asset.profile.redemption;
   const detailGroups: DetailGroup[] = [
     {
       title: "Features",
@@ -55,20 +55,9 @@ export function AssetOverviewTab({ asset }: { asset: AssetType }) {
         items={asset.profile.how_it_works}
       />
 
-      {redemption ? (
-        <section className={styles.content} aria-label={redemption.title}>
-          <RHeading size="h6" weight="medium">
-            {redemption.title}
-          </RHeading>
-          <RText
-            className={styles.multilineText}
-            color="neutral-700"
-            size="body-sm"
-          >
-            {redemption.description}
-          </RText>
-        </section>
-      ) : null}
+      <RAssetContentSection section={asset.profile.redemption} />
+
+      <RAssetContentSection section={asset.profile.origin} />
 
       {detailGroups.length > 0 && (
         <div className={styles.details}>

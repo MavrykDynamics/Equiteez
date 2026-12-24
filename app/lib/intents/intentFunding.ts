@@ -39,6 +39,25 @@ export function getEvmFundingBlocker(
 }
 
 /**
+ * Whether the wallet reviewed with the deposit can send it: every EVM
+ * transfer without a blocker, and a non-EVM transfer from its network's
+ * wallet when no memo is needed. Otherwise the deposit address is paid from
+ * any wallet or exchange.
+ */
+export function canIntentWalletSend(
+  record: Pick<IntentRecord, "source" | "sourceWallet" | "sourceWalletId">,
+  instructions:
+    | Pick<IntentFundingInstructions, "depositAddress" | "depositMemo">
+    | null
+    | undefined
+): boolean {
+  if (!record.sourceWallet || !instructions) return false;
+  return record.source.family === "evm"
+    ? !getEvmFundingBlocker(record.source, instructions)
+    : Boolean(record.sourceWalletId) && instructions.depositMemo === null;
+}
+
+/**
  * Exact funding call from the backend's published instructions. The amount
  * and destination are passed through unchanged, never recalculated. Funds go
  * to `depositAddress` (1Click's source deposit address), never to
