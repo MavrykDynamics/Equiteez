@@ -2,18 +2,12 @@
   composes: screen from "./DepositScreen.module.css";
 }
 
-/* "Deposit 4,999.95 wUSDT (icon)" under the title. */
-.subtitle {
-  display: flex;
+/* "Depositing ≈ 4,999.95 wUSDT (icon)" under the title. */
+.amount {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--r-space-1);
-  margin: calc(var(--r-space-2) * -1) 0 0;
-  color: var(--r-color-neutral-700);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-sm);
-  line-height: var(--r-line-height-body-sm);
-  text-align: center;
 }
 
 .steps {
@@ -51,6 +45,14 @@
   cursor: pointer;
 }
 
+.stepToggle svg {
+  transition: transform 200ms var(--r-motion-ease-premium);
+}
+
+.stepToggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
 .stepToggle:focus-visible {
   outline: none;
   box-shadow: var(--r-focus-ring);
@@ -78,34 +80,18 @@
 }
 
 .indicator[data-status="success"] {
-  color: var(--r-color-green-500);
-  background: color-mix(in srgb, var(--r-color-green-500) 15%, white);
+  color: var(--r-color-green-700);
+  background: rgba(122, 201, 157, 0.25);
 }
 
 .indicator[data-status="loading"] {
   color: var(--r-color-yellow-500);
-  background: var(--r-surface-warning);
+  background: rgba(242, 209, 107, 0.25);
 }
 
 .indicator[data-status="error"] {
   color: var(--r-color-red-500);
   background: color-mix(in srgb, var(--r-color-red-500) 12%, white);
-}
-
-.spinner {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
-  }
 }
 
 .stepCopy {
@@ -148,26 +134,6 @@
   color: var(--r-color-red-500);
 }
 
-/* Grey "You can close this window" box. */
-.info {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--r-space-2);
-  margin: 0;
-  padding: var(--r-space-3);
-  color: var(--r-color-neutral-black);
-  background: var(--r-color-neutral-50);
-  border-radius: var(--r-radius-12);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-sm);
-  line-height: var(--r-line-height-body-sm);
-}
-
-.info svg {
-  flex: 0 0 auto;
-  margin-top: 3px;
-}
-
 .link {
   color: inherit;
   text-decoration: underline;
@@ -175,7 +141,6 @@
 
 .actions {
   composes: actions from "./DepositScreen.module.css";
-  gap: var(--r-space-3);
 }
 
 .action {

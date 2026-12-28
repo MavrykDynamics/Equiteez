@@ -1,10 +1,18 @@
-import { useId, useState, type ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import clsx from "clsx";
 
+import MavrykTokenIcon from "~/icons/mvrkToken.svg";
 import WalletBalanceIcon from "~/icons/wallet-balance.svg";
 import { CopyButton } from "~/lib/atoms/CopyButton";
+import { RButton } from "~/lib/atoms/RButton";
 import { RIcon } from "~/lib/atoms/RIcon";
-import { RHeading } from "~/lib/atoms/RTypography/RHeading";
+import { RTokenIcon } from "~/lib/atoms/RTokenIcon";
+import { RTooltip } from "~/lib/atoms/RTooltip/RTooltip";
+import {
+  getIntentNetworkIcon,
+  getIntentTokenIcon,
+} from "~/lib/intents/intentAssetIcon";
+import type { IntentSourceOption } from "~/lib/intents/intentCatalog";
 
 import styles from "./DepositParts.module.css";
 
@@ -18,138 +26,58 @@ export const shortenHash = (hash: string, first = 6, last = 4) =>
     ? `${hash.slice(0, first)}…${hash.slice(-last)}`
     : hash;
 
-type DepositModalHeaderProps = {
-  title: ReactNode;
-  onClose: () => void;
-  onBack?: () => void;
-  isBackDisabled?: boolean;
-};
-
-/** Back (optional) · centered title · close, as in every deposit screen. */
-export function DepositModalHeader({
-  title,
-  onClose,
-  onBack,
-  isBackDisabled = false,
-}: DepositModalHeaderProps) {
+/**
+ * Full address with the middle in grey: the ends are what people compare. One
+ * that needs two lines breaks in half, not before its last character.
+ */
+export function MaskedAddress({ address }: { address: string }) {
+  const [first, last] = [5, 8];
+  if (address.length <= first + last) return <>{address}</>;
+  const half = Math.min(Math.ceil(address.length / 2), address.length - last);
   return (
-    <div className={styles.header}>
-      {onBack ? (
-        <button
-          aria-label="Back"
-          className={styles.headerButton}
-          disabled={isBackDisabled}
-          onClick={onBack}
-          type="button"
-        >
-          <RIcon name="arrow-long-left" size="medium" />
-        </button>
-      ) : (
-        <span aria-hidden="true" />
-      )}
-      <RHeading as="h2" className={styles.headerTitle} size="h6">
-        {title}
-      </RHeading>
-      <button
-        aria-label="Close deposit funds"
-        className={styles.headerButton}
-        onClick={onClose}
-        type="button"
-      >
-        <RIcon name="close" size="medium" />
-      </button>
-    </div>
-  );
-}
-
-/** Gradient avatar standing in for the Equiteez (Mavryk) account. */
-export function AccountAvatar({
-  size = "large",
-}: {
-  size?: "large" | "xlarge";
-}) {
-  return <span aria-hidden="true" className={styles.avatar} data-size={size} />;
-}
-
-/** Green dot + "Connected". */
-export function ConnectedStatus() {
-  return (
-    <span className={styles.connected}>
-      <span aria-hidden="true" className={styles.connectedDot} />
-      Connected
+    <span className={styles.address}>
+      {address.slice(0, first)}
+      <span className={styles.addressMiddle}>
+        {address.slice(first, half)}
+        <wbr />
+        {address.slice(half, -last)}
+      </span>
+      {address.slice(-last)}
     </span>
   );
 }
 
-/** Copyable value, shown shortened unless `isFull` (amounts, memos). */
+/** Copyable value: the full address, or `children` shown in its place. */
 export function CopyableAddress({
   address,
   label,
   className,
-  isFull = false,
+  children,
 }: {
   address: string;
   label: string;
   className?: string;
-  isFull?: boolean;
+  children?: ReactNode;
 }) {
   return (
     <span className={clsx(styles.copyable, className)}>
-      <span>{isFull ? address : shortenHash(address)}</span>
+      {children ?? <MaskedAddress address={address} />}
       <CopyButton
         aria-label={`Copy ${label} ${address}`}
         className={styles.copyButton}
+        copiedChildren={<RIcon name="check" size="small" />}
         text={address}
         type="block"
       >
-        <RIcon name="copy" size="small" />
+        <RIcon name="copy-16" size="small" />
       </CopyButton>
     </span>
   );
 }
 
-type RouteParty = {
-  icon: ReactNode;
-  label: ReactNode;
-  value: ReactNode;
-};
-
-/** Two parties joined by an arrow: "MetaMask 0x12…ab → Mavryk Wallet mv1…". */
-export function RouteCard({
-  from,
-  to,
-  className,
-}: {
-  from: RouteParty;
-  to: RouteParty;
-  className?: string;
-}) {
-  const party = ({ icon, label, value }: RouteParty) => (
-    <div className={styles.routeParty}>
-      {icon}
-      <span className={styles.routeCopy}>
-        <span className={styles.routeLabel}>{label}</span>
-        <span className={styles.routeValue}>{value}</span>
-      </span>
-    </div>
-  );
-  return (
-    <div className={clsx(styles.routeCard, className)}>
-      {party(from)}
-      <RIcon
-        aria-hidden="true"
-        className={styles.routeArrow}
-        name="arrow-short-right"
-        size="small"
-      />
-      {party(to)}
-    </div>
-  );
-}
-
 /**
- * Wallet row of the design: icon, a small label ("MetaMask • Connected") over
- * the value (address or "Not Connected"), and an optional action.
+ * Wallet row of the design: logo, the wallet's name over its full address,
+ * and a small text action ("Change").
  */
 export function WalletCard({
   icon,
@@ -174,6 +102,18 @@ export function WalletCard({
   );
 }
 
+/** Small text action of a card, e.g. "Change". */
+export function CardAction({
+  children,
+  ...props
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "type">) {
+  return (
+    <button {...props} className={styles.cardAction} type="button">
+      {children}
+    </button>
+  );
+}
+
 /** A wallet's logo when known, else the generic wallet glyph. */
 export function WalletAvatar({ src }: { src?: string }) {
   return (
@@ -187,78 +127,108 @@ export function WalletAvatar({ src }: { src?: string }) {
   );
 }
 
-/** Token logo with its network's logo as a badge, as in the token picker. */
+/** Logo sizes of the design: 20px rows, 32px pills and lists, 36px summary. */
+type TokenNetworkIconSize = "small" | "medium" | "large";
+
+/** Token logo with its network's logo as a badge in the corner. */
 export function TokenNetworkIcon({
   token,
   network,
+  size = "medium",
 }: {
   token: ReactNode;
   network?: ReactNode;
+  size?: TokenNetworkIconSize;
 }) {
   return (
-    <span className={styles.tokenNetwork}>
+    <span className={styles.tokenNetwork} data-size={size}>
       {token}
       {network && <span className={styles.networkBadge}>{network}</span>}
     </span>
   );
 }
 
+/** Logo of a source token with its network's badge. */
+export function SourceTokenIcon({
+  option,
+  size,
+}: {
+  option: Pick<IntentSourceOption, "asset" | "network">;
+  size?: TokenNetworkIconSize;
+}) {
+  const { asset, network } = option;
+  return (
+    <TokenNetworkIcon
+      network={
+        <RTokenIcon
+          label={network.name}
+          src={getIntentNetworkIcon(network.key)}
+        />
+      }
+      size={size}
+      token={
+        <RTokenIcon
+          label={asset.symbol}
+          size="large"
+          src={getIntentTokenIcon(asset.symbol, asset.coingeckoId)}
+        />
+      }
+    />
+  );
+}
+
+/** Logo of the token received, with the Mavryk badge. */
+export function MavrykTokenNetworkIcon({
+  symbol,
+  size,
+}: {
+  symbol: string | undefined;
+  size?: TokenNetworkIconSize;
+}) {
+  return (
+    <TokenNetworkIcon
+      network={<RTokenIcon label="Mavryk" src={MavrykTokenIcon} />}
+      size={size}
+      token={
+        <RTokenIcon
+          label={symbol ?? "?"}
+          size="large"
+          src={getIntentTokenIcon(symbol)}
+        />
+      }
+    />
+  );
+}
+
 /** Label/value row inside a `<dl>`. */
 export function DetailRow({
   label,
+  hint,
   children,
 }: {
   label: ReactNode;
+  /** Explanation behind an info icon next to the label. */
+  hint?: string;
   children: ReactNode;
 }) {
   return (
     <div className={styles.detailRow}>
-      <dt>{label}</dt>
+      <dt>
+        {label}
+        {hint && (
+          <RTooltip content={hint} maxWidth={260}>
+            <button
+              aria-label={`${typeof label === "string" ? `${label}. ` : ""}${hint}`}
+              className={styles.infoButton}
+              type="button"
+            >
+              <RIcon name="info" size="small" />
+            </button>
+          </RTooltip>
+        )}
+      </dt>
       <dd>{children}</dd>
     </div>
-  );
-}
-
-/**
- * Review Deposit card: the summary rows always, the rest behind
- * "Show Details" (collapsed by default, as in the design).
- */
-export function ReviewCard({
-  label,
-  summary,
-  details,
-}: {
-  label: string;
-  /** `DetailRow`s shown at all times (You Send, Minimum Received). */
-  summary: ReactNode;
-  /** `DetailRow`s behind the toggle. */
-  details: ReactNode;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const detailsId = useId();
-  return (
-    <section aria-label={label} className={styles.reviewCard}>
-      <dl className={styles.reviewRows}>{summary}</dl>
-      <hr className={styles.reviewDivider} />
-      {isOpen && (
-        <dl className={styles.reviewRows} id={detailsId}>
-          {details}
-        </dl>
-      )}
-      <button
-        aria-controls={detailsId}
-        aria-expanded={isOpen}
-        className={styles.reviewToggle}
-        onClick={() => setIsOpen((value) => !value)}
-        type="button"
-      >
-        {isOpen ? "Hide Details" : "Show Details"}
-        <RIcon
-          name={isOpen ? "arrow-short-up" : "arrow-short-down"}
-          size="small"
-        />
-      </button>
-    </section>
   );
 }
 
@@ -278,26 +248,86 @@ export function ValueWithIcon({
   );
 }
 
-/** Three animated dots: the design's in-progress indicator. */
-export function DotsLoader({ className }: { className?: string }) {
+/** "Arrives in ~15 sec" · "How It Works", under an amount or an address. */
+export function ArrivalRow({
+  arrival,
+  explanation,
+}: {
+  arrival: string;
+  /** Paragraphs separated by blank lines; none before a token is picked. */
+  explanation?: string;
+}) {
   return (
-    <span aria-hidden="true" className={clsx(styles.dots, className)}>
-      <span />
-      <span />
-      <span />
-    </span>
+    <div className={styles.arrivalRow}>
+      <span className={styles.arrival}>
+        <RIcon name="clock" size="small" />
+        {arrival}
+      </span>
+      {explanation && (
+        <RTooltip
+          className={styles.howItWorksTooltip}
+          content={explanation}
+          maxWidth={260}
+        >
+          <button
+            aria-label={`How it works. ${explanation}`}
+            className={styles.howItWorks}
+            type="button"
+          >
+            How It Works
+            <RIcon name="info" size="small" />
+          </button>
+        </RTooltip>
+      )}
+    </div>
+  );
+}
+
+/** Full-width disabled button with a spinner and what is happening. */
+export function BusyButton({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <RButton
+      className={className}
+      disabled
+      iconLeft={<RIcon isSpinning name="loading" size="small" />}
+      size="medium"
+      tone="black"
+    >
+      {children}
+    </RButton>
+  );
+}
+
+/** Service that carries the deposit: 1Click, or our own bridge. */
+export function PoweredBy({ isBridge = false }: { isBridge?: boolean }) {
+  return (
+    <p className={styles.poweredBy}>
+      Powered by <span>{isBridge ? "mBridge" : "NEAR Intents"}</span>
+    </p>
   );
 }
 
 /** 16px wallet glyph used by the wallet cards and the balance slot. */
-export function WalletGlyph({ label }: { label?: string }) {
+export function WalletGlyph({
+  label,
+  size = 16,
+}: {
+  label?: string;
+  size?: number;
+}) {
   return (
     <img
       alt={label ?? ""}
       aria-hidden={label ? undefined : true}
-      height={16}
+      height={size}
       src={WalletBalanceIcon}
-      width={16}
+      width={size}
     />
   );
 }

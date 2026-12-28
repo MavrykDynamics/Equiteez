@@ -1,0 +1,334 @@
+/* Figma "Connect A Wallet" (9792:2131, 2221, 2293, 2365): 720 × 504. */
+.view {
+  display: grid;
+  grid-template-columns: 287px minmax(0, 1fr);
+  min-height: 504px;
+}
+
+.wallets {
+  display: flex;
+  min-width: 0;
+  max-height: 504px;
+  flex-direction: column;
+  padding: var(--r-space-8) var(--r-space-4) var(--r-space-6);
+  overflow-y: auto;
+  border-right: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+}
+
+.title {
+  padding: 0 var(--r-space-2) var(--r-space-4);
+  letter-spacing: 0.2px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.group + .group {
+  padding-top: 14px;
+}
+
+.groupTitle {
+  margin: 0;
+  padding: 0 var(--r-space-2) 6px;
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  font-weight: var(--r-font-weight-regular);
+  line-height: var(--r-line-height-body-s);
+}
+
+.wallet {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--r-space-3);
+  padding: 5px 7px;
+  color: var(--r-color-neutral-black);
+  text-align: left;
+  background: transparent;
+  border: var(--r-border-width-sm) solid transparent;
+  border-radius: var(--r-radius-12);
+  cursor: pointer;
+  transition: background-color var(--r-transition-duration-fast) ease;
+}
+
+.wallet:hover {
+  background: var(--r-color-neutral-50);
+}
+
+.wallet[aria-pressed="true"] {
+  background: var(--r-color-neutral-50);
+  border-color: var(--r-color-neutral-black);
+}
+
+.wallet:focus-visible,
+.textAction:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
+}
+
+.walletName {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1 1 auto;
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  font-weight: var(--r-font-weight-medium);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detected {
+  flex: 0 0 auto;
+  color: var(--r-color-green-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  line-height: var(--r-line-height-body-s);
+}
+
+.logo,
+.largeLogo,
+.qrLogo {
+  display: inline-grid;
+  flex: 0 0 auto;
+  overflow: hidden;
+  place-items: center;
+}
+
+.logo {
+  width: var(--r-space-8);
+  height: var(--r-space-8);
+  border-radius: var(--r-radius-sm);
+}
+
+.logo img,
+.largeLogo img,
+.qrLogo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Right pane */
+.pane {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: var(--r-space-8) var(--r-space-8) var(--r-space-6);
+}
+
+.intro,
+.opening,
+.scan {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.intro {
+  gap: var(--r-space-8);
+}
+
+.reasons {
+  display: flex;
+  max-width: 340px;
+  flex-direction: column;
+  gap: var(--r-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reasons li {
+  display: flex;
+  align-items: center;
+  gap: var(--r-space-4);
+}
+
+.reasons li > span:last-child,
+.openingCopy p,
+.getRow {
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-sm);
+}
+
+.reasons strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--r-color-neutral-black);
+  font-weight: var(--r-font-weight-medium);
+}
+
+.reasonIcon {
+  display: grid;
+  width: var(--r-space-12);
+  height: var(--r-space-12);
+  flex: 0 0 auto;
+  place-items: center;
+  background: var(--r-color-neutral-200);
+  border-radius: 50%;
+}
+
+.introActions {
+  display: flex;
+  width: 100%;
+  max-width: 340px;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--r-space-3);
+}
+
+/* Outrank RButton defaults without relying on CSS chunk order. */
+.introActions .action {
+  width: 100%;
+}
+
+.textAction {
+  padding: 3px 0;
+  color: var(--r-color-neutral-700);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-radius-xs);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  line-height: var(--r-line-height-body-s);
+  cursor: pointer;
+}
+
+.textAction:hover {
+  color: var(--r-color-neutral-black);
+}
+
+/* Opening a wallet */
+.opening {
+  gap: var(--r-space-6);
+}
+
+.openingLogo {
+  position: relative;
+  display: grid;
+  width: 74px;
+  height: 74px;
+  place-items: center;
+}
+
+.openingLogo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: color-mix(
+    in srgb,
+    var(--r-color-yellow-500) 45%,
+    var(--r-color-neutral-white)
+  );
+  stroke-width: 3px;
+}
+
+.openingDash {
+  stroke: var(--r-color-yellow-500);
+  stroke-dasharray: 4 8.5;
+  animation: dash 1.1s linear infinite;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -12.5;
+  }
+}
+
+.largeLogo {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+}
+
+.openingCopy {
+  display: flex;
+  max-width: 320px;
+  flex-direction: column;
+  gap: var(--r-space-2);
+  text-align: center;
+}
+
+.openingCopy p {
+  margin: 0;
+}
+
+.opening .retry {
+  min-width: 140px;
+}
+
+/* QR code */
+.scan {
+  justify-content: space-between;
+  gap: var(--r-space-6);
+  padding-top: var(--r-space-6);
+}
+
+.qr {
+  position: relative;
+  display: grid;
+  width: 290px;
+  height: 290px;
+  place-items: center;
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: var(--r-radius-md);
+}
+
+.qrLogo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  border: 4px solid var(--r-color-neutral-white);
+  border-radius: 10px;
+  background: var(--r-color-neutral-white);
+  transform: translate(-50%, -50%);
+}
+
+.qrLoading {
+  color: var(--r-color-yellow-500);
+}
+
+.getRow {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+}
+
+/* Get a wallet */
+.getList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-space-3);
+  margin: var(--r-space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.getList li {
+  display: flex;
+  align-items: center;
+  gap: var(--r-space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .openingDash {
+    animation: none;
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import { RTokenIcon } from "~/lib/atoms/RTokenIcon";
+import { RPopupHeader } from "~/lib/molecules/RPopupHeader";
 import {
   RSelectList,
   type RSelectListSection,
@@ -9,7 +10,6 @@ import type { IntentsDepositController } from "~/hooks/useIntentsDeposit";
 import { useIntentWalletsContext } from "~/providers/IntentWalletsProvider/IntentWalletsProvider";
 import { RAlert } from "~/templates/Alert/RAlert";
 
-import { DepositModalHeader } from "./DepositParts";
 import styles from "./IntentsPickerView.module.css";
 
 export type IntentsPickerKind = "wallet";
@@ -91,11 +91,11 @@ function IntentsWalletPicker({
 
   return (
     <div className={styles.screen}>
-      <DepositModalHeader
+      <RPopupHeader
         onBack={onDone}
         onClose={onClose}
         title={
-          network ? `Connect a ${network.name} wallet` : "Connect a wallet"
+          network ? `Connect A ${network.name} Wallet` : "Connect A Wallet"
         }
       />
       <RSelectList
@@ -111,7 +111,7 @@ function IntentsWalletPicker({
         sections={sections}
       />
       {wallets.connectError && (
-        <RAlert header="Wallet not connected" role="alert" type="error">
+        <RAlert role="alert" type="error" variant="message">
           {wallets.connectError}
         </RAlert>
       )}

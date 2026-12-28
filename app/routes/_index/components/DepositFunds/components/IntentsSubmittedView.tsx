@@ -1,53 +1,52 @@
-import { RButton } from "~/lib/atoms/RButton";
-import { RIcon } from "~/lib/atoms/RIcon";
-import { RHeading } from "~/lib/atoms/RTypography/RHeading";
+import type { BigNumber } from "bignumber.js";
 
+import { RButton } from "~/lib/atoms/RButton";
+import { RPopupHeader } from "~/lib/molecules/RPopupHeader";
+
+import { DepositPicks } from "./DepositPicks";
 import styles from "./IntentsSubmittedView.module.css";
 
 type IntentsSubmittedViewProps = {
+  /** What is expected on Mavryk, for "Your deposit buys"; null if unknown. */
+  amount: BigNumber | null;
   /** Closes the modal; the widget card keeps following the deposit. */
   onMinimize: () => void;
-  /** "Explore Assets": close and explore assets. */
+  /** "Explore All Assets": close and explore assets. */
   onExplore: () => void;
+  /** "Invest Now": close and open the asset's trade page. */
+  onInvest: (assetAddress: string) => void;
   onViewDetails: () => void;
 };
 
 /** Shown once, right after the deposit was sent from this modal. */
 export function IntentsSubmittedView({
+  amount,
   onMinimize,
   onExplore,
+  onInvest,
   onViewDetails,
 }: IntentsSubmittedViewProps) {
   return (
     <div className={styles.screen}>
-      <button
-        aria-label="Close deposit funds"
-        className={styles.close}
-        onClick={onMinimize}
-        type="button"
-      >
-        <RIcon name="close" size="medium" />
-      </button>
-      <span aria-hidden="true" className={styles.badge}>
-        <RIcon name="check" size="medium" />
-      </span>
-      <div className={styles.copy} role="status">
-        <RHeading as="h2" size="h6">
-          Deposit Submitted
-        </RHeading>
-        <p className={styles.text}>
-          Your transaction has been submitted.
-          <br />
-          Your funds are being transferred to your wallet. You&apos;ll be
-          notified once they&apos;re available.
-        </p>
-      </div>
+      <RPopupHeader
+        description={
+          <span role="status">
+            Your funds are on the way to your Equiteez wallet. You&apos;ll be
+            notified once they&apos;re available.
+          </span>
+        }
+        icon="check"
+        iconTone="green"
+        onClose={onMinimize}
+        title="Deposit Submitted"
+      />
+      <DepositPicks amount={amount} onInvest={onInvest} />
       <hr className={styles.divider} />
       <div className={styles.actions}>
         <RButton
           className={styles.action}
           onClick={onViewDetails}
-          size="large"
+          size="medium"
           tone="black"
           variant="secondary"
         >
@@ -56,10 +55,10 @@ export function IntentsSubmittedView({
         <RButton
           className={styles.action}
           onClick={onExplore}
-          size="large"
+          size="medium"
           tone="black"
         >
-          Explore Assets
+          Explore All Assets
         </RButton>
       </div>
     </div>

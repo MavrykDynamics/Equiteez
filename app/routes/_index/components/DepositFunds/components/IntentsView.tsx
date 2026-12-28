@@ -1,134 +1,90 @@
-import { useMemo } from "react";
-import type { BigNumber } from "bignumber.js";
+import type { ReactNode } from "react";
 
-import type { IntentsDepositController } from "~/hooks/useIntentsDeposit";
-import { groupIntentNetworks } from "~/lib/intents/intentGroups";
 import {
-  hasFundedResult,
-  isHoldingsScanEmpty,
-  type IntentHoldings,
-} from "~/lib/intents/intentHoldings";
-import type { IntentSourceOption } from "~/lib/intents/intentCatalog";
-import type { EthereumContext } from "~/providers/EthereumProvider/ethereum.provider.types";
-
-import { IntentsDetailsStep } from "./IntentsDetailsStep";
-import type { IntentsPickerKind } from "./IntentsPickerView";
+  IntentsDetailsStep,
+  type IntentsDetailsStepProps,
+} from "./IntentsDetailsStep";
 import styles from "./IntentsView.module.css";
 import { IntentsWalletsStep } from "./IntentsWalletsStep";
 
-export type IntentsFormStep = "wallets" | "details";
+/**
+ * Screens of "Any Network" before the review: Step 1 (how to send), "Connect
+ * A Wallet" (`IntentsConnectView`, rendered by the modal), Step 2 with a
+ * connected wallet, and "Send From External Wallet".
+ */
+export type IntentsFormStep = "wallets" | "connect" | "details" | "external";
 
-type IntentsViewProps = {
-  deposit: IntentsDepositController;
-  ethereumWallet: EthereumContext;
-  /** Connector name of the external wallet, e.g. "MetaMask". */
-  walletName: string | undefined;
-  /** Connector logo of the external wallet, when it has one. */
-  walletIcon?: string;
-  /** Mavryk balance of the token received; omitted while unknown. */
-  receiveBalance?: BigNumber;
-  isMavrykBusy: boolean;
-  onConnectMavryk: () => Promise<void> | void;
-  onReview: () => Promise<void> | void;
-  reviewError?: string | null;
-  step: IntentsFormStep;
-  onStepChange: (step: IntentsFormStep) => void;
-  onOpenPicker: (kind: IntentsPickerKind) => void;
+type IntentsViewProps = Omit<IntentsDetailsStepProps, "mode"> & {
+  step: Exclude<IntentsFormStep, "connect">;
 };
 
-const stepLabels: Record<IntentsFormStep, string> = {
-  wallets: "Step 1. Connect",
-  details: "Step 2. Deposit",
-};
-
-/** What the connected EVM wallet holds, for the wallets step; null while unknown. */
-function getEvmHoldingsHint(
-  options: readonly IntentSourceOption[],
-  holdings: IntentHoldings,
-  isBridgeOnly: boolean
-) {
-  const evm = options.filter((option) => option.network.family === "evm");
-  const names = groupIntentNetworks(evm)
-    .filter((group) => hasFundedResult(holdings, group.options))
-    .map((group) => group.network.name);
-  if (names.length) return `Found balances on ${names.join(", ")}.`;
-  if (!isHoldingsScanEmpty(holdings, evm)) return null;
-  // The direct bridge is sent from the connected wallet only.
-  return isBridgeOnly
-    ? "No supported assets found in this wallet."
-    : "No supported assets found in this wallet. You can still pay from any wallet or exchange.";
+/** Two-bar indicator; the external flow has no steps in the design. */
+function DepositSteps({ step }: { step: "wallets" | "details" }) {
+  const labels = {
+    wallets: "Step 1. Connect",
+    details: "Step 2. Deposit",
+  } as const;
+  return (
+    <ol aria-label="Deposit steps" className={styles.steps}>
+      {(["wallets", "details"] as const).map((item) => (
+        <li
+          aria-current={item === step ? "step" : undefined}
+          className={styles.stepItem}
+          data-active={item === step || step === "details" || undefined}
+          data-current={item === step || undefined}
+          key={item}
+        >
+          {labels[item]}
+        </li>
+      ))}
+    </ol>
+  );
 }
 
-/** "Any Network": Step 1. Connect, then Step 2. Deposit. */
-export function IntentsView({
-  deposit,
-  ethereumWallet,
-  walletName,
-  walletIcon,
-  receiveBalance,
-  isMavrykBusy,
-  onConnectMavryk,
-  onReview,
-  reviewError,
-  step,
-  onStepChange,
-  onOpenPicker,
-}: IntentsViewProps) {
-  const holdingsHint = useMemo(
-    () =>
-      getEvmHoldingsHint(
-        deposit.catalog.options,
-        deposit.holdings,
-        deposit.isBridgeOnly
-      ),
-    [deposit.catalog.options, deposit.holdings, deposit.isBridgeOnly]
-  );
+/** "Any Network": Step 1. Connect, then Step 2. Deposit or an external send. */
+export function IntentsView({ step, ...props }: IntentsViewProps) {
+  const { deposit, ethereumWallet, isMavrykBusy } = props;
+  let content: ReactNode;
+  if (step === "wallets")
+    content = (
+      <>
+        <DepositSteps step={step} />
+        <IntentsWalletsStep
+          isBridgeOnly={deposit.isBridgeOnly}
+          isMavrykBusy={isMavrykBusy}
+          isWalletBusy={
+            ethereumWallet.isConnecting || ethereumWallet.isReconnecting
+          }
+          onConnectMavryk={props.onConnectMavryk}
+          onConnectWallet={props.onConnectWallet}
+          onSendExternal={() => props.onSendExternal()}
+          recipient={deposit.recipient}
+        />
+      </>
+    );
+  else
+    content = (
+      <>
+        {step === "details" && <DepositSteps step={step} />}
+        <IntentsDetailsStep
+          {...props}
+          key={step}
+          mode={step === "external" ? "external" : "wallet"}
+        />
+      </>
+    );
   return (
     <div
-      aria-label="Deposit from any network"
+      aria-label={
+        step === "external"
+          ? "Send from an external wallet"
+          : "Deposit from any network"
+      }
       className={styles.view}
       // The method tabs are shown on the first step only.
       role={step === "wallets" ? "tabpanel" : "region"}
     >
-      <ol aria-label="Deposit steps" className={styles.steps}>
-        {(["wallets", "details"] as const).map((item) => (
-          <li
-            aria-current={item === step ? "step" : undefined}
-            className={styles.stepItem}
-            data-active={item === step || step === "details" || undefined}
-            data-current={item === step || undefined}
-            key={item}
-          >
-            {stepLabels[item]}
-          </li>
-        ))}
-      </ol>
-
-      {step === "wallets" ? (
-        <IntentsWalletsStep
-          ethereumWallet={ethereumWallet}
-          holdingsHint={holdingsHint}
-          isBridgeOnly={deposit.isBridgeOnly}
-          isMavrykBusy={isMavrykBusy}
-          onConnectMavryk={onConnectMavryk}
-          onContinue={() => onStepChange("details")}
-          recipient={deposit.recipient}
-          walletIcon={walletIcon}
-          walletName={walletName}
-        />
-      ) : (
-        <IntentsDetailsStep
-          deposit={deposit}
-          ethereumWallet={ethereumWallet}
-          isMavrykBusy={isMavrykBusy}
-          onConnectWallets={() => onStepChange("wallets")}
-          onOpenPicker={onOpenPicker}
-          onReview={onReview}
-          receiveBalance={receiveBalance}
-          reviewError={reviewError}
-          walletIcon={walletIcon}
-        />
-      )}
+      {content}
     </div>
   );
 }

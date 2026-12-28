@@ -78,7 +78,7 @@ describe("IntentsTokenMenu", () => {
 
   it("lists tokens of every network with symbol chips", () => {
     const html = render();
-    expect(html).toContain("Search token or network");
+    expect(html).toContain("Search Token");
     expect(html).toContain(">All<");
     expect(html).toContain(">USDC<");
     expect(networks(html)).toEqual([
@@ -92,6 +92,25 @@ describe("IntentsTokenMenu", () => {
     ]);
     expect(html).toMatch(/aria-selected="true"[^>]*>.*USDC/s);
     expect(html).not.toContain("Show all tokens");
+  });
+
+  it("marks no token as selected before the first pick", () => {
+    const html = renderToString(
+      <IntentsTokenMenu
+        deposit={
+          {
+            catalog: { status: "ready", options: fixtureCatalog.options },
+            isBridgeOnly: false,
+            selected: fixtureOption,
+            holdings: emptyIntentHoldings,
+            walletAddress: null,
+          } as unknown as IntentsDepositController
+        }
+        isTokenPicked={false}
+        onDone={vi.fn()}
+      />
+    );
+    expect(html).not.toContain('aria-selected="true"');
   });
 
   it("lists only held EVM tokens with their balance, and other networks", () => {
@@ -110,7 +129,7 @@ describe("IntentsTokenMenu", () => {
       "Aptos",
       "Bitcoin",
     ]);
-    expect(html).toContain(">5<");
+    expect(html).toContain(">5.00<");
     expect(html).toContain("Show all tokens");
   });
 

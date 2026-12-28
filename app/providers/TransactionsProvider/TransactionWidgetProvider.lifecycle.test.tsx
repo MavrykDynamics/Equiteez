@@ -194,7 +194,7 @@ it("replays events.md into one stable widget, ignoring duplicates and API errors
     expect(cards).toHaveLength(1);
     card ??= cards[0];
     expect(cards[0]).toBe(card);
-    expect(card.textContent).toContain("1.5 USDT");
+    expect(card.textContent).toContain("1.5 wUSDT");
     if (index < 5) {
       firstStep ??= card.querySelector("li");
       expect(card.querySelector("li")).toBe(firstStep);
@@ -203,10 +203,10 @@ it("replays events.md into one stable widget, ignoring duplicates and API errors
         [...card.querySelectorAll("li")].findIndex(
           (step) => step.getAttribute("aria-current") === "step"
         )
-      ).toBe(1); // Signer events: Sending To Mavryk.
+      ).toBe(1); // Signer events: coming to the wallet.
     } else {
       expect(card.getAttribute("data-status")).toBe("success");
-      expect(card.textContent).toContain("Deposit Complete");
+      expect(card.textContent).toContain("Deposit Received");
     }
     const snapshot = transactions.transactions;
     await event(`copy-${index}`, "wallet-a", {
@@ -329,9 +329,9 @@ it("retains event progress through hidden/foreground API recovery and storage er
   await act(async () => document.dispatchEvent(new Event("visibilitychange")));
   expect(element.querySelector('[data-status="progress"]')).not.toBeNull();
   expect(element.querySelector('[data-status="warning"]')).toBeNull();
-  expect(element.querySelector('[aria-current="step"]')?.textContent).toContain(
-    "Sending To Mavryk"
-  );
+  expect(
+    element.querySelector('[aria-current="step"]')?.getAttribute("aria-label")
+  ).toContain("Coming To Your Equiteez Wallet");
 });
 
 it("ignores malformed and wrong-recipient event data without creating cards", async () => {
@@ -365,9 +365,10 @@ it("expires only the successful log after five seconds without resetting its dea
     await event(`complete-${index}`, "wallet-a", payload);
   expect(cards()[0].getAttribute("data-status")).toBe("success");
   expect(cards()[1]).toBe(activeCard);
+  // Only the finished deposit can be closed by hand.
   expect(
     element.querySelectorAll('[aria-label="Dismiss transaction"]')
-  ).toHaveLength(0);
+  ).toHaveLength(1);
   await act(async () => vi.advanceTimersByTimeAsync(4_999));
   await event("duplicate", "wallet-a", signerEventSequence[5]);
   expect(cards()).toHaveLength(2);

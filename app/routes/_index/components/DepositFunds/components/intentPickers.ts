@@ -9,9 +9,29 @@ import {
   isScanningHoldings,
   type IntentHoldings,
 } from "~/lib/intents/intentHoldings";
+import { isIntentBridgeOption } from "~/lib/intents/intentBridge";
 
+import { formatDepositAmount } from "./depositFormat";
+
+/** "15,500.00", "0.1234": two to four decimals, rounded down. */
 export const formatTokenBalance = (balance: BigNumber) =>
-  balance.decimalPlaces(4, BigNumber.ROUND_DOWN).toFormat();
+  formatDepositAmount(balance.decimalPlaces(4, BigNumber.ROUND_DOWN));
+
+/** Coins of the external flow, with the networks each can be sent on. */
+export function groupIntentCoins(options: readonly IntentSourceOption[]) {
+  const coins = new Map<string, IntentSourceOption[]>();
+  for (const option of options) {
+    if (isIntentBridgeOption(option)) continue;
+    const coin = coins.get(option.asset.symbol) ?? [];
+    coin.push(option);
+    coins.set(option.asset.symbol, coin);
+  }
+  return [...coins].map(([symbol, coinOptions]) => ({
+    symbol,
+    options: coinOptions,
+    networkCount: new Set(coinOptions.map((option) => option.network.key)).size,
+  }));
+}
 
 /**
  * Symbols are not unique, even on one network: a duplicate shows its

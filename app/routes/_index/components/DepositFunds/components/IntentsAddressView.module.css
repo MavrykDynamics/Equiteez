@@ -1,0 +1,30 @@
+.screen {
+  composes: screen from "./DepositScreen.module.css";
+}
+
+.divider {
+  composes: divider from "./DepositScreen.module.css";
+}
+
+.actions {
+  composes: actions from "./DepositScreen.module.css";
+}
+
+.details,
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.details {
+  gap: var(--r-space-3);
+}
+
+.rows {
+  gap: var(--r-space-2);
+  margin: 0;
+}
+
+.timer {
+  font-variant-numeric: tabular-nums;
+}

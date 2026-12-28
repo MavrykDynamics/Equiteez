@@ -51,15 +51,17 @@ describe("IntentsStatusView", () => {
       ...wrappedOperation("PENDING"),
       phase: "FORWARDING",
     });
-    expect(html).toContain("Processing Your Transaction…");
-    expect(html).toContain("Sending To Mavryk");
-    expect(html).toContain("Forwarding to the bridge");
+    expect(html).toContain("Processing Your Deposit");
+    expect(html).toContain("Coming To Your Equiteez Wallet");
+    expect(html).toContain("Arriving on Mavryk…");
     // The running step's dropdown is open; completed steps are collapsed.
-    expect(html).toContain("Sending To Mavryk details");
+    expect(html).toContain(
+      'aria-label="Coming To Your Equiteez Wallet details"'
+    );
     expect(html).toContain(delivery);
     expect(html).toContain("Sponsored forward");
     expect(html).toContain(`${fixtureWrapHash}:3`);
-    expect(html).not.toContain("Payment Confirmed details");
+    expect(html).not.toContain('aria-label="Deposit Sent details"');
     expect(html).not.toContain(`basescan.org/tx/${funding}`);
     expect(html).toContain('aria-expanded="false"');
   });
@@ -79,24 +81,23 @@ describe("IntentsStatusView", () => {
         onStartNew={vi.fn()}
       />
     ).replace(/<!-- -->/g, "");
-    expect(html).toContain("Payment Confirmed details");
-    expect(html).toContain("You sent");
+    expect(html).toContain('aria-label="Deposit Sent details"');
     expect(html).toContain(`basescan.org/tx/${funding}`);
     expect(html).toContain(fixtureOperationId);
   });
 
   it("finishes with the received amount and Start Investing", () => {
     const html = render(wrappedOperation("CONFIRMED"));
-    expect(html).toContain("Transaction Completed!");
-    expect(html).toMatch(/Deposit 24\.921 wUSDT/);
-    expect(html).not.toContain("arrived in your Mavryk account");
-    expect(html).not.toContain(">In progress<");
+    expect(html).toContain("Deposit Complete");
+    expect(html).toContain("24.921 wUSDT is in your Equiteez wallet");
+    expect(html).toContain("Ready to invest");
+    expect(html).not.toContain(">In Progress<");
     expect(html).toContain(">Start Investing<");
     expect(html).not.toContain("Start a new deposit");
     expect(html).not.toContain("You can close this window");
     // Every step completed: the dropdowns are closed but still available.
     expect(html).not.toContain("Mavryk mint");
-    expect(html).toContain("Complete: Complete. Show transaction details");
+    expect(html).toContain("Deposit Confirmed: Complete. Show details");
   });
 
   it("offers a new deposit while the operation keeps moving", () => {
@@ -104,12 +105,12 @@ describe("IntentsStatusView", () => {
       operation({ phase: "SWAP_IN_PROGRESS", fundingStatus: "OBSERVED" })
     );
     expect(html).toContain("Start a new deposit");
-    expect(html).toContain("Processing Your Transaction…");
+    expect(html).toContain("Processing Your Deposit");
     expect(html).toContain("You can close this window");
     expect(html).toContain("Minimize &amp; Explore");
     expect(html).toContain('aria-current="step"');
     expect(html).toContain(">Complete<");
-    expect(html).toContain(">In progress<");
+    expect(html).toContain(">In Progress<");
     expect(html).not.toContain(">Close<");
   });
 

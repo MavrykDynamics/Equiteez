@@ -1,0 +1,90 @@
+/* Figma "inputs and dropdown component" (9822:718) and its list (9825:714). */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-space-1);
+  transition: opacity var(--r-transition-duration-fast) ease;
+}
+
+.field[data-disabled] {
+  opacity: 0.5;
+}
+
+.label,
+.title,
+.placeholder {
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-sm);
+}
+
+.label,
+.title {
+  color: var(--r-color-neutral-black);
+}
+
+.field .dropdown {
+  display: block;
+  width: 100%;
+}
+
+/* Outrank the dropdown's pill trigger regardless of stylesheet order. */
+.dropdown .trigger.trigger {
+  min-height: 52px;
+  padding: 0 11px;
+  border-radius: var(--r-radius-sm);
+}
+
+.dropdown .trigger.trigger:disabled {
+  background: var(--r-color-neutral-white);
+  cursor: default;
+}
+
+.value {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--r-space-2);
+  text-align: left;
+}
+
+.title {
+  display: inline-flex;
+  min-width: 0;
+  gap: var(--r-space-2);
+  white-space: nowrap;
+}
+
+.subtitle {
+  overflow: hidden;
+  color: var(--r-color-neutral-700);
+  text-overflow: ellipsis;
+}
+
+.placeholder {
+  color: var(--r-color-neutral-500);
+}
+
+.emptyIcon {
+  width: var(--r-space-8);
+  height: var(--r-space-8);
+  flex: 0 0 auto;
+  background: var(--r-color-neutral-200);
+  border-radius: 50%;
+}
+
+.dropdown .menu.menu {
+  z-index: 30;
+  min-width: 0;
+  margin-top: var(--r-space-1);
+  box-shadow: 0 7px 25.781px rgba(1, 1, 1, 0.08);
+}
+
+.list {
+  display: flex;
+  max-height: 325px;
+  flex-direction: column;
+  overflow-y: auto;
+}

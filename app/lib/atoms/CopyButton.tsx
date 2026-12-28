@@ -1,4 +1,4 @@
-import { FC, HTMLAttributes, useMemo } from 'react';
+import { FC, HTMLAttributes, ReactNode, useMemo } from 'react';
 import classNames from 'clsx';
 
 import useCopyToClipboard from '~/lib/ui/useCopyToClipboard';
@@ -12,6 +12,8 @@ export type CopyButtonProps = HTMLAttributes<HTMLButtonElement> & {
   type?: 'button' | 'link' | 'block';
   /** A tippy theme in place of the legacy ones, e.g. the redesign's white "operation-hash" */
   tooltipTheme?: string;
+  /** Replaces the content for a moment after a copy, e.g. a check icon */
+  copiedChildren?: ReactNode;
 };
 
 export const CopyButton: FC<CopyButtonProps> = ({
@@ -23,6 +25,7 @@ export const CopyButton: FC<CopyButtonProps> = ({
   type = 'button',
   rounded = 'sm',
   tooltipTheme,
+  copiedChildren,
   ...rest
 }) => {
   const { fieldRef, copy, copied, setCopied } =
@@ -74,7 +77,7 @@ export const CopyButton: FC<CopyButtonProps> = ({
         {...rest}
         onClick={handleCopyPress}
       >
-        {children}
+        {copied && copiedChildren ? copiedChildren : children}
       </button>
 
       {/* A textarea, not an input: an input drops line breaks from `text` */}

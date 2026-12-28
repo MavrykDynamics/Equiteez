@@ -1,0 +1,15 @@
+/* Figma "From Mavryk Tab" (9792:7611). */
+.panel,
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel {
+  gap: var(--r-space-6);
+}
+
+.rows {
+  gap: var(--r-space-2);
+  margin: 0;
+}

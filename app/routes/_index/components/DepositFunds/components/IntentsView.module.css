@@ -2,27 +2,19 @@
 
 .view,
 .step,
-.walletSection,
-.field {
+.field,
+.externalFields {
   display: flex;
   flex-direction: column;
 }
 
 .view {
-  gap: var(--r-space-5);
-}
-
-.step {
-  gap: var(--r-space-5);
+  gap: var(--r-space-6);
 }
 
 /* Cards of the deposit step sit closer together, as in the design. */
-.step[data-step="details"] {
+.step {
   gap: var(--r-space-3);
-}
-
-.step[data-step="details"] .primaryAction {
-  margin-top: var(--r-space-3);
 }
 
 /* Two-bar step indicator. */
@@ -36,12 +28,15 @@
 }
 
 .stepItem {
-  padding-top: 11px;
+  padding-top: var(--r-space-2);
   color: var(--r-color-neutral-700);
   border-top: 3px solid var(--r-color-neutral-100);
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-s);
+  letter-spacing: var(--r-letter-spacing-body);
   line-height: var(--r-line-height-body-s);
+  transition: border-color var(--r-motion-duration-base)
+    var(--r-motion-ease-premium);
 }
 
 .stepItem[data-active] {
@@ -53,25 +48,35 @@
   font-weight: var(--r-font-weight-medium);
 }
 
-/* Wallets step */
-.walletSection {
+.field {
+  gap: var(--r-space-1);
+}
+
+.field[data-field="refund"] {
   gap: var(--r-space-2);
 }
 
-.sectionTitle,
 .fieldLabel {
   color: var(--r-color-neutral-black);
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-sm);
   font-weight: var(--r-font-weight-regular);
+  letter-spacing: var(--r-letter-spacing-body);
   line-height: var(--r-line-height-body-sm);
 }
 
+.externalFields {
+  gap: var(--r-space-6);
+  margin-bottom: var(--r-space-3);
+}
+
 .hint,
-.error {
+.error,
+.confirm {
   margin: 0;
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-s);
+  letter-spacing: var(--r-letter-spacing-body);
   line-height: var(--r-line-height-body-s);
 }
 
@@ -79,117 +84,168 @@
   color: var(--r-color-neutral-700);
 }
 
-.hint[data-align="center"] {
-  text-align: center;
-}
-
 .error {
   color: var(--r-color-red-500);
+}
+
+.confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--r-space-2);
+  color: var(--r-color-neutral-black);
+  cursor: pointer;
+}
+
+.confirm input {
+  margin: 2px 0 0;
+  accent-color: var(--r-color-neutral-black);
 }
 
 /* Outrank RButton defaults without relying on CSS chunk order. */
 .step .primaryAction {
   width: 100%;
+  margin-top: var(--r-space-3);
 }
 
-/* Details step */
-.field {
-  gap: var(--r-space-2);
+.poweredBy {
+  margin-top: var(--r-space-3);
 }
 
-/* The Send card anchors the token menu, which opens under its pill. */
-.field .tokenDropdown {
+/* The deposit card anchors the token menu, which opens under its pill. */
+.step .tokenDropdown {
   display: block;
   width: 100%;
 }
 
 .tokenDropdown .tokenMenu.tokenMenu {
-  top: 77px;
-  right: var(--r-space-4);
-  left: var(--r-space-4);
+  top: 87px;
+  right: 13px;
+  left: 13px;
   z-index: 30;
   width: auto;
   min-width: 0;
   margin-top: 0;
-  padding: var(--r-space-3);
-  border-radius: var(--r-radius-12);
   box-shadow: 0 7px 25.781px rgba(1, 1, 1, 0.08);
 }
 
 .inlineAction {
-  padding: 0;
+  padding: 3px 2px;
   color: var(--r-color-neutral-black);
   background: transparent;
   border: 0;
+  border-radius: var(--r-radius-xs);
   font: inherit;
   font-weight: var(--r-font-weight-medium);
   cursor: pointer;
 }
 
 .inlineAction:disabled {
+  color: var(--r-color-neutral-300);
+  font-weight: var(--r-font-weight-regular);
   cursor: default;
-  opacity: 0.5;
 }
 
-.inlineAction:focus-visible {
+.messageLink {
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-radius-xs);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.messageLink:disabled {
+  cursor: default;
+}
+
+.inlineAction:focus-visible,
+.messageLink:focus-visible,
+.slippageToggle:focus-visible,
+.slippageOption:focus-visible {
   outline: none;
   box-shadow: var(--r-focus-ring);
 }
 
-.quote {
-  display: flex;
-  flex-direction: column;
-  gap: var(--r-space-2);
+/* Appears once typing pauses. */
+.message {
+  animation: message-in 250ms var(--r-motion-ease-premium);
 }
 
-.quoteRows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--r-space-2);
-  margin: 0;
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
-.quoteRow {
+/* Message text with an action at its end. */
+.notice {
   display: flex;
-  min-height: 21px;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--r-space-3);
+  gap: var(--r-space-2) var(--r-space-3);
+}
+
+/* "1 (icon) USDC ≈ 0.99999 (icon) wUSDT" between the two cards. */
+.rate {
+  display: flex;
+  min-height: 28px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--r-color-neutral-700);
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-sm);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-sm);
+  text-align: center;
+}
+
+.rateToken {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.priceProtection {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--r-space-2);
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  letter-spacing: var(--r-letter-spacing-body);
   line-height: var(--r-line-height-body-sm);
 }
 
-.quoteRow dt {
-  color: var(--r-color-neutral-700);
+.priceProtection > :nth-child(3) {
+  grid-column: 1 / -1;
 }
 
-.quoteRow dd {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--r-space-1);
-  margin: 0;
-  color: var(--r-color-neutral-black);
-}
-
-.fee {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--r-space-1);
-  cursor: help;
-}
-
+/* The design's 30px "Auto (1%) ⌄" select. */
 .slippageToggle {
   display: inline-flex;
-  min-height: 32px;
+  min-height: 30px;
   align-items: center;
   gap: var(--r-space-1);
-  padding: 0 var(--r-space-2) 0 var(--r-space-3);
+  padding: 0 7px 0 11px;
   color: var(--r-color-neutral-black);
   background: var(--r-color-neutral-white);
   border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
   border-radius: var(--r-radius-sm);
-  font: inherit;
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-s);
   cursor: pointer;
 }
 
@@ -202,10 +258,12 @@
   opacity: 0.5;
 }
 
-.slippageToggle:focus-visible,
-.slippageOption:focus-visible {
-  outline: none;
-  box-shadow: var(--r-focus-ring);
+.slippageToggle svg {
+  transition: transform 200ms var(--r-motion-ease-premium);
+}
+
+.slippageToggle[data-open] svg {
+  transform: rotate(180deg);
 }
 
 .slippagePanel {
@@ -296,19 +354,10 @@
   opacity: 0.5;
 }
 
-.networkNotice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--r-space-3);
-  padding: var(--r-space-3);
-  color: var(--r-color-neutral-black);
-  background: var(--r-surface-warning);
-  border-radius: var(--r-radius-12);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-sm);
-  line-height: var(--r-line-height-body-sm);
+@media (prefers-reduced-motion: reduce) {
+  .message {
+    animation: none;
+  }
 }
 
 @media (--media-phone) {

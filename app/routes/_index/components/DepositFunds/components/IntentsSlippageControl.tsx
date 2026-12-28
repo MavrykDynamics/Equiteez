@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 
 import {
   INTENTS_CUSTOM_SLIPPAGE_MAX_BPS,
+  INTENTS_DEFAULT_SLIPPAGE_BPS,
   INTENTS_SLIPPAGE_OPTIONS_BPS,
 } from "~/consts/intents";
 import { RIcon } from "~/lib/atoms/RIcon";
@@ -28,7 +29,13 @@ type IntentsSlippageToggleProps = {
   onToggle: () => void;
 };
 
-/** The "0.10% ⌄" value of the Max slippage row. */
+/** "Auto (1%)" for the default, else the chosen percentage. */
+export const getSlippageLabel = (bps: number) =>
+  bps === INTENTS_DEFAULT_SLIPPAGE_BPS
+    ? `Auto (${formatBps(bps)})`
+    : formatBps(bps);
+
+/** The select of the Price protection row; opens the panel under it. */
 export function IntentsSlippageToggle({
   slippageBps,
   isOpen,
@@ -40,17 +47,15 @@ export function IntentsSlippageToggle({
     <button
       aria-controls={panelId}
       aria-expanded={isOpen}
+      aria-label={`Price protection: ${getSlippageLabel(slippageBps)}`}
       className={styles.slippageToggle}
       data-open={isOpen || undefined}
       disabled={disabled}
       onClick={onToggle}
       type="button"
     >
-      {formatBps(slippageBps)}
-      <RIcon
-        name={isOpen ? "arrow-short-up" : "arrow-short-down"}
-        size="small"
-      />
+      {getSlippageLabel(slippageBps)}
+      <RIcon name="arrow-short-down" size="small" />
     </button>
   );
 }
@@ -84,11 +89,11 @@ export function IntentsSlippagePanel({
   return (
     <div className={styles.slippagePanel} id={id}>
       <p className={styles.slippageText}>
-        If the final price moves more than this, the deposit is cancelled and
-        nothing is sent.
+        The most the rate may move against you. If it moves more, your deposit
+        is cancelled or refunded.
       </p>
       <div
-        aria-label="Slippage tolerance"
+        aria-label="Price protection"
         className={styles.slippageOptions}
         role="radiogroup"
       >
@@ -117,7 +122,7 @@ export function IntentsSlippagePanel({
         >
           <input
             aria-invalid={isCustomInvalid || undefined}
-            aria-label="Custom slippage, percent"
+            aria-label="Custom price protection, percent"
             disabled={disabled}
             id={inputId}
             inputMode="decimal"
@@ -130,7 +135,7 @@ export function IntentsSlippagePanel({
       </div>
       {isCustomInvalid && (
         <span className={styles.error} role="alert">
-          Enter a slippage from 0.01% to {INTENTS_CUSTOM_SLIPPAGE_MAX_BPS / 100}
+          Enter a value from 0.01% to {INTENTS_CUSTOM_SLIPPAGE_MAX_BPS / 100}
           %.
         </span>
       )}

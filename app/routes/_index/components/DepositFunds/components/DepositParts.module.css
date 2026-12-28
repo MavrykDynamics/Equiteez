@@ -1,118 +1,52 @@
-.header {
-  display: grid;
-  grid-template-columns: var(--r-size-icon-medium) minmax(0, 1fr) var(
-      --r-size-icon-medium
-    );
-  align-items: center;
-  gap: var(--r-space-3);
-  min-height: 28px;
+@import "../../../../../styles/breakpoints.css";
+
+/* Full address: black ends, grey middle. */
+.address {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.headerTitle {
-  overflow: hidden;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.headerButton {
-  display: inline-grid;
-  width: var(--r-size-icon-medium);
-  height: var(--r-size-icon-medium);
-  padding: 0;
-  place-items: center;
-  color: var(--r-color-neutral-black);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-
-.headerButton:disabled {
-  cursor: default;
-  opacity: 0.3;
-}
-
-.headerButton:focus-visible {
-  outline: none;
-  box-shadow: var(--r-focus-ring);
-}
-
-.avatar {
-  display: inline-block;
-  flex: 0 0 auto;
-  width: var(--r-space-8);
-  height: var(--r-space-8);
-  /* Figma account avatar; the palette has no violet token. */
-  background: linear-gradient(
-    135deg,
-    var(--r-color-blue-500) 0%,
-    #8b5cf6 55%,
-    #ddd6fe 100%
-  );
-  border-radius: 50%;
-}
-
-.avatar[data-size="xlarge"] {
-  width: var(--r-space-10);
-  height: var(--r-space-10);
-}
-
-.connected {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--r-space-1);
-  color: var(--r-color-green-500);
-}
-
-.connectedDot {
-  width: 6px;
-  height: 6px;
-  flex: 0 0 6px;
-  background: var(--r-color-green-500);
-  border-radius: 50%;
+.addressMiddle {
+  color: var(--r-color-neutral-500);
 }
 
 .copyable {
   display: inline-flex;
   min-width: 0;
   align-items: center;
-  gap: var(--r-space-2);
+  gap: 6px;
 }
 
 .copyButton {
   display: inline-grid;
+  flex: 0 0 auto;
   padding: 0;
   place-items: center;
   color: var(--r-color-neutral-black);
   background: transparent;
   border: 0;
+  border-radius: var(--r-radius-xs);
   cursor: pointer;
 }
 
-.copyButton:focus-visible {
+.copyButton:focus-visible,
+.cardAction:focus-visible,
+.infoButton:focus-visible,
+.howItWorks:focus-visible {
   outline: none;
   box-shadow: var(--r-focus-ring);
 }
 
-/* From → To card of the deposit and review screens. */
-.routeCard {
+.walletCard {
   display: flex;
+  min-height: 65px;
   align-items: center;
-  gap: var(--r-space-4);
-  padding: var(--r-space-4);
+  gap: var(--r-space-3);
+  padding: var(--r-space-3);
   border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
   border-radius: var(--r-radius-12);
 }
 
-.routeParty {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 0;
-  align-items: center;
-  gap: var(--r-space-2);
-}
-
-.routeCopy,
 .walletCopy {
   display: flex;
   min-width: 0;
@@ -120,91 +54,123 @@
   flex-direction: column;
 }
 
-.routeLabel,
 .walletLabel {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: var(--r-space-1);
-  color: var(--r-color-neutral-700);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-s);
-  letter-spacing: var(--r-letter-spacing-body);
-  line-height: var(--r-line-height-body-s);
-}
-
-.routeValue,
-.walletValue {
   overflow: hidden;
   color: var(--r-color-neutral-black);
   font-family: var(--r-font-body);
   font-size: var(--r-font-size-body-sm);
+  font-weight: var(--r-font-weight-medium);
   letter-spacing: var(--r-letter-spacing-body);
   line-height: var(--r-line-height-body-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.routeArrow {
-  flex: 0 0 auto;
+.walletValue {
   color: var(--r-color-neutral-black);
-}
-
-.walletCard {
-  display: flex;
-  min-height: 61px;
-  align-items: center;
-  gap: var(--r-space-3);
-  padding: var(--r-space-3) var(--r-space-3) var(--r-space-3) var(--r-space-4);
-  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
-  border-radius: var(--r-radius-12);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-s);
 }
 
 .walletAvatar {
   display: inline-grid;
-  flex: 0 0 auto;
   width: var(--r-space-8);
   height: var(--r-space-8);
+  flex: 0 0 auto;
   overflow: hidden;
   place-items: center;
   color: var(--r-color-neutral-black);
   background: var(--r-color-neutral-50);
-  border-radius: 50%;
+  border-radius: var(--r-radius-sm);
 }
 
 .walletAvatarImage {
-  width: 100%;
-  height: 100%;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
   object-fit: contain;
 }
 
-/* Token logo with the network logo in its bottom-right corner. */
+.cardAction {
+  flex: 0 0 auto;
+  padding: 3px 0;
+  color: var(--r-color-neutral-700);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-radius-xs);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  line-height: var(--r-line-height-body-s);
+  cursor: pointer;
+}
+
+.cardAction:hover:not(:disabled) {
+  color: var(--r-color-neutral-black);
+}
+
+.cardAction:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Token logo with the network logo over its bottom-right corner. */
 .tokenNetwork {
+  --deposit-token-size: 32px;
+  --deposit-badge-size: 18px;
+
   position: relative;
   display: inline-flex;
+  width: calc(var(--deposit-token-size) * 1.25);
+  height: var(--deposit-token-size);
   flex: 0 0 auto;
+}
+
+.tokenNetwork[data-size="small"] {
+  --deposit-token-size: 20px;
+  --deposit-badge-size: 12px;
+}
+
+.tokenNetwork[data-size="large"] {
+  --deposit-token-size: 36px;
+  --deposit-badge-size: 20px;
+}
+
+/* Outrank RTokenIcon sizes regardless of stylesheet order. */
+.tokenNetwork.tokenNetwork > :first-child {
+  width: var(--deposit-token-size);
+  height: var(--deposit-token-size);
+}
+
+.tokenNetwork[data-size="small"] > :first-child {
+  font-size: var(--r-font-size-body-xs);
 }
 
 .networkBadge {
   position: absolute;
-  right: -3px;
-  bottom: -3px;
+  right: 0;
+  bottom: -1.5px;
+  box-sizing: border-box;
   display: inline-flex;
+  width: var(--deposit-badge-size);
+  height: var(--deposit-badge-size);
+  overflow: hidden;
   border: 1.5px solid var(--r-color-neutral-white);
   border-radius: 50%;
   background: var(--r-color-neutral-white);
 }
 
-/* Outrank RTokenIcon sizes regardless of stylesheet order. */
 .networkBadge.networkBadge > * {
-  width: 14px;
-  height: 14px;
+  width: 100%;
+  height: 100%;
   font-size: 8px;
 }
 
 .detailRow {
   display: flex;
   min-width: 0;
+  min-height: var(--r-space-6);
   align-items: center;
   justify-content: space-between;
   gap: var(--r-space-4);
@@ -215,112 +181,107 @@
 }
 
 .detailRow dt {
-  min-width: 0;
-  flex: 0 1 auto;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--r-space-1);
   color: var(--r-color-neutral-700);
 }
 
 .detailRow dd {
   display: flex;
-  flex: 0 0 auto;
+  min-width: 0;
+  flex: 0 1 auto;
   justify-content: flex-end;
   margin: 0;
   color: var(--r-color-neutral-black);
   text-align: right;
-  white-space: nowrap;
 }
 
-/* Review Deposit card: summary rows, then details behind a toggle. */
-.reviewCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--r-space-3);
-  padding: var(--r-space-4);
-  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
-  border-radius: var(--r-radius-12);
-}
-
-.reviewRows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--r-space-2);
-  margin: 0;
-}
-
-.reviewDivider {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
-}
-
-.reviewToggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.infoButton {
+  display: inline-grid;
+  width: var(--r-space-6);
+  height: var(--r-space-6);
   padding: 0;
-  border: 0;
+  place-items: center;
+  color: var(--r-color-neutral-700);
   background: transparent;
-  color: var(--r-color-neutral-black);
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-sm);
-  font-weight: var(--r-font-weight-medium);
-  letter-spacing: var(--r-letter-spacing-body);
-  line-height: var(--r-line-height-body-sm);
-  cursor: pointer;
-}
-
-.reviewToggle:focus-visible {
-  outline: none;
-  box-shadow: var(--r-focus-ring);
+  border: 0;
+  border-radius: 50%;
+  cursor: help;
 }
 
 .valueWithIcon {
   display: inline-flex;
   min-width: 0;
   align-items: center;
-  gap: var(--r-space-1);
+  gap: 6px;
 }
 
-.dots {
+.arrivalRow {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--r-space-3);
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-s);
+}
+
+.arrival {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 6px;
 }
 
-.dots span {
-  width: 3px;
-  height: 3px;
-  background: currentColor;
-  border-radius: 50%;
-  animation: dot 1.2s ease-in-out infinite;
+.howItWorks {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--r-space-2);
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-radius-pill);
+  font: inherit;
+  cursor: help;
 }
 
-.dots span:nth-child(2) {
-  animation-delay: 0.2s;
+.howItWorks:hover,
+.howItWorks:focus-visible {
+  background: var(--r-color-neutral-50);
 }
 
-.dots span:nth-child(3) {
-  animation-delay: 0.4s;
+.howItWorksTooltip :global(.tippy-content) {
+  text-align: left;
+  white-space: pre-line;
 }
 
-@keyframes dot {
-  0%,
-  80%,
-  100% {
-    opacity: 0.3;
-    transform: translateY(0);
+.poweredBy {
+  margin: 0;
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-sm);
+  text-align: center;
+}
+
+.poweredBy span {
+  color: var(--r-color-neutral-black);
+}
+
+@media (--media-phone-max) {
+  /* A 42-character address and its label do not fit on one line. */
+  .detailRow {
+    align-items: flex-start;
   }
 
-  40% {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dots span {
-    animation: none;
-    opacity: 1;
+  .walletValue {
+    font-size: 11px;
   }
 }

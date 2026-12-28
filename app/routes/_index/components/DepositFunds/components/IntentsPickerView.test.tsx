@@ -57,7 +57,7 @@ describe("IntentsPickerView", () => {
     ];
     walletsContext.value = fakeIntentWalletsContext({}, { solana: adapter });
     const html = render();
-    expect(html).toContain("Connect a Solana wallet");
+    expect(html).toContain("Connect A Solana Wallet");
     expect(html).toContain("Detected in this browser");
     expect(html).toContain("Phantom");
     expect(html).toContain("Not installed");

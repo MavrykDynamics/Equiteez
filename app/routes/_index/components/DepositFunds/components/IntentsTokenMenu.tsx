@@ -2,16 +2,12 @@ import { useMemo, useState } from "react";
 
 import { RButton } from "~/lib/atoms/RButton";
 import { RInput } from "~/lib/atoms/RInput/RInput";
-import { RTokenIcon } from "~/lib/atoms/RTokenIcon";
 import type { IntentsDepositController } from "~/hooks/useIntentsDeposit";
-import {
-  getIntentNetworkIcon,
-  getIntentTokenIcon,
-} from "~/lib/intents/intentAssetIcon";
 import { fromRawAmount } from "~/lib/intents/intentCatalog";
 import { getIntentSymbols } from "~/lib/intents/intentGroups";
 
-import { shortenHash, TokenNetworkIcon } from "./DepositParts";
+import { DepositMenuRow } from "./DepositMenuRow";
+import { shortenHash, SourceTokenIcon } from "./DepositParts";
 import {
   formatTokenBalance,
   getIntentTokenListing,
@@ -30,6 +26,12 @@ type IntentsTokenMenuProps = {
     | "walletAddress"
     | "selectAsset"
   >;
+  /** The default selection is not a pick: no row is marked until one is. */
+  isTokenPicked?: boolean;
+  /** Called with every pick, before `onDone`. */
+  onPicked?: () => void;
+  /** "You can also send from an external wallet", when nothing matches. */
+  onSendExternal?: () => void;
   onDone: () => void;
 };
 
@@ -39,7 +41,13 @@ type IntentsTokenMenuProps = {
  * when they hold something (`getIntentTokenListing`); "Show all tokens"
  * keeps paying from another wallet or an exchange possible.
  */
-export function IntentsTokenMenu({ deposit, onDone }: IntentsTokenMenuProps) {
+export function IntentsTokenMenu({
+  deposit,
+  isTokenPicked = true,
+  onPicked,
+  onSendExternal,
+  onDone,
+}: IntentsTokenMenuProps) {
   const {
     catalog,
     isBridgeOnly,
@@ -88,8 +96,12 @@ export function IntentsTokenMenu({ deposit, onDone }: IntentsTokenMenuProps) {
           ? `No supported assets found in ${walletLabel}. You can still pay from another wallet or an exchange.`
           : null;
 
+  const selectedId = isTokenPicked ? selected?.assetId : undefined;
   const handleSelect = (assetId: string) => {
-    if (assetId !== selected?.assetId) selectAsset(assetId);
+    // The first pick is always reported, even of the asset already selected
+    // by default: it stops the switch to the first funded asset.
+    if (assetId !== selectedId) selectAsset(assetId);
+    onPicked?.();
     onDone();
   };
 
@@ -98,10 +110,11 @@ export function IntentsTokenMenu({ deposit, onDone }: IntentsTokenMenuProps) {
       <RInput
         aria-label="Search token"
         autoComplete="off"
+        className={styles.search}
         icon="search"
         iconSize="small"
         onChange={(event) => setSearch(event.target.value)}
-        placeholder="Search token or network"
+        placeholder="Search Token"
         type="search"
         value={search}
       />
@@ -125,60 +138,43 @@ export function IntentsTokenMenu({ deposit, onDone }: IntentsTokenMenuProps) {
         </p>
       )}
       {visible.length === 0 ? (
-        <p className={styles.hint} role="status">
-          No token matches your search.
+        <p className={styles.empty} role="status">
+          No match.
+          {onSendExternal && !isBridgeOnly && (
+            <>
+              {" "}
+              You can also{" "}
+              <button
+                className={styles.link}
+                onClick={onSendExternal}
+                type="button"
+              >
+                send from an external wallet
+              </button>
+              .
+            </>
+          )}
         </p>
       ) : (
         <div aria-label="Tokens" className={styles.list} role="listbox">
           {visible.map((option) => {
             const balance = holdings.balances.get(option.assetId);
             return (
-              <button
-                aria-selected={option.assetId === selected?.assetId}
-                className={styles.row}
-                data-selected={
-                  option.assetId === selected?.assetId || undefined
-                }
+              <DepositMenuRow
+                icon={<SourceTokenIcon option={option} />}
+                isSelected={option.assetId === selectedId}
                 key={option.assetId}
                 onClick={() => handleSelect(option.assetId)}
-                role="option"
-                type="button"
-              >
-                <TokenNetworkIcon
-                  network={
-                    <RTokenIcon
-                      label={option.network.name}
-                      size="small"
-                      src={getIntentNetworkIcon(option.network.key)}
-                    />
-                  }
-                  token={
-                    <RTokenIcon
-                      label={option.asset.symbol}
-                      size="large"
-                      src={getIntentTokenIcon(
-                        option.asset.symbol,
-                        option.asset.coingeckoId
-                      )}
-                    />
-                  }
-                />
-                <span className={styles.rowCopy}>
-                  <span className={styles.rowTitle}>
-                    {getIntentTokenTitle(option, catalog.options)}
-                  </span>
-                  <span className={styles.rowSubtitle}>
-                    {getIntentTokenSubtitle(option)}
-                  </span>
-                </span>
-                {balance ? (
-                  <span className={styles.rowValue}>
-                    {formatTokenBalance(
-                      fromRawAmount(balance.toString(), option.asset.decimals)
-                    )}
-                  </span>
-                ) : null}
-              </button>
+                subtitle={getIntentTokenSubtitle(option)}
+                title={getIntentTokenTitle(option, catalog.options)}
+                value={
+                  balance
+                    ? formatTokenBalance(
+                        fromRawAmount(balance.toString(), option.asset.decimals)
+                      )
+                    : undefined
+                }
+              />
             );
           })}
         </div>

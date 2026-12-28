@@ -19,6 +19,7 @@ export type RIconName =
   | "burger-menu"
   | "bell"
   | "check"
+  | "clock"
   | "close"
   | "copy"
   | "copy-16"
@@ -43,6 +44,7 @@ export type RIconName =
   | "lock"
   | "lock-open"
   | "ok"
+  | "qr-code"
   | "radio"
   | "refresh"
   | "refund"
@@ -157,6 +159,14 @@ const rIconPaths: Record<RIconName, ReactNode> = {
     </>
   ),
   check: <path d="m7 12 3 3 7-7" />,
+  // Figma "Icon / clock" (16px grid, 1px line) scaled into the 24 grid
+  clock: (
+    <path
+      d="M8 4.66667V8L10 10M8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14Z"
+      strokeWidth={1}
+      transform="scale(1.5)"
+    />
+  ),
   close: (
     <path
       d="M12.5 12.5 6.5 6.5M6.5 6.5.5.5M6.5 6.5 12.5.5M6.5 6.5.5 12.5"
@@ -295,6 +305,14 @@ const rIconPaths: Record<RIconName, ReactNode> = {
     </>
   ),
   ok: <path d="m4 13 5 5L20 7" />,
+  "qr-code": (
+    <>
+      <rect height="6" rx="1" width="6" x="4" y="4" />
+      <rect height="6" rx="1" width="6" x="14" y="4" />
+      <rect height="6" rx="1" width="6" x="4" y="14" />
+      <path d="M14 17v-3h3M20 14v2.5h-3V20M14 20h.01M20 20h.01" />
+    </>
+  ),
   radio: (
     <>
       <circle cx="12" cy="12" r="7" />

@@ -41,8 +41,9 @@ const render = (
 describe("IntentsFundingPanel", () => {
   it("offers the wallet send and the manual option before funding", () => {
     const html = render("not_started", { isWrongNetwork: true });
+    expect(html).toContain("Send From Wallet");
     expect(html).toContain('aria-label="Send 25 USDC from your wallet"');
-    expect(html).toContain("I&#x27;ve sent the deposit");
+    expect(html).toContain("I&#x27;ve Sent The Deposit");
     expect(html).toContain("switch to Base");
     expect(html).toContain("Transfers are irreversible.");
     expect(html).not.toContain("Simulate");
@@ -72,8 +73,8 @@ describe("IntentsFundingPanel", () => {
           onMarkSent={vi.fn()}
         />
       );
-      expect(html).not.toContain("Send from wallet");
-      expect(html).toContain("sent the deposit");
+      expect(html).not.toContain("Send From Wallet");
+      expect(html).toContain("Sent The Deposit");
       expect(html).toContain("Send it from any Base wallet or exchange.");
     }
   });
@@ -81,7 +82,7 @@ describe("IntentsFundingPanel", () => {
   it("replaces the wallet send with the simulation in mock mode", () => {
     const html = render("not_started", { onSimulate: vi.fn() });
     expect(html).toContain("Simulate Deposit (mock API)");
-    expect(html).not.toContain("Send from wallet");
+    expect(html).not.toContain("Send From Wallet");
   });
 
   it.each([
@@ -94,7 +95,7 @@ describe("IntentsFundingPanel", () => {
     const html = render(state);
     expect(html).toContain(text);
     expect(html).not.toContain('from your wallet"');
-    expect(html).not.toContain("sent the deposit");
+    expect(html).not.toContain("Sent The Deposit");
     expect(html).toContain(`https://basescan.org/tx/${hash}`);
   });
 
