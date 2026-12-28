@@ -348,7 +348,7 @@ describe("form and local review", () => {
       recipient: accountA,
       refundAddress: sourceA,
       amountIn: AMOUNT,
-      slippageBps: 100,
+      slippageBps: 10,
       acceptedMinAmountOut: review.preview.bridgeableMinAmountOut,
     });
     expect(review.sourceWallet).toBe(sourceA);

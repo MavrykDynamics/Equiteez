@@ -4,15 +4,15 @@
   width: 100%;
   flex-direction: column;
   gap: var(--r-space-2);
-  padding: var(--r-space-3);
+  padding: var(--r-space-3) var(--r-space-3) var(--r-space-5);
   background: var(--r-color-neutral-white);
   border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
   border-radius: var(--r-radius-12);
-  transition: border-color var(--r-transition-duration-fast) ease;
 }
 
-.card:focus-within {
-  border-color: var(--r-color-neutral-300);
+.card[data-footer] {
+  gap: 7.5px;
+  padding-bottom: var(--r-space-3);
 }
 
 .disabled {
@@ -27,10 +27,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--r-space-3);
-}
-
-.header {
-  min-height: var(--r-space-6);
 }
 
 .label,
@@ -53,7 +49,9 @@
   text-align: right;
 }
 
+/* 12px above and below the line. */
 .footer {
+  margin-top: var(--r-space-1);
   padding-top: var(--r-space-3);
   border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
 }
@@ -78,15 +76,16 @@
   cursor: pointer;
   transition:
     background-color var(--r-transition-duration-fast) ease,
-    border-color var(--r-transition-duration-fast) ease;
+    box-shadow var(--r-transition-duration-fast) ease;
 }
 
-.pillButton:hover:not(:disabled) {
+.pillButton:hover:not(:disabled):not([data-open]) {
   background: var(--r-color-neutral-100);
 }
 
+/* Around the pill, so its content stays in place. */
 .pillButton[data-open] {
-  border-color: var(--r-color-neutral-black);
+  box-shadow: 0 0 0 var(--r-border-width-sm) var(--r-color-neutral-black);
 }
 
 .pillButton:focus-visible {
@@ -111,8 +110,8 @@
 
 .emptyIcon::after {
   position: absolute;
-  right: -10px;
-  bottom: -2px;
+  right: -9.5px;
+  bottom: -1.5px;
   box-sizing: border-box;
   width: 18px;
   height: 18px;
@@ -145,7 +144,7 @@
 
 .pillSubtitle {
   color: var(--r-color-neutral-700);
-  font-size: var(--r-font-size-body-s);
+  font-size: 11px;
   line-height: 14px;
 }
 
@@ -159,13 +158,19 @@
   transform: rotate(180deg);
 }
 
-.inputContainer {
+.field {
+  position: relative;
   min-width: 0;
   flex: 1 1 auto;
 }
 
+.inputContainer {
+  min-width: 0;
+}
+
 /* Outrank the legacy FormField utilities applied by AssetField. */
 .input.input,
+.idleAmount,
 .amountText {
   color: var(--r-color-neutral-black);
   text-align: right;
@@ -183,6 +188,7 @@
   border: 0;
   box-shadow: none;
   outline: none;
+  transition: none;
 }
 
 .input.input::placeholder {
@@ -196,12 +202,29 @@
   opacity: 1;
 }
 
+.idleAmount,
 .amountText {
   overflow: hidden;
   min-width: 0;
   flex: 1 1 auto;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Exactly over the input's text. */
+.idleAmount {
+  position: absolute;
+  inset: 0;
+  padding: 1px 2px 0 0;
+  pointer-events: none;
+}
+
+.field:focus-within .idleAmount {
+  display: none;
+}
+
+.field[data-filled]:not(:focus-within) .input.input {
+  color: transparent;
 }
 
 /* Nothing to show yet: same grey as the input's placeholder. */

@@ -188,7 +188,7 @@ export function IntentsConnectView({
           </li>
           <li>
             <span aria-hidden="true" className={styles.reasonIcon}>
-              <RIcon name="check" size="medium" strokeWidth={1} />
+              <RIcon data-icon="check" name="check-24" />
             </span>
             <span>
               <strong>Nothing Moves Without You</strong>
@@ -301,7 +301,13 @@ export function IntentsConnectView({
           <WalletLogo className={styles.largeLogo} wallet={wallet} />
         </span>
         <div className={styles.openingCopy} role="status">
-          <RHeading as="h3" size="h6">
+          <RHeading
+            as="h3"
+            className={styles.openingTitle}
+            data-heading=""
+            size="h6"
+            weight="medium"
+          >
             {status === "opening"
               ? `Opening ${wallet.name}…`
               : status === "missing"
@@ -350,29 +356,37 @@ export function IntentsConnectView({
   return (
     <div className={styles.view}>
       <section aria-label="Wallets" className={styles.wallets}>
-        <RHeading as="h2" className={styles.title} size="h6">
+        <RHeading
+          as="h2"
+          className={styles.title}
+          data-heading=""
+          size="h6"
+          weight="medium"
+        >
           Connect A Wallet
         </RHeading>
-        {groups.map((group) => (
-          <div className={styles.group} key={group.title}>
-            <h3 className={styles.groupTitle}>{group.title}</h3>
-            {group.wallets.map((wallet) => (
-              <button
-                aria-pressed={wallet.id === selectedId}
-                className={styles.wallet}
-                key={wallet.id}
-                onClick={() => void handleConnect(wallet)}
-                type="button"
-              >
-                <WalletLogo wallet={wallet} />
-                <span className={styles.walletName}>{wallet.name}</span>
-                {wallet.isInstalled && (
-                  <span className={styles.detected}>Detected</span>
-                )}
-              </button>
-            ))}
-          </div>
-        ))}
+        <div className={styles.walletList}>
+          {groups.map((group) => (
+            <div className={styles.group} key={group.title}>
+              <h3 className={styles.groupTitle}>{group.title}</h3>
+              {group.wallets.map((wallet) => (
+                <button
+                  aria-pressed={wallet.id === selectedId}
+                  className={styles.wallet}
+                  key={wallet.id}
+                  onClick={() => void handleConnect(wallet)}
+                  type="button"
+                >
+                  <WalletLogo wallet={wallet} />
+                  <span className={styles.walletName}>{wallet.name}</span>
+                  {wallet.isInstalled && (
+                    <span className={styles.detected}>Detected</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
       </section>
       <section aria-label={title || "Wallet"} className={styles.pane}>
         <RPopupHeader
@@ -380,7 +394,14 @@ export function IntentsConnectView({
             pane.kind === "get" ? () => setPane({ kind: "intro" }) : undefined
           }
           onClose={onClose}
-          title={title || <span className="sr-only">Connecting</span>}
+          // The non-breaking space keeps the bar's height without a title.
+          title={
+            title || (
+              <>
+                <span className="sr-only">Connecting</span>&nbsp;
+              </>
+            )
+          }
         />
         {content}
       </section>

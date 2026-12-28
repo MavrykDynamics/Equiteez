@@ -14,7 +14,7 @@
   display: inline-flex;
   min-width: 0;
   align-items: center;
-  gap: 6px;
+  gap: var(--r-space-1);
 }
 
 .copyButton {
@@ -22,7 +22,7 @@
   flex: 0 0 auto;
   padding: 0;
   place-items: center;
-  color: var(--r-color-neutral-black);
+  color: var(--r-color-neutral-700);
   background: transparent;
   border: 0;
   border-radius: var(--r-radius-xs);
@@ -93,6 +93,11 @@
   object-fit: contain;
 }
 
+.walletGlyph[data-size="14"] {
+  width: 14px;
+  height: 14px;
+}
+
 .cardAction {
   flex: 0 0 auto;
   padding: 3px 0;
@@ -149,7 +154,7 @@
 
 .networkBadge {
   position: absolute;
-  right: 0;
+  right: -1.5px;
   bottom: -1.5px;
   box-sizing: border-box;
   display: inline-flex;
@@ -205,10 +210,17 @@
   padding: 0;
   place-items: center;
   color: var(--r-color-neutral-700);
+  /* The 24px button is the tallest thing in its line. */
+  vertical-align: top;
   background: transparent;
   border: 0;
   border-radius: 50%;
   cursor: help;
+}
+
+.networkIcon.networkIcon {
+  width: 20px;
+  height: 20px;
 }
 
 .valueWithIcon {
@@ -237,11 +249,20 @@
   gap: 6px;
 }
 
+/* 16px spinner, 8px gap, and the same padding on both sides. */
+.busy.busy {
+  padding-inline: var(--r-space-6);
+}
+
+.busy > span {
+  gap: var(--r-space-2);
+}
+
 .howItWorks {
   display: inline-flex;
   min-height: 28px;
   align-items: center;
-  gap: 6px;
+  gap: var(--r-space-1);
   padding: 0 var(--r-space-2);
   color: inherit;
   background: transparent;
@@ -256,7 +277,9 @@
   background: var(--r-color-neutral-50);
 }
 
-.howItWorksTooltip :global(.tippy-content) {
+/* Outranks RTooltip's own `white-space`: the text has blank lines. */
+.howItWorksTooltip.howItWorksTooltip
+  :global(.tippy-box[data-theme] .tippy-content) {
   text-align: left;
   white-space: pre-line;
 }

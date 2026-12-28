@@ -13,6 +13,12 @@
   /* Side padding of every screen (DepositScreen.module.css). */
   --deposit-gutter: var(--r-space-11);
 
+  /* The design's 45 / 38px buttons, light outlines and 1px header icons. */
+  --r-button-medium-padding-block: 11px;
+  --r-button-small-padding-block: 9px;
+  --r-border-secondary-button-default: var(--r-color-neutral-100);
+  --r-popup-icon-stroke: 1px;
+
   width: min(588px, 100%);
   max-height: calc(100vh - var(--r-space-8));
   padding: 0;
@@ -23,6 +29,15 @@
   border-radius: var(--r-radius-md);
   box-shadow: 0 7px 25.781px rgba(1, 1, 1, 0.08);
   outline: none;
+  /* macOS draws Inter heavier than the design without this. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* General Sans titles (RHeading "h6") keep the default, or they get too light. */
+.modal.modal :is(h6, [data-heading]) {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
 }
 
 /* "Connect A Wallet" has two panes. */

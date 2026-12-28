@@ -2,7 +2,6 @@ import { useId, useState, type ReactNode } from "react";
 
 import { RButton } from "~/lib/atoms/RButton";
 import { RIcon } from "~/lib/atoms/RIcon";
-import { RTokenIcon } from "~/lib/atoms/RTokenIcon";
 import { RPopupHeader } from "~/lib/molecules/RPopupHeader";
 import { getIntentNetworkIcon } from "~/lib/intents/intentAssetIcon";
 import type { IntentSourceOption } from "~/lib/intents/intentCatalog";
@@ -14,6 +13,7 @@ import {
   DetailRow,
   MaskedAddress,
   MavrykTokenNetworkIcon,
+  NetworkValue,
   SourceTokenIcon,
   ValueWithIcon,
 } from "./DepositParts";
@@ -72,17 +72,10 @@ export function NetworkRow({
 }) {
   return (
     <DetailRow label="Network">
-      <ValueWithIcon
-        icon={
-          <RTokenIcon
-            className={styles.networkIcon}
-            label={network.name}
-            src={getIntentNetworkIcon(network.key)}
-          />
-        }
-      >
-        {network.name}
-      </ValueWithIcon>
+      <NetworkValue
+        icon={getIntentNetworkIcon(network.key)}
+        name={network.name}
+      />
     </DetailRow>
   );
 }
@@ -116,8 +109,6 @@ type DepositReviewProps = {
     onClick?: () => Promise<void> | void;
     disabled?: boolean;
   };
-  /** Text under the button. */
-  footer?: ReactNode;
   onBack: () => void;
   onClose: () => void;
 };
@@ -143,7 +134,6 @@ export function DepositReview({
   busyLabel,
   isLocked = false,
   action,
-  footer,
   onBack,
   onClose,
 }: DepositReviewProps) {
@@ -258,7 +248,6 @@ export function DepositReview({
             {action.label}
           </RButton>
         )}
-        {footer}
       </div>
     </div>
   );

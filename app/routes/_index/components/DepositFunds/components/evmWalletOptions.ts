@@ -38,6 +38,15 @@ export type EvmWalletGroup = {
   wallets: EvmWalletOption[];
 };
 
+/** The design's "Popular" order; RainbowKit's own list sorts them otherwise. */
+const popularOrder = ["metaMask", "coinbase", "walletConnect", "rabby"];
+const getPopularRank = (id: string) => {
+  const index = popularOrder.indexOf(id);
+  return index === -1 ? popularOrder.length : index;
+};
+/** Shorter names of the design, by RainbowKit id. */
+const shortNames: Partial<Record<string, string>> = { rabby: "Rabby" };
+
 const getDetails = (connector: Connector) =>
   (connector as Connector & { rkDetails?: RainbowKitDetails }).rkDetails;
 
@@ -50,7 +59,7 @@ export function getEvmWalletGroups(
   connectors: readonly Connector[]
 ): EvmWalletGroup[] {
   const installed: EvmWalletOption[] = [];
-  const popular: EvmWalletOption[] = [];
+  const popular: { rank: number; option: EvmWalletOption }[] = [];
   const more: EvmWalletOption[] = [];
   const installedIds = new Set(
     connectors
@@ -79,7 +88,7 @@ export function getEvmWalletGroups(
     const isCoinbase = details.id === "coinbase";
     const option: EvmWalletOption = {
       id: connector.uid,
-      name: details.name,
+      name: shortNames[details.id] ?? details.name,
       icon: details.iconUrl,
       iconBackground: details.iconBackground,
       connector,
@@ -93,13 +102,16 @@ export function getEvmWalletGroups(
         details.downloadUrls?.mobile,
     };
     if (option.isInstalled) installed.push(option);
-    else if (details.groupName === "Recommended") popular.push(option);
+    else if (details.groupName === "Recommended")
+      popular.push({ rank: getPopularRank(details.id), option });
     else more.push(option);
   }
 
+  popular.sort((a, b) => a.rank - b.rank);
+
   const groups: EvmWalletGroup[] = [
     { title: "Installed", wallets: installed },
-    { title: "Popular", wallets: popular },
+    { title: "Popular", wallets: popular.map(({ option }) => option) },
     { title: "More", wallets: more },
   ];
   return groups.filter((group) => group.wallets.length > 0);

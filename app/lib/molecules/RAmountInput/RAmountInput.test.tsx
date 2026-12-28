@@ -31,7 +31,9 @@ describe("RAmountInput", () => {
       token: { symbol: "USDC", icon: null },
     });
     expect(html).toContain(">USDC<");
+    // The input keeps the plain number; the formatted one is drawn over it.
     expect(html).toContain('value="25.5"');
+    expect(html).toContain(">25.50</span>");
     expect(html).toContain("125.50");
     expect(html).not.toContain("<button");
   });

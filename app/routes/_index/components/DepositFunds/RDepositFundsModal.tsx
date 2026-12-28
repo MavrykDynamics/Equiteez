@@ -144,7 +144,7 @@ export function RDepositFundsModal({
     [destination, userTokensBalances]
   );
 
-  // Sent from the deposit screen (not resumed): confirm before the progress.
+  // Sent from this modal: confirm before the progress.
   const previousPhase = useRef(intentsReview.phase);
   useEffect(() => {
     if (
@@ -221,9 +221,8 @@ export function RDepositFundsModal({
     if (isExternal && isWalletSend) showDepositAddress();
   }, [isExternal, isWalletSend, showDepositAddress]);
 
-  const resumeIntent = intents.resumeActive;
   const wasOpen = useRef(isOpen);
-  const startOver = useCallback(() => {
+  const resetModal = useCallback(() => {
     cancelRepricing();
     resetIntentsForm();
     setIntentsStep("wallets");
@@ -233,21 +232,16 @@ export function RDepositFundsModal({
     setIsAwaitingWallet(false);
     setPicker(null);
     setSubmittedId(null);
-  }, [cancelRepricing, resetIntentsForm]);
-  const resetModal = useCallback(() => {
-    startOver();
     resetEthereumError();
     setActiveTab("intents");
-  }, [resetEthereumError, startOver]);
+  }, [cancelRepricing, resetEthereumError, resetIntentsForm]);
 
-  const wasOpened = useRef(false);
+  // Opening always starts a new deposit at step 1; a deposit already sent is
+  // followed by its widget card.
   useEffect(() => {
     if (wasOpen.current && !isOpen) resetModal();
-    // Reopening shows the active 1Click operation rather than a new form.
-    if (isOpen && !wasOpened.current && resumeIntent()) setActiveTab("intents");
-    wasOpened.current = isOpen;
     wasOpen.current = isOpen;
-  }, [isOpen, resetModal, resumeIntent]);
+  }, [isOpen, resetModal]);
 
   const handleTabChange = (tab: DepositTab) => {
     setActiveTab(tab);
@@ -386,7 +380,6 @@ export function RDepositFundsModal({
         onCheckConfirmation={intents.checkBridgeConfirmation}
         onClose={handleClose}
         onExplore={handleExplore}
-        onStartNew={startOver}
         review={bridgeReview}
         state={bridgeState}
       />
@@ -412,7 +405,6 @@ export function RDepositFundsModal({
         model={intents.trackedModel}
         onClose={handleClose}
         onExplore={handleExplore}
-        onStartNew={startOver}
         record={trackedIntent}
       />
     );
@@ -445,7 +437,6 @@ export function RDepositFundsModal({
         onClose={handleClose}
         onConfirm={intents.confirmRequest}
         onFund={intents.fund}
-        onShowAddress={intents.showDepositAddress}
         onSlippageChange={changeSlippage}
         operationView={intents.operationView}
         record={intents.activeRecord}

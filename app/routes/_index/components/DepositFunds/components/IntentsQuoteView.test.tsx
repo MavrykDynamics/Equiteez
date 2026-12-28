@@ -174,7 +174,6 @@ describe("IntentsQuoteView", () => {
           onBack={vi.fn()}
           onClose={vi.fn()}
           onFund={vi.fn()}
-          onShowAddress={vi.fn()}
           walletName="MetaMask"
           fundingSlot={<button>Send funds</button>}
           {...props}
@@ -191,7 +190,6 @@ describe("IntentsQuoteView", () => {
     expect(prompting).not.toContain('aria-label="Back"');
     expect(prompting).not.toContain("data-qr");
     expect(prompting).not.toContain("Send funds");
-    expect(prompting).not.toContain("Pay from another wallet");
 
     const rejected = view({
       record: { ...sending, fundingState: "rejected" },
@@ -201,7 +199,8 @@ describe("IntentsQuoteView", () => {
       "You rejected the request in MetaMask. Nothing was sent."
     );
     expect(rejected).toContain(">Try Again<");
-    expect(rejected).toContain("Pay from another wallet");
+    // Back leads to the form, where another way to pay can be chosen.
+    expect(rejected).toContain('aria-label="Back"');
     expect(rejected).not.toContain("data-qr");
   });
 

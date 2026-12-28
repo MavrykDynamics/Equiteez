@@ -5,9 +5,14 @@
 /* "Depositing ≈ 4,999.95 wUSDT (icon)" under the title. */
 .amount {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   gap: var(--r-space-1);
+}
+
+/* Centred on the lowercase letters; its corner badge takes no room. */
+.amount > :last-child {
+  margin: 2px -3px 0 0;
 }
 
 .steps {
@@ -80,7 +85,7 @@
 }
 
 .indicator[data-status="success"] {
-  color: var(--r-color-green-700);
+  color: var(--r-color-green-500);
   background: rgba(122, 201, 157, 0.25);
 }
 
@@ -99,6 +104,7 @@
   min-width: 0;
   flex: 1 1 auto;
   flex-direction: column;
+  gap: 2px;
 }
 
 .stepTitle {
@@ -134,6 +140,10 @@
   color: var(--r-color-red-500);
 }
 
+.pending {
+  color: var(--r-color-neutral-700);
+}
+
 .link {
   color: inherit;
   text-decoration: underline;
@@ -145,8 +155,4 @@
 
 .action {
   composes: action from "./DepositScreen.module.css";
-}
-
-.textAction {
-  composes: textAction from "./DepositScreen.module.css";
 }

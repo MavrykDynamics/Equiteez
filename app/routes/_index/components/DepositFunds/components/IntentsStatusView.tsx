@@ -23,6 +23,7 @@ import {
 import {
   DetailRow,
   MaskedAddress,
+  MavrykNetworkValue,
   MavrykTokenNetworkIcon,
   ValueWithIcon,
 } from "./DepositParts";
@@ -34,7 +35,6 @@ type IntentsStatusViewProps = {
   model: TransactionWidgetModel | null;
   onClose: () => void;
   onExplore: () => void;
-  onStartNew: () => void;
 };
 
 export function Identity({
@@ -86,9 +86,9 @@ function StepIndicator({
   return (
     <span aria-hidden="true" className={styles.indicator} data-status={status}>
       {status === "success" ? (
-        <RIcon name="check" size="small" />
+        <RIcon name="check-24" />
       ) : status === "loading" ? (
-        <RIcon name="loading-progress" size="small" />
+        <RIcon name="loading-progress" />
       ) : status === "error" ? (
         <RIcon name="cross" size="small" />
       ) : (
@@ -125,7 +125,6 @@ type DepositStatusViewProps = {
   onClose: () => void;
   /** "Minimize & Explore" / "Start Investing": close and explore assets. */
   onExplore: () => void;
-  onStartNew: () => void;
 };
 
 function DepositStep({
@@ -178,7 +177,7 @@ function DepositStep({
                 {status}
               </span>
             )}
-            <RIcon name="arrow-short-down" size="small" />
+            <RIcon name="arrow-short-down" strokeWidth={1} />
           </button>
         ) : (
           status && (
@@ -232,7 +231,6 @@ export function DepositStatusView({
   action,
   onClose,
   onExplore,
-  onStartNew,
 }: DepositStatusViewProps) {
   const steps = model
     ? getDepositSteps(model, { source, stageLabel, isExternal })
@@ -257,7 +255,7 @@ export function DepositStatusView({
       {isSuccess ? (
         <RPopupHeader
           description={amountText}
-          icon="check"
+          icon="check-24"
           iconTone="green"
           onClose={onClose}
           title="Deposit Complete"
@@ -340,15 +338,6 @@ export function DepositStatusView({
             Minimize &amp; Explore
           </RButton>
         )}
-        {!isFinished && (
-          <button
-            className={styles.textAction}
-            onClick={onStartNew}
-            type="button"
-          >
-            Start a new deposit
-          </button>
-        )}
       </div>
     </div>
   );
@@ -368,9 +357,15 @@ export function ArrivalDetails({
       <DetailRow label="To">
         <MaskedAddress address={recipient} />
       </DetailRow>
-      <DetailRow label="Network">Mavryk</DetailRow>
+      <DetailRow label="Network">
+        <MavrykNetworkValue />
+      </DetailRow>
       <DetailRow label="Received">
-        {amount ? <ReceivedAmount amount={amount} /> : "Pending"}
+        {amount ? (
+          <ReceivedAmount amount={amount} />
+        ) : (
+          <span className={styles.pending}>Pending</span>
+        )}
       </DetailRow>
     </>
   );
@@ -386,7 +381,6 @@ export function IntentsStatusView({
   model,
   onClose,
   onExplore,
-  onStartNew,
 }: IntentsStatusViewProps) {
   const backend = record.backend;
   const fundingHash = record.sourceHashes.at(-1);
@@ -417,7 +411,6 @@ export function IntentsStatusView({
       model={model}
       onClose={onClose}
       onExplore={onExplore}
-      onStartNew={onStartNew}
       source={`${formatRawDepositAmount(record.request.amountIn, source.decimals)} ${source.symbol} on ${source.networkName}`}
       stageLabel={getIntentStageLabel(record)}
       stepDetails={[

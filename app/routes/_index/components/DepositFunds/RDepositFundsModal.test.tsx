@@ -358,18 +358,28 @@ describe("RDepositFundsModal", () => {
     }
   });
 
-  it("reopens on the active operation and holds its widget card", async () => {
-    mocks.resumeIntent.mockImplementation(() => {
-      mocks.intentsReview = { phase: "tracking", localId: "local-1" };
-      return true;
-    });
+  it("holds the widget card of the deposit it shows, until it closes", async () => {
     const { element, root, render } = await renderModal();
     try {
+      mocks.intentsReview = { phase: "tracking", localId: "local-1" };
       await render();
       expect(element.textContent).toContain("Intents status");
       expect(mocks.holdDeposit).toHaveBeenCalledWith("intent:local-1");
       await render(false);
       expect(mocks.releaseDeposit).toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
+  it("opens on the first step while an earlier deposit is running", async () => {
+    mocks.resumeIntent.mockReturnValue(true);
+    const { element, root, render } = await renderModal();
+    try {
+      await render(false);
+      await render(true);
+      expect(mocks.resumeIntent).not.toHaveBeenCalled();
+      expect(element.textContent).toContain("Intents wallets");
     } finally {
       await act(async () => root.unmount());
     }

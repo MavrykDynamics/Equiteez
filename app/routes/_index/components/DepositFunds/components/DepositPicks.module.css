@@ -106,6 +106,11 @@
   isolation: isolate;
 }
 
+/* Nothing shrinks: a two-line text fills the card, as in the design. */
+.card > * {
+  flex-shrink: 0;
+}
+
 .image {
   position: absolute;
   z-index: -2;
@@ -136,7 +141,8 @@
   margin: var(--r-space-2) 0;
   font-family: var(--r-font-heading);
   font-size: var(--r-font-size-heading-h5);
-  font-weight: var(--r-font-weight-regular);
+  font-weight: var(--r-font-weight-medium);
+  letter-spacing: 0.01em;
   line-height: var(--r-line-height-heading-h5);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -156,7 +162,7 @@
   display: flex;
   max-width: 100%;
   gap: var(--r-space-6);
-  margin: auto 0 var(--r-space-3);
+  margin: auto 0 13px;
 }
 
 .metrics dt {
@@ -167,7 +173,7 @@
 }
 
 .metrics dd {
-  margin: 0;
+  margin: 2px 0 0;
   font-size: 20px;
   font-weight: var(--r-font-weight-medium);
   line-height: 28px;
@@ -187,7 +193,7 @@
 .dots span {
   width: 6px;
   height: 6px;
-  background: var(--r-color-neutral-200);
+  background: var(--r-color-neutral-300);
   border-radius: var(--r-radius-pill);
   transition:
     width var(--r-motion-duration-fast) var(--r-motion-ease-premium),

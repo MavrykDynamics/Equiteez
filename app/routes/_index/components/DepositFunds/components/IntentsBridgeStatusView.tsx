@@ -26,7 +26,6 @@ type IntentsBridgeStatusViewProps = {
   onCheckConfirmation: () => Promise<void> | void;
   onClose: () => void;
   onExplore: () => void;
-  onStartNew: () => void;
 };
 
 /**
@@ -41,7 +40,6 @@ export function IntentsBridgeStatusView({
   onCheckConfirmation,
   onClose,
   onExplore,
-  onStartNew,
 }: IntentsBridgeStatusViewProps) {
   const { option, amount } = review;
   const { network } = option;
@@ -74,7 +72,6 @@ export function IntentsBridgeStatusView({
       model={model}
       onClose={onClose}
       onExplore={onExplore}
-      onStartNew={onStartNew}
       source={`${received.text} ${option.asset.symbol} on ${network.name}`}
       stageLabel={model ? getBridgeStageLabel(model) : null}
       stepDetails={[

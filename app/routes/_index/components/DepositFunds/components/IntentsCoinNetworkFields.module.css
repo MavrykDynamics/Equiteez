@@ -41,6 +41,10 @@
   cursor: default;
 }
 
+.dropdown .trigger svg {
+  stroke-width: 1px;
+}
+
 .value {
   display: flex;
   min-width: 0;
@@ -71,7 +75,12 @@
   width: var(--r-space-8);
   height: var(--r-space-8);
   flex: 0 0 auto;
-  background: var(--r-color-neutral-200);
+  /* #d9d9d9 */
+  background: color-mix(
+    in srgb,
+    var(--r-color-neutral-100),
+    var(--r-color-neutral-200)
+  );
   border-radius: 50%;
 }
 
@@ -79,6 +88,7 @@
   z-index: 30;
   min-width: 0;
   margin-top: var(--r-space-1);
+  padding: 3px;
   box-shadow: 0 7px 25.781px rgba(1, 1, 1, 0.08);
 }
 

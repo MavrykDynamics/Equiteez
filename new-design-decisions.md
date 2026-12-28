@@ -14,12 +14,11 @@ have, I took the option described here.
 
 ## 1. Please check
 
-### 1.1 Price protection starts at 1%, not 0.1%
+### 1.1 Price protection starts at 0.1% (decided)
 
-- **Design:** "Auto (0.1%)".
-- **Now:** "Auto (1%)". The default lives in the deposit hook, so I left it.
-- **To decide:** should the default become 0.1%? A lower limit protects the
-  price better, but more deposits would be cancelled or refunded.
+- As in the design: "Auto (0.1%)". It was 1% before.
+- **Effect:** the price is protected better, but more deposits may be cancelled
+  or refunded when the market moves.
 
 ### 1.2 Changing price protection in the review asks for a new price
 
@@ -61,13 +60,15 @@ have, I took the option described here.
   wallet can take the refund: the external flow, and networks whose wallet is
   not connected. The service requires the address, and a wrong one loses money.
 
-### 1.6 Two links that are not in the design
+### 1.6 Two links removed (decided)
 
-- "Start a new deposit" on the Processing screen. It goes back to Step 1.
-- "Pay from another wallet" after a rejected wallet request.
+"Start a new deposit" (Processing screen) and "Pay from another wallet" (after a
+rejected wallet request) are not in the design, so they are gone.
 
-Both existed before, and removing them would take away a way out. Tell me if
-they should go.
+- Deposit Funds now always opens on Step 1. Before, it reopened the running
+  deposit, and without "Start a new deposit" the user would be stuck there.
+- **Effect:** after closing the popup, a running deposit is followed only by its
+  widget. The step details (transaction, operation ID) can't be opened again.
 
 ### 1.7 Step 1 without a Mavryk wallet
 
@@ -78,8 +79,11 @@ they should go.
 
 ### 1.8 Step 1 with an EVM wallet already connected
 
-"Connect Wallet" goes straight to Step 2 and skips the wallet list. "Change" in
-Step 2 opens the list.
+- **Design:** the notes say the wallet is always connected fresh and is never
+  shown as already connected.
+- **Now:** "Connect Wallet" goes straight to Step 2 with the connected wallet.
+  "Change" in Step 2 opens the list.
+- **To decide:** should the wallet list open every time?
 
 ### 1.9 Connecting on phones
 
@@ -140,8 +144,7 @@ that have an image, and says "shares" for every kind of asset.
 
 - The "Deposit Received" message has an X and no "Explore assets" link. It still
   closes by itself after 5 seconds.
-- It is 344px wide as in the design; running cards stay at 310px. The heavy
-  shadow is left out because the widget area would cut it off.
+- It is 344px wide as in the design; running cards stay at 310px.
 - Direct bridge deposits now show wUSDT, the token that arrives, not USDT.
 - The widget shows the exact amount (≈ 4,984.996); the modal rounds estimates
   down to cents (≈ 4,984.99).
@@ -155,6 +158,27 @@ that have an image, and says "shares" for every kind of asset.
 - "Type" keeps Bridge In / Bridge Out, as in the activity table. The design says
   "Deposit", but the same window also shows withdrawals.
 - The activity table itself is unchanged.
+
+**Compared with Figma**
+
+I compared the size, weight, color and position of the text, fields, menus,
+icons and buttons on the main screens with the Figma frames. What still differs:
+
+- **Titles:** the Figma styles name General Sans, and the app uses it. Without
+  that font installed, Figma draws the titles in Inter, so they look different.
+- **Text weight on Mac:** browsers there draw Inter heavier than Figma. The
+  deposit popup, its widget and Transaction Details turn that off. The rest of
+  the site is unchanged and looks slightly heavier.
+- **wUSDT logo:** the app's logo is green, the design's is teal. The new one has
+  to be exported from Figma.
+- **Amount:** it shows as "5,000.00", and as "5000" while it is being edited.
+- **Selected wallet:** the design's row is 2px taller and moves the rows below.
+  Here nothing moves.
+- **Asset cards:** on the first card the "previous" arrow is greyed out, because
+  there is nothing before it.
+- **Review details:** two more rows than in the design, for the fees.
+- **Popup height:** up to 4px off, because the design's bottom margin varies
+  between screens.
 
 **Layout**
 

@@ -89,6 +89,10 @@
   cursor: pointer;
 }
 
+.iconButton svg {
+  stroke-width: var(--r-popup-icon-stroke, 1.5px);
+}
+
 .iconButton:disabled {
   color: var(--r-color-neutral-500);
   cursor: default;

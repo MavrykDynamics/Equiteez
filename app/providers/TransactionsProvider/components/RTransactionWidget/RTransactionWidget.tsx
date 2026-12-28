@@ -58,7 +58,7 @@ const messageIcons: Record<
   "success" | "error" | "warning" | "waiting",
   RIconName
 > = {
-  success: "check",
+  success: "check-24",
   error: "close",
   warning: "info",
   waiting: "info",
@@ -186,10 +186,10 @@ export function RTransactionWidget({
             </span>
             {state.status === "success" ? (
               <div className={styles.messageCopy}>
-                <RText size="body-sm" weight="medium">
+                <RText size="body-m" weight="medium">
                   Deposit Received
                 </RText>
-                <RText color="neutral-700" size="body-s">
+                <RText color="neutral-700" size="body-sm">
                   {amountText && isToken && !isAmountEstimate
                     ? `${amount?.toString()} ${symbol} is in your Equiteez wallet.`
                     : (state.description ?? "Your funds are ready.")}

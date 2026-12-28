@@ -36,7 +36,7 @@
 .summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--r-space-10);
+  gap: 52px;
   padding: var(--r-space-3);
   border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
   border-radius: var(--r-radius-12);
@@ -53,7 +53,7 @@
 .arrow {
   position: absolute;
   top: 50%;
-  left: calc(var(--r-space-10) / -2);
+  left: -26px;
   transform: translate(-50%, -50%);
 }
 
@@ -111,11 +111,6 @@
 .toggle:focus-visible {
   outline: none;
   box-shadow: var(--r-focus-ring);
-}
-
-.networkIcon.networkIcon {
-  width: 20px;
-  height: 20px;
 }
 
 .timer {

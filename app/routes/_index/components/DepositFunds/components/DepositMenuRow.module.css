@@ -58,6 +58,7 @@
 
 .subtitle {
   color: var(--r-color-neutral-700);
+  margin-top: 2px;
   font-size: var(--r-font-size-body-s);
-  line-height: 20px;
+  line-height: var(--r-line-height-body-s);
 }

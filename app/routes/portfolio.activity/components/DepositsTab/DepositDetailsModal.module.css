@@ -8,6 +8,9 @@
   background: rgb(1 1 1 / 60%);
 }
 .modal {
+  /* The design's 45px button, as in the Deposit Funds popup. */
+  --r-button-medium-padding-block: 11px;
+
   position: relative;
   width: min(588px, 100%);
   max-height: calc(100vh - var(--r-space-8));
@@ -19,11 +22,14 @@
   color: var(--r-color-neutral-black);
   background: var(--r-color-neutral-white);
   box-shadow: 0 7px 25.781px rgb(1 1 1 / 8%);
+  /* As in the Deposit Funds popup: macOS draws Inter too heavy without it. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
-/* The close button shares the title's line. */
+/* The close button shares the title's line: 24px centered on its 28px. */
 .closeRow {
   position: absolute;
-  top: var(--r-space-8);
+  top: calc(var(--r-space-8) + 2px);
   right: var(--r-space-11);
   display: flex;
 }
@@ -37,6 +43,9 @@
   color: var(--r-color-neutral-black);
   background: transparent;
   cursor: pointer;
+}
+.closeButton svg {
+  stroke-width: 1px;
 }
 .closeButton:hover {
   color: var(--r-color-neutral-600);
@@ -56,6 +65,8 @@
   width: 100%;
   letter-spacing: 0.2px;
   text-align: center;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
 }
 .details {
   display: flex;
@@ -114,6 +125,9 @@
   gap: var(--r-space-1);
   align-items: center;
 }
+.assetValue {
+  gap: 6px;
+}
 .assetIcon {
   width: 20px;
   height: 20px;
@@ -121,8 +135,12 @@
   border-radius: 50%;
   object-fit: cover;
 }
+.depositType,
+.withdrawalType {
+  font-weight: var(--r-font-weight-medium);
+}
 .depositType {
-  color: var(--r-color-green-500);
+  color: var(--r-color-green-700);
 }
 .withdrawalType {
   color: var(--r-color-red-500);
@@ -210,6 +228,7 @@
   }
 
   .detailStacked dd {
+    max-width: none;
     justify-content: flex-start;
     text-align: left;
   }

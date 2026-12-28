@@ -9,9 +9,11 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   overflow-anchor: none;
+  /* The cards' shadow. On the panel, because the scroll and collapse wrappers
+     would cut a card's own shadow into square edges. */
+  filter: drop-shadow(0 20px 28px rgba(0, 0, 0, 0.2));
 }
 
-/* Outer shadows are clipped into square edges by the scroll/collapse wrappers. */
 .panel .widget {
   box-shadow: none;
 }

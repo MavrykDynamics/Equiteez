@@ -12,6 +12,11 @@
   gap: var(--r-space-6);
 }
 
+/* The first step's bar sits closer to the network tabs above it. */
+.view[role="tabpanel"] > .steps {
+  margin-top: calc(-1 * var(--r-space-2));
+}
+
 /* Cards of the deposit step sit closer together, as in the design. */
 .step {
   gap: var(--r-space-3);
@@ -129,7 +134,7 @@
 }
 
 .inlineAction {
-  padding: 3px 2px;
+  padding: 3px 0 3px 2px;
   color: var(--r-color-neutral-black);
   background: transparent;
   border: 0;
@@ -141,7 +146,6 @@
 
 .inlineAction:disabled {
   color: var(--r-color-neutral-300);
-  font-weight: var(--r-font-weight-regular);
   cursor: default;
 }
 
@@ -209,10 +213,8 @@
   text-align: center;
 }
 
-.rateToken {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.rateSign {
+  margin: 0 4px 0 2px;
 }
 
 .priceProtection {
@@ -231,13 +233,13 @@
   grid-column: 1 / -1;
 }
 
-/* The design's 30px "Auto (1%) ⌄" select. */
+/* The design's 30px "Auto (0.1%) ⌄" select. */
 .slippageToggle {
   display: inline-flex;
   min-height: 30px;
   align-items: center;
-  gap: var(--r-space-1);
-  padding: 0 7px 0 11px;
+  gap: 7px;
+  padding: 0 1px 0 12px;
   color: var(--r-color-neutral-black);
   background: var(--r-color-neutral-white);
   border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
@@ -258,7 +260,9 @@
   opacity: 0.5;
 }
 
+/* A 24px icon in a 16px place. */
 .slippageToggle svg {
+  margin: -4px;
   transition: transform 200ms var(--r-motion-ease-premium);
 }
 

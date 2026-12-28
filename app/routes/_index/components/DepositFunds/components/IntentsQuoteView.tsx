@@ -57,8 +57,6 @@ type IntentsQuoteViewProps = {
   fundingError?: string | null;
   /** Asks the wallet again after a rejection. */
   onFund?: () => Promise<void> | void;
-  /** Opens the deposit address to pay from another wallet or exchange. */
-  onShowAddress?: () => void;
 };
 
 const minimumHint =
@@ -68,9 +66,9 @@ const priceProtectionHint =
 
 /**
  * Review of a 1Click request. With a connected wallet, Confirm creates the
- * operation and the wallet is asked to send it right away. Otherwise, or
- * after "Pay from another wallet", the deposit address follows (backend.md
- * §8, §9) so the user can pay from any wallet or exchange. Every phase
+ * operation and the wallet is asked to send it right away. Otherwise the
+ * deposit address follows (backend.md §8, §9) so the user can pay from any
+ * wallet or exchange. Every phase
  * renders here: local review → creating → preparing the quote → deposit
  * instructions, with paused/mismatch notices.
  */
@@ -94,7 +92,6 @@ export function IntentsQuoteView({
   isFunding = false,
   fundingError = null,
   onFund,
-  onShowAddress,
 }: IntentsQuoteViewProps) {
   const [isSlippageOpen, setIsSlippageOpen] = useState(false);
   const slippagePanelId = useId();
@@ -283,17 +280,6 @@ export function IntentsQuoteView({
             </DetailRow>
           )}
         </>
-      }
-      footer={
-        canRetry && onShowAddress ? (
-          <button
-            className={styles.textAction}
-            onClick={onShowAddress}
-            type="button"
-          >
-            Pay from another wallet
-          </button>
-        ) : undefined
       }
       isLocked={isPreparing}
       minimum={estimated(preview.destinationMinAmountOut)}

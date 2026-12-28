@@ -38,6 +38,10 @@ export type RAmountInputProps = {
   className?: string;
 };
 
+/** "5,000.00"; every decimal stays. */
+const formatIdleAmount = (amount: BigNumber) =>
+  amount.toFormat(Math.max(2, amount.decimalPlaces() ?? 0));
+
 /** Redesign token amount input: label, balance, token pill and amount. */
 export function RAmountInput({
   label,
@@ -82,6 +86,7 @@ export function RAmountInput({
     <div
       aria-disabled={disabled || undefined}
       className={clsx(styles.card, disabled && styles.disabled, className)}
+      data-footer={Boolean(footer) || undefined}
       role="group"
       aria-labelledby={labelId}
     >
@@ -118,22 +123,39 @@ export function RAmountInput({
             {amountText ?? placeholder}
           </span>
         ) : (
-          <AssetField
-            aria-labelledby={labelId}
-            assetDecimals={decimals}
-            className={styles.input}
-            containerClassName={styles.inputContainer}
-            disabled={disabled || isAmountDisabled}
-            inputMode="decimal"
-            max={9999999999999}
-            min={0}
-            onChange={(value) =>
-              onChange(value ? new BigNumber(value) : undefined)
-            }
-            placeholder={placeholder}
-            style={{ padding: 0, borderRadius: 0, height: "auto" }}
-            value={amount?.toFixed()}
-          />
+          <div
+            className={styles.field}
+            data-filled={Boolean(amount) || undefined}
+          >
+            <AssetField
+              aria-labelledby={labelId}
+              assetDecimals={decimals}
+              className={styles.input}
+              containerClassName={styles.inputContainer}
+              disabled={disabled || isAmountDisabled}
+              inputMode="decimal"
+              max={9999999999999}
+              min={0}
+              onChange={(value) =>
+                onChange(value ? new BigNumber(value) : undefined)
+              }
+              placeholder={placeholder}
+              style={{
+                padding: "1px 2px 0 0",
+                borderRadius: 0,
+                height: "auto",
+              }}
+              value={amount?.toFixed()}
+            />
+            {/* Drawn over the input while it is not edited. The input keeps the
+                plain number: changing its text on focus would drop the
+                selection, and typing would add to the old amount. */}
+            {amount && (
+              <span aria-hidden="true" className={styles.idleAmount}>
+                {formatIdleAmount(amount)}
+              </span>
+            )}
+          </div>
         )}
       </div>
       {footer && <div className={styles.footer}>{footer}</div>}

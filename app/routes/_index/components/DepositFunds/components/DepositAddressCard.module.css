@@ -60,9 +60,9 @@
 .address {
   color: var(--r-color-neutral-black);
   font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-sm);
+  font-size: 13px;
   letter-spacing: var(--r-letter-spacing-body);
-  line-height: var(--r-line-height-body-sm);
+  line-height: 20px;
 }
 
 @media (--media-phone) {

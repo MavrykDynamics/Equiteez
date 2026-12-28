@@ -10,14 +10,20 @@
   min-width: 0;
   max-height: 504px;
   flex-direction: column;
-  padding: var(--r-space-8) var(--r-space-4) var(--r-space-6);
-  overflow-y: auto;
-  border-right: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  padding-top: var(--r-space-8);
 }
 
 .title {
-  padding: 0 var(--r-space-2) var(--r-space-4);
+  padding: 0 var(--r-space-6) var(--r-space-4);
   letter-spacing: 0.2px;
+}
+
+/* A long list scrolls under the title. */
+.walletList {
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 0 var(--r-space-4) var(--r-space-6);
+  overflow-y: auto;
 }
 
 .group {
@@ -121,6 +127,7 @@
   min-width: 0;
   flex-direction: column;
   padding: var(--r-space-8) var(--r-space-8) var(--r-space-6);
+  border-left: var(--r-border-width-sm) solid var(--r-color-neutral-100);
 }
 
 .intro,
@@ -176,8 +183,13 @@
   height: var(--r-space-12);
   flex: 0 0 auto;
   place-items: center;
+  color: var(--r-color-neutral-700);
   background: var(--r-color-neutral-200);
   border-radius: 50%;
+}
+
+.reasonIcon [data-icon="check"] {
+  color: var(--r-color-neutral-black);
 }
 
 .introActions {
@@ -187,11 +199,16 @@
   flex-direction: column;
   align-items: center;
   gap: var(--r-space-3);
+  padding-bottom: 2px;
 }
 
 /* Outrank RButton defaults without relying on CSS chunk order. */
 .introActions .action {
   width: 100%;
+}
+
+.getRow .textAction {
+  font-weight: var(--r-font-weight-medium);
 }
 
 .textAction {
@@ -220,6 +237,8 @@
   display: grid;
   width: 74px;
   height: 74px;
+  /* The ring is drawn outside the 60px logo. */
+  margin: -7px;
   place-items: center;
 }
 
@@ -264,6 +283,10 @@
 
 .openingCopy p {
   margin: 0;
+}
+
+.openingTitle {
+  letter-spacing: 0.2px;
 }
 
 .opening .retry {

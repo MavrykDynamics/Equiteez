@@ -59,6 +59,12 @@
   border-radius: var(--r-radius-xs);
 }
 
+.qrIcon svg,
+.chevron.chevron {
+  width: 20px;
+  height: 20px;
+}
+
 .qrIcon {
   place-items: center;
   background: var(--r-color-neutral-50);
@@ -111,4 +117,6 @@
 
 .chevron {
   flex: 0 0 auto;
+  color: var(--r-color-neutral-700);
+  stroke-width: 1px;
 }

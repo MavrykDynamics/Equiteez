@@ -106,24 +106,20 @@ function RateRow({
   return (
     <p className={styles.rate}>
       <span>1</span>
-      <span className={styles.rateToken}>
-        <RTokenIcon
-          label={source.symbol}
-          size="small"
-          src={getIntentTokenIcon(source.symbol, source.coingeckoId)}
-        />
-        {source.symbol}
-      </span>
-      <span>{isExact ? "=" : "≈"}</span>
+      <RTokenIcon
+        label={source.symbol}
+        size="small"
+        src={getIntentTokenIcon(source.symbol, source.coingeckoId)}
+      />
+      <span>{source.symbol}</span>
+      <span className={styles.rateSign}>{isExact ? "=" : "≈"}</span>
       <span>{formatDepositRate(rate)}</span>
-      <span className={styles.rateToken}>
-        <RTokenIcon
-          label={destinationSymbol}
-          size="small"
-          src={getIntentTokenIcon(destinationSymbol)}
-        />
-        {destinationSymbol}
-      </span>
+      <RTokenIcon
+        label={destinationSymbol}
+        size="small"
+        src={getIntentTokenIcon(destinationSymbol)}
+      />
+      <span>{destinationSymbol}</span>
     </p>
   );
 }

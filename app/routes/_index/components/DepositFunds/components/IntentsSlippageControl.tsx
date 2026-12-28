@@ -29,7 +29,7 @@ type IntentsSlippageToggleProps = {
   onToggle: () => void;
 };
 
-/** "Auto (1%)" for the default, else the chosen percentage. */
+/** "Auto (0.1%)" for the default, else the chosen percentage. */
 export const getSlippageLabel = (bps: number) =>
   bps === INTENTS_DEFAULT_SLIPPAGE_BPS
     ? `Auto (${formatBps(bps)})`
@@ -55,7 +55,7 @@ export function IntentsSlippageToggle({
       type="button"
     >
       {getSlippageLabel(slippageBps)}
-      <RIcon name="arrow-short-down" size="small" />
+      <RIcon name="arrow-short-down" />
     </button>
   );
 }

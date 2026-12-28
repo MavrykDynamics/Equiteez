@@ -35,7 +35,7 @@ export function IntentsSubmittedView({
             notified once they&apos;re available.
           </span>
         }
-        icon="check"
+        icon="check-24"
         iconTone="green"
         onClose={onMinimize}
         title="Deposit Submitted"

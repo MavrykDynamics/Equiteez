@@ -2,7 +2,6 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import clsx from "clsx";
 
 import MavrykTokenIcon from "~/icons/mvrkToken.svg";
-import WalletBalanceIcon from "~/icons/wallet-balance.svg";
 import { CopyButton } from "~/lib/atoms/CopyButton";
 import { RButton } from "~/lib/atoms/RButton";
 import { RIcon } from "~/lib/atoms/RIcon";
@@ -248,6 +247,24 @@ export function ValueWithIcon({
   );
 }
 
+/** "BNB Smart Chain" with the network's logo. */
+export function NetworkValue({ name, icon }: { name: string; icon?: string }) {
+  return (
+    <ValueWithIcon
+      icon={
+        <RTokenIcon className={styles.networkIcon} label={name} src={icon} />
+      }
+    >
+      {name}
+    </ValueWithIcon>
+  );
+}
+
+/** Mavryk, where every deposit arrives. */
+export function MavrykNetworkValue() {
+  return <NetworkValue icon={MavrykTokenIcon} name="Mavryk" />;
+}
+
 /** "Arrives in ~15 sec" · "How It Works", under an amount or an address. */
 export function ArrivalRow({
   arrival,
@@ -293,7 +310,7 @@ export function BusyButton({
 }) {
   return (
     <RButton
-      className={className}
+      className={clsx(styles.busy, className)}
       disabled
       iconLeft={<RIcon isSpinning name="loading" size="small" />}
       size="medium"
@@ -313,21 +330,21 @@ export function PoweredBy({ isBridge = false }: { isBridge?: boolean }) {
   );
 }
 
-/** 16px wallet glyph used by the wallet cards and the balance slot. */
+/** Wallet glyph of the wallet cards and the balance slot. */
 export function WalletGlyph({
   label,
   size = 16,
 }: {
   label?: string;
-  size?: number;
+  size?: 14 | 16 | 24;
 }) {
   return (
-    <img
-      alt={label ?? ""}
-      aria-hidden={label ? undefined : true}
-      height={size}
-      src={WalletBalanceIcon}
-      width={size}
+    <RIcon
+      className={styles.walletGlyph}
+      data-size={size}
+      name="wallet-16"
+      size={size === 24 ? "medium" : "small"}
+      title={label}
     />
   );
 }

@@ -40,7 +40,6 @@ const render = (backend: IntentOperation) => {
       model={toIntentWidget(item)}
       onClose={vi.fn()}
       onExplore={vi.fn()}
-      onStartNew={vi.fn()}
     />
   ).replace(/<!-- -->/g, "");
 };
@@ -78,7 +77,6 @@ describe("IntentsStatusView", () => {
         model={toIntentWidget(item)}
         onClose={vi.fn()}
         onExplore={vi.fn()}
-        onStartNew={vi.fn()}
       />
     ).replace(/<!-- -->/g, "");
     expect(html).toContain('aria-label="Deposit Sent details"');
@@ -93,18 +91,16 @@ describe("IntentsStatusView", () => {
     expect(html).toContain("Ready to invest");
     expect(html).not.toContain(">In Progress<");
     expect(html).toContain(">Start Investing<");
-    expect(html).not.toContain("Start a new deposit");
     expect(html).not.toContain("You can close this window");
     // Every step completed: the dropdowns are closed but still available.
     expect(html).not.toContain("Mavryk mint");
     expect(html).toContain("Deposit Confirmed: Complete. Show details");
   });
 
-  it("offers a new deposit while the operation keeps moving", () => {
+  it("can be closed while the operation keeps moving", () => {
     const html = render(
       operation({ phase: "SWAP_IN_PROGRESS", fundingStatus: "OBSERVED" })
     );
-    expect(html).toContain("Start a new deposit");
     expect(html).toContain("Processing Your Deposit");
     expect(html).toContain("You can close this window");
     expect(html).toContain("Minimize &amp; Explore");

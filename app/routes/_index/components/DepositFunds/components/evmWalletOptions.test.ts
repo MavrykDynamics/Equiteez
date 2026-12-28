@@ -41,6 +41,24 @@ describe("getEvmWalletGroups", () => {
     ]);
   });
 
+  it("lists the popular wallets in the design's order and names", () => {
+    const popular = [
+      { id: "other", name: "Other" },
+      { id: "rabby", name: "Rabby Wallet" },
+      { id: "coinbase", name: "Coinbase Wallet" },
+      { id: "walletConnect", name: "WalletConnect" },
+    ];
+    expect(
+      groups(
+        popular.map((details) =>
+          connector(details.id, { ...details, groupName: "Recommended" })
+        )
+      )
+    ).toEqual([
+      ["Popular", ["Coinbase Wallet", "WalletConnect", "Rabby", "Other"]],
+    ]);
+  });
+
   it("shows a wallet found in the browser once", () => {
     expect(
       groups([

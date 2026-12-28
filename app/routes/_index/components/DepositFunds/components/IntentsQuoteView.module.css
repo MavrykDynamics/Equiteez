@@ -1,7 +1,3 @@
-.textAction {
-  composes: textAction from "./DepositScreen.module.css";
-}
-
 .slippage {
   text-align: left;
 }
