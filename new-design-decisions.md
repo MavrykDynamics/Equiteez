@@ -50,8 +50,8 @@ have, I took the option described here.
 - The address screen can't change the coin or network, because the address
   belongs to one deposit. It adds what the user needs to pay correctly: Send
   exactly, Send within, refund address and operation ID.
-- "I've Sent The Deposit" stays. It starts tracking right away; without it, a
-  deposit is only noticed when the service reports it.
+- "I've Sent The Deposit" stays (decided). It starts tracking right away; without
+  it, a deposit is only noticed when the service reports it.
 
 ### 1.5 Refund address
 
@@ -77,19 +77,19 @@ rejected wallet request) are not in the design, so they are gone.
   the options are disabled until it is connected. "From Mavryk" shows the same
   note in place of an empty QR code.
 
-### 1.8 Step 1 with an EVM wallet already connected
+### 1.8 Step 1 with an EVM wallet already connected (decided)
 
-- **Design:** the notes say the wallet is always connected fresh and is never
-  shown as already connected.
-- **Now:** "Connect Wallet" goes straight to Step 2 with the connected wallet.
-  "Change" in Step 2 opens the list.
-- **To decide:** should the wallet list open every time?
+"Connect Wallet" always opens the wallet list, as the design notes ask, so the
+user can pick another wallet. The connected one is not marked in the list.
+Picking a wallet connects it again; closing the list keeps the current one.
 
 ### 1.9 Connecting on phones
 
 - **Design:** the wallet list is drawn for desktop only.
-- **Now:** phones keep RainbowKit's own window, because it opens the wallet
-  apps. "Change" on a phone disconnects the wallet and returns to Step 1.
+- **Now:** phones keep RainbowKit's own window, because it opens the wallet apps.
+- That window opens only while no wallet is connected. So "Connect Wallet" and
+  "Change" disconnect the current wallet first, then open it. If the user closes
+  it without picking, no wallet is connected and they are on Step 1.
 
 ### 1.10 "Picked for your deposit"
 

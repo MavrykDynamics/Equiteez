@@ -255,6 +255,43 @@ describe("RDepositFundsModal", () => {
     }
   });
 
+  it("shows the wallet list although a wallet is connected", async () => {
+    const { element, root, button } = await renderModal();
+    try {
+      await act(async () => button("Connect wallet")!.click());
+      expect(element.textContent).toContain("Connect a wallet");
+      expect(mocks.signOut).not.toHaveBeenCalled();
+      await act(async () => button("Close wallets")!.click());
+      expect(element.textContent).toContain("Intents wallets");
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
+  it("disconnects the wallet on phones before opening RainbowKit's modal", async () => {
+    mocks.isPhone = true;
+    const { element, root, render, button } = await renderModal();
+    try {
+      await act(async () => button("Connect wallet")!.click());
+      expect(mocks.signOut).toHaveBeenCalledTimes(1);
+      // RainbowKit's modal cannot open yet.
+      expect(mocks.connectWallet).not.toHaveBeenCalled();
+      expect(element.textContent).toContain("Intents wallets");
+      mocks.isWalletConnected = false;
+      await render();
+      expect(mocks.connectWallet).toHaveBeenCalledTimes(1);
+      mocks.isWalletConnected = true;
+      await render();
+      expect(element.textContent).toContain("Intents details");
+      // "Change" does the same from step 2.
+      await act(async () => button("Connect wallet")!.click());
+      expect(mocks.signOut).toHaveBeenCalledTimes(2);
+      expect(element.textContent).toContain("Intents wallets");
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
   it("uses RainbowKit's own modal on phones", async () => {
     mocks.isWalletConnected = false;
     mocks.isPhone = true;
@@ -275,6 +312,7 @@ describe("RDepositFundsModal", () => {
     const { element, root, button } = await renderModal();
     try {
       await act(async () => button("Connect wallet")!.click());
+      await act(async () => button("Wallet connected")!.click());
       await act(async () => button("Connect wallet")!.click());
       expect(element.textContent).toContain("Connect a wallet");
       await act(async () => button("Close wallets")!.click());
@@ -307,6 +345,7 @@ describe("RDepositFundsModal", () => {
     try {
       expect(button("Back")).toBeUndefined();
       await act(async () => button("Connect wallet")!.click());
+      await act(async () => button("Wallet connected")!.click());
       expect(element.textContent).toContain("Intents details");
       // Step 2 has no method tabs, as in the design.
       expect(element.querySelector("[role=tablist]")).toBeNull();
@@ -346,6 +385,7 @@ describe("RDepositFundsModal", () => {
     const { element, root, render, button, onClose } = await renderModal();
     try {
       await act(async () => button("Connect wallet")!.click());
+      await act(async () => button("Wallet connected")!.click());
       await act(async () => button("Close")!.click());
       expect(onClose).toHaveBeenCalled();
       expect(mocks.resetIntents).toHaveBeenCalled();

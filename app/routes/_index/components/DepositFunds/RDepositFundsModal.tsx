@@ -87,8 +87,11 @@ export function RDepositFundsModal({
   const [pickedIn, setPickedIn] = useState<"details" | "external">("details");
   const [isTokenPicked, setIsTokenPicked] = useState(false);
   const [coin, setCoin] = useState<string | null>(null);
-  // Phones connect in RainbowKit's modal; step 2 follows once it is done.
-  const [isAwaitingWallet, setIsAwaitingWallet] = useState(false);
+  // Phones connect in RainbowKit's modal, which opens only while no wallet is
+  // connected: "requested" waits for that, "open" for the new wallet.
+  const [phoneConnect, setPhoneConnect] = useState<"requested" | "open" | null>(
+    null
+  );
   const isPhone = useIsMobileViewport(PHONE_MAX_WIDTH);
   const [picker, setPicker] = useState<IntentsPickerKind | null>(null);
   // Operation just sent from this modal: "Deposit Submitted" comes first.
@@ -229,7 +232,7 @@ export function RDepositFundsModal({
     setOriginStep("wallets");
     setIsTokenPicked(false);
     setCoin(null);
-    setIsAwaitingWallet(false);
+    setPhoneConnect(null);
     setPicker(null);
     setSubmittedId(null);
     resetEthereumError();
@@ -268,28 +271,28 @@ export function RDepositFundsModal({
     },
     [pickedIn, setIntentsAmount]
   );
-  const isWalletConnected = ethereumWallet.isConnected;
+  const { isConnected: isWalletConnected, connect: openPhoneWallets } =
+    ethereumWallet;
   useEffect(() => {
-    if (!isAwaitingWallet || !isWalletConnected) return;
-    setIsAwaitingWallet(false);
-    openForm("details");
-  }, [isAwaitingWallet, isWalletConnected, openForm]);
+    if (phoneConnect === "requested" && !isWalletConnected) {
+      setPhoneConnect("open");
+      openPhoneWallets();
+    } else if (phoneConnect === "open" && isWalletConnected) {
+      setPhoneConnect(null);
+      openForm("details");
+    }
+  }, [isWalletConnected, openForm, openPhoneWallets, phoneConnect]);
 
+  /** Always the wallet list: the connected one may not be the one to pay with. */
   const handleConnectWallet = () => {
-    const isChanging = intentsStep === "details";
-    if (isWalletConnected && !isChanging) return openForm("details");
     if (!isPhone) {
-      setOriginStep(isChanging ? "details" : "wallets");
+      setOriginStep(intentsStep === "details" ? "details" : "wallets");
       setIntentsStep("connect");
       return;
     }
-    if (isWalletConnected) {
-      setIntentsStep("wallets");
-      void ethereumWallet.signOut();
-      return;
-    }
-    setIsAwaitingWallet(true);
-    ethereumWallet.connect();
+    setIntentsStep("wallets");
+    setPhoneConnect("requested");
+    if (isWalletConnected) void ethereumWallet.signOut();
   };
   const handleSendExternal = (isKeepingPick = false) => {
     if (intentsStep !== "connect")
