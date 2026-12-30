@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import clsx from "clsx";
 
 import MavrykTokenIcon from "~/icons/mvrkToken.svg";
@@ -274,6 +274,7 @@ export function ArrivalRow({
   /** Paragraphs separated by blank lines; none before a token is picked. */
   explanation?: string;
 }) {
+  const infoRef = useRef<HTMLSpanElement>(null);
   return (
     <div className={styles.arrivalRow}>
       <span className={styles.arrival}>
@@ -282,8 +283,10 @@ export function ArrivalRow({
       </span>
       {explanation && (
         <RTooltip
+          anchorRef={infoRef}
           className={styles.howItWorksTooltip}
           content={explanation}
+          isPortal
           maxWidth={260}
         >
           <button
@@ -292,7 +295,9 @@ export function ArrivalRow({
             type="button"
           >
             How It Works
-            <RIcon name="info" size="small" />
+            <span className={styles.howItWorksIcon} ref={infoRef}>
+              <RIcon name="info" size="small" />
+            </span>
           </button>
         </RTooltip>
       )}

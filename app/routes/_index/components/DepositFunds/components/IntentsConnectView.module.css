@@ -8,7 +8,8 @@
 .wallets {
   display: flex;
   min-width: 0;
-  max-height: 504px;
+  /* The design's 504px fits seven wallets; there may be a few more. */
+  max-height: 560px;
   flex-direction: column;
   padding-top: var(--r-space-8);
 }

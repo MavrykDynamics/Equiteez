@@ -53,11 +53,6 @@ export function getIntentTokenTitle(
     : symbol;
 }
 
-export const getIntentTokenSubtitle = (option: IntentSourceOption) =>
-  option.asset.kind === "native"
-    ? `${option.network.name} · native`
-    : option.network.name;
-
 export type IntentTokenListing = {
   /** Tokens to list, networks in table order (EVM first). */
   options: IntentSourceOption[];

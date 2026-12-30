@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   fixtureCatalog,
-  fixtureNativeOption,
   fixtureOption,
   fixtureSolanaOption,
 } from "~/lib/intents/intents.fixtures";
@@ -16,7 +15,6 @@ import { INTENT_BRIDGE_OPTION } from "~/lib/intents/intentBridge";
 import {
   formatTokenBalance,
   getIntentTokenListing,
-  getIntentTokenSubtitle,
   getIntentTokenTitle,
   groupIntentCoins,
 } from "./intentPickers";
@@ -90,13 +88,6 @@ describe("token labels", () => {
     expect(getIntentTokenTitle(twin, [fixtureOption, twin])).toBe(
       "USDC (0x9999…9999)"
     );
-  });
-
-  it("marks native assets", () => {
-    expect(getIntentTokenSubtitle(fixtureNativeOption)).toBe(
-      "Ethereum · native"
-    );
-    expect(getIntentTokenSubtitle(fixtureOption)).toBe("Base");
   });
 });
 

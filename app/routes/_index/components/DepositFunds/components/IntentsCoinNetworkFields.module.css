@@ -3,11 +3,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--r-space-1);
-  transition: opacity var(--r-transition-duration-fast) ease;
-}
-
-.field[data-disabled] {
-  opacity: 0.5;
 }
 
 .label,
@@ -27,6 +22,12 @@
 .field .dropdown {
   display: block;
   width: 100%;
+  transition: opacity var(--r-transition-duration-fast) ease;
+}
+
+/* Only the control fades: its label stays readable, as in the design. */
+.field[data-disabled] .dropdown {
+  opacity: 0.5;
 }
 
 /* Outrank the dropdown's pill trigger regardless of stylesheet order. */

@@ -109,7 +109,10 @@ describe("IntentsQuoteView", () => {
     expect(held).toContain("Rate held for you");
     expect(held).toContain("0:25");
     expect(held).not.toContain("data-ending");
-    expect(view(expiresAt - 5_000)).toContain("data-ending");
+    expect(held).not.toContain("Almost out of time");
+    const ending = view(expiresAt - 5_000);
+    expect(ending).toContain("data-ending");
+    expect(ending).toContain("Almost out of time");
     const expired = view(expiresAt + 1_000);
     expect(expired).toContain("Rate expired");
     expect(expired).toContain("Confirm to refresh it.");

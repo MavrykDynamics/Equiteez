@@ -3,6 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import type { IntentsOperationView } from "~/hooks/useIntentsDeposit";
 import { formatRawAmount, fromRawAmount } from "~/lib/intents/intentCatalog";
 import type { IntentRecord } from "~/lib/intents/intentOperation";
+import { toDisplayAddress } from "~/lib/intents/intentNetworks";
 import { secondsUntil } from "~/lib/intents/intentQuote";
 import { RAlert } from "~/templates/Alert/RAlert";
 
@@ -10,6 +11,7 @@ import {
   formatArrivalEstimate,
   formatEstimatedAmount,
   formatRawDepositAmount,
+  getSettlementName,
 } from "./depositFormat";
 import { CopyableAddress, DetailRow, feeExplanation } from "./DepositParts";
 import { DepositReview, NetworkRow, RateMessage } from "./DepositReview";
@@ -263,13 +265,13 @@ export function IntentsQuoteView({
           )}
           <DetailRow hint={feeExplanation} label="Fee">
             {preview.withdrawFee && preview.withdrawFee !== "0"
-              ? `${formatRawAmount(preview.withdrawFee, settlement.decimals)} ${settlement.symbol}`
+              ? `${formatRawAmount(preview.withdrawFee, settlement.decimals)} ${getSettlementName(settlement.symbol)}`
               : "Included"}
           </DetailRow>
           {isRefundElsewhere && (
             <DetailRow label="Refunds go to">
               <CopyableAddress
-                address={request.refundAddress}
+                address={toDisplayAddress(request.refundAddress)}
                 label="refund address"
               />
             </DetailRow>
@@ -302,7 +304,7 @@ export function IntentsQuoteView({
       }
       received={`≈ ${estimated(preview.destinationAmountOut)}`}
       recipient={request.recipient}
-      sender={isExternal ? null : sender}
+      sender={isExternal || !sender ? null : toDisplayAddress(sender)}
       sent={`${formatRawDepositAmount(request.amountIn, asset.decimals)} ${asset.symbol}`}
     />
   );

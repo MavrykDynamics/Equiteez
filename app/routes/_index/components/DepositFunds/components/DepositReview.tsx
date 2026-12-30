@@ -59,7 +59,9 @@ export function RateMessage({
         ? "Confirm to refresh it. If the amount changes, you'll check it first."
         : secondsLeft === null
           ? "We're preparing your deposit. You get at least the amount shown above."
-          : "Confirm before the timer ends. If it runs out, we refresh the rate for you."}
+          : secondsLeft <= TIMER_WARNING_SECONDS
+            ? "Almost out of time. We'll refresh the rate and keep your amount."
+            : "Confirm before the timer ends. If it runs out, we refresh the rate for you."}
     </RAlert>
   );
 }

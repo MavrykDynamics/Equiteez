@@ -11,7 +11,6 @@ import { shortenHash, SourceTokenIcon } from "./DepositParts";
 import {
   formatTokenBalance,
   getIntentTokenListing,
-  getIntentTokenSubtitle,
   getIntentTokenTitle,
 } from "./intentPickers";
 import styles from "./IntentsTokenMenu.module.css";
@@ -165,7 +164,7 @@ export function IntentsTokenMenu({
                 isSelected={option.assetId === selectedId}
                 key={option.assetId}
                 onClick={() => handleSelect(option.assetId)}
-                subtitle={getIntentTokenSubtitle(option)}
+                subtitle={option.network.name}
                 title={getIntentTokenTitle(option, catalog.options)}
                 value={
                   balance

@@ -6,6 +6,7 @@ import { HashChip } from "~/lib/molecules/HashChip";
 import { RPopupHeader } from "~/lib/molecules/RPopupHeader";
 import type { IntentRecord } from "~/lib/intents/intentOperation";
 import { fromRawAmount } from "~/lib/intents/intentCatalog";
+import { toDisplayAddress } from "~/lib/intents/intentNetworks";
 import { getIntentFundingUrl } from "~/providers/TransactionsProvider/intentWidget";
 import { RAlert } from "~/templates/Alert/RAlert";
 import type { TransactionWidgetModel } from "~/providers/TransactionsProvider/transactionWidget.helpers";
@@ -418,7 +419,9 @@ export function IntentsStatusView({
           <>
             {record.sourceWallet && (
               <DetailRow label="From">
-                <MaskedAddress address={record.sourceWallet} />
+                <MaskedAddress
+                  address={toDisplayAddress(record.sourceWallet)}
+                />
               </DetailRow>
             )}
             {fundingHash && (

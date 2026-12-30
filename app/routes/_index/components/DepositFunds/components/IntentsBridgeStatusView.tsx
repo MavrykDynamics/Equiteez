@@ -4,6 +4,7 @@ import {
   INTENT_BRIDGE_DESTINATION,
   INTENT_BRIDGE_TIME_ESTIMATE,
 } from "~/lib/intents/intentBridge";
+import { toDisplayAddress } from "~/lib/intents/intentNetworks";
 import type { UsdtBridgeState } from "~/providers/EthereumProvider/hooks/useUsdtBridge";
 import type { TransactionWidgetModel } from "~/providers/TransactionsProvider/transactionWidget.helpers";
 
@@ -77,7 +78,7 @@ export function IntentsBridgeStatusView({
       stepDetails={[
         <>
           <DetailRow label="From">
-            <MaskedAddress address={review.sourceWallet} />
+            <MaskedAddress address={toDisplayAddress(review.sourceWallet)} />
           </DetailRow>
           {lockHash && (
             <Identity

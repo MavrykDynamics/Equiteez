@@ -49,7 +49,8 @@ describe("deposit formats", () => {
       destinationSymbol: "wUSDT",
     };
     const intents = getHowItWorks({ ...params, isBridge: false });
-    expect(intents).toContain("25.00 USDC on Base into USDT0 via NEAR Intents");
+    // USDT0 is what 1Click delivers; users know it as USDT.
+    expect(intents).toContain("25.00 USDC on Base into USDT via NEAR Intents");
     expect(intents).toContain("automatically refunded");
     const bridge = getHowItWorks({ ...params, isBridge: true });
     expect(bridge).toContain("the same amount as wUSDT");

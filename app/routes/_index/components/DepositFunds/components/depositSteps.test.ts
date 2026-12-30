@@ -87,6 +87,22 @@ describe("stage names", () => {
     );
   });
 
+  it("names a deposit that was seen but is not swapped yet", () => {
+    const backend = operation({
+      phase: "AWAITING_DEPOSIT",
+      fundingStatus: "OBSERVED",
+    });
+    expect(label({ backend, fundingState: "confirmed" })).toBe(
+      "Finding the best rate…"
+    );
+    expect(label({ backend, fundingState: "external" })).toBe(
+      "Deposit detected…"
+    );
+    expect(
+      label({ backend: operation({ phase: "AWAITING_DEPOSIT" }) })
+    ).toBeNull();
+  });
+
   it("gives way to the service's text when something is unusual", () => {
     expect(
       label({

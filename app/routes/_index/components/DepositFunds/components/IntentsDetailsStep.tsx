@@ -212,6 +212,14 @@ export function IntentsDetailsStep({
       </RAlert>
     );
 
+  // The connected wallet's balance decides the two balance messages.
+  const balance =
+    option && canWalletSend && sourceBalance.status === "ready"
+      ? sourceBalance.balance
+      : undefined;
+  const hasNoBalance = Boolean(balance?.isZero());
+  const isOverBalance = Boolean(balance && amount?.gt(balance));
+
   const destinationSymbol = destination?.symbol ?? "wUSDT";
   const readyPreview =
     option && !isBridge && previewStatus === "ready" ? preview : undefined;
@@ -221,7 +229,7 @@ export function IntentsDetailsStep({
         destination?.decimals ?? 6
       )
     : // The bridge mints the locked amount 1:1.
-      isBridge && amount && !amountError
+      isBridge && amount && (!amountError || isOverBalance)
       ? amount
       : null;
   const rate = isBridge
@@ -233,13 +241,6 @@ export function IntentsDetailsStep({
     ? INTENT_BRIDGE_TIME_ESTIMATE
     : formatArrivalEstimate(readyPreview?.providerTimeEstimateSeconds);
 
-  // The connected wallet's balance decides the two balance messages.
-  const balance =
-    option && canWalletSend && sourceBalance.status === "ready"
-      ? sourceBalance.balance
-      : undefined;
-  const hasNoBalance = Boolean(balance?.isZero());
-  const isOverBalance = Boolean(balance && amount?.gt(balance));
   const isAmountSettled = settledAmount === amount;
   const hasAmount = Boolean(amount?.gt(0));
   const handleMax = () =>
@@ -323,13 +324,19 @@ export function IntentsDetailsStep({
     if (option && canReview && !isBusy) await onReview();
   };
 
+  // Over the balance the amount is the problem to fix, not the price.
+  const hasPreviewError =
+    Boolean(option) && !isBridge && !isOverBalance && previewStatus === "error";
+  const isAmountWrong = isOverBalance
+    ? previewStatus !== "loading"
+    : Boolean(amountError);
   const rateNote = !option
     ? "Select a token to see the rate"
     : !hasAmount
       ? "Enter an amount to see the rate"
-      : previewStatus === "error"
+      : hasPreviewError
         ? "No rate right now"
-        : isOverBalance || amountError
+        : isAmountWrong
           ? "Change the amount to see the rate"
           : isRefundMissing
             ? "Add a refund address to see the rate"
@@ -338,7 +345,7 @@ export function IntentsDetailsStep({
   const hasPriceProblem =
     Boolean(option) &&
     !isBridge &&
-    (previewStatus === "error" || Boolean(reviewError) || isSlippageOpen);
+    (hasPreviewError || Boolean(reviewError) || isSlippageOpen);
   // A connected EVM wallet that can't call the token's network still works:
   // the deposit address can be paid from it by hand.
   const isAddressOnly =
@@ -639,7 +646,7 @@ export function IntentsDetailsStep({
             </div>
           )}
 
-          {option && !isBridge && previewStatus === "error" && previewError && (
+          {hasPreviewError && previewError && (
             <RAlert role="alert" type="error" variant="message">
               <span className={styles.notice}>
                 <span>{previewError}</span>

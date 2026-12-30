@@ -1,6 +1,10 @@
-import type { PropsWithChildren } from "react";
-import { useMemo } from "react";
-import type { Placement } from "tippy.js";
+import {
+  useEffect,
+  useMemo,
+  type PropsWithChildren,
+  type RefObject,
+} from "react";
+import type { Instance, Placement } from "tippy.js";
 import useTippy, { type UseTippyOptions } from "~/lib/ui/useTippy";
 import classNames from "clsx";
 import styles from "./RTooltip.module.css";
@@ -19,6 +23,13 @@ export type RTooltipProps = PropsWithChildren<{
   hideOnClick?: boolean;
   /** False: no tooltip on touch screens, where a tap would leave it open */
   isTouchEnabled?: boolean;
+  /**
+   * Draws the tooltip over the page, not inside the trigger's parent: for
+   * triggers in a scrolling popup, which would cut it off
+   */
+  isPortal?: boolean;
+  /** Part of the trigger the tooltip points at, e.g. its icon */
+  anchorRef?: RefObject<Element>;
 }>;
 
 /**
@@ -35,6 +46,8 @@ export function RTooltip({
   theme = "r-tooltip",
   hideOnClick = false,
   isTouchEnabled = true,
+  isPortal = false,
+  anchorRef,
 }: RTooltipProps) {
   const tippyProps = useMemo(
     () => ({
@@ -49,11 +62,24 @@ export function RTooltip({
       maxWidth,
       touch: isTouchEnabled,
       trigger: "mouseenter focus",
+      getReferenceClientRect: anchorRef
+        ? () => anchorRef.current?.getBoundingClientRect() ?? new DOMRect()
+        : undefined,
+      // Outside the wrapper the tooltip needs its class for the styles.
+      onCreate: ({ popper }: Instance) => {
+        if (isPortal)
+          popper.classList.add(
+            ...classNames(styles.wrapper, className).split(" ")
+          );
+      },
     }),
     [
       allowHTML,
+      anchorRef,
+      className,
       content,
       hideOnClick,
+      isPortal,
       isTouchEnabled,
       maxWidth,
       placement,
@@ -62,8 +88,18 @@ export function RTooltip({
   );
   const tooltipRef = useTippy<HTMLSpanElement>({
     ...tippyProps,
-    appendTo: (reference) => reference.parentElement ?? document.body,
+    appendTo: (reference) =>
+      (isPortal ? null : reference.parentElement) ?? document.body,
   });
+  // In the page body an open tooltip would outlive a trigger that is gone.
+  useEffect(() => {
+    const trigger = tooltipRef.current as
+      | (HTMLElement & { _tippy?: Instance })
+      | null;
+    return () => {
+      if (isPortal) trigger?._tippy?.unmount();
+    };
+  }, [isPortal, tooltipRef]);
 
   return (
     <span className={classNames(styles.wrapper, className)}>

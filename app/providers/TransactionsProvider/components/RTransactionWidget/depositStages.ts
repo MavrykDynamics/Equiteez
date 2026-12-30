@@ -3,6 +3,7 @@ import type { TransactionWidgetModel } from "../../transactionWidget.helpers";
 /** Short stage names of a running deposit, shared by the card and the modal. */
 export const depositStageLabels = {
   sending: "Confirming your deposit…",
+  detected: "Deposit detected…",
   finding: "Finding the best rate…",
   routing: "Routing through NEAR Intents…",
   arriving: "Arriving on Mavryk…",

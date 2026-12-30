@@ -12,6 +12,9 @@ have, I took the option described here.
 - **Part 2**: parts of the design that need work outside the UI, so they are not built.
 - **Part 3**: smaller choices, for reference.
 
+The list for QA is in
+[`qa-deposit-design-differences.md`](qa-deposit-design-differences.md).
+
 ## 1. Please check
 
 ### 1.1 Price protection starts at 0.1% (decided)
@@ -34,8 +37,8 @@ have, I took the option described here.
 
 - **Design:** 15:00.
 - **Now:** the time the service really holds the price: up to 30 seconds in the
-  review, about 10 minutes once the deposit is prepared. It turns red for the
-  last 10 seconds.
+  review, about 10 minutes once the deposit is prepared. For the last 10
+  seconds it turns red and shows the design's "Almost out of time" text.
 - When it runs out nothing refreshes by itself: Confirm gets a new price, and
   if the amount changed, the user checks it first. The text says so.
 - No timer for USDT on Arbitrum Sepolia: its rate is fixed at 1:1.
@@ -129,7 +132,10 @@ that have an image, and says "shares" for every kind of asset.
 - If the connected wallet can't send a token on its network, a note says a
   deposit address follows.
 - Fees moved to the review details.
-- Missing token and network logos show a letter.
+- Common coins and every network but Aptos have a logo. The rest show a letter,
+  because we have no files for them.
+- For an amount above the balance the rate stays, as in the design. The review
+  stays locked.
 
 **Review and progress**
 
@@ -169,8 +175,6 @@ icons and buttons on the main screens with the Figma frames. What still differs:
 - **Text weight on Mac:** browsers there draw Inter heavier than Figma. The
   deposit popup, its widget and Transaction Details turn that off. The rest of
   the site is unchanged and looks slightly heavier.
-- **wUSDT logo:** the app's logo is green, the design's is teal. The new one has
-  to be exported from Figma.
 - **Amount:** it shows as "5,000.00", and as "5000" while it is being edited.
 - **Selected wallet:** the design's row is 2px taller and moves the rows below.
   Here nothing moves.

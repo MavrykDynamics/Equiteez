@@ -479,6 +479,22 @@ describe("IntentsView details step", () => {
     expect(html).toContain("Change the amount to see the rate");
   });
 
+  it("keeps the rate for an amount above the balance", () => {
+    const text = toText(
+      render({
+        deposit: controller({
+          amount: new BigNumber(250),
+          amountError: "Insufficient USDC balance.",
+          canReview: false,
+        }),
+      })
+    );
+    expect(text).toContain("Only 100.00 USDC available. Use max");
+    expect(text).toMatch(/1USDC≈/);
+    expect(text).not.toContain("Change the amount to see the rate");
+    expect(text).toContain("Not Enough Balance");
+  });
+
   it("offers another token or an external send without a balance", () => {
     const html = render({
       deposit: controller({

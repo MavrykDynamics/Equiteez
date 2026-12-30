@@ -53,7 +53,7 @@ const networks = (html: string) =>
     "NEAR",
     "Aptos",
     "Bitcoin",
-  ].filter((name) => new RegExp(`>${name}( · native)?<`).test(html));
+  ].filter((name) => new RegExp(`>${name}<`).test(html));
 
 describe("IntentsTokenMenu", () => {
   it("explains the single bridge token while 1Click is off or loading", () => {

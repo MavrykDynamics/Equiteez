@@ -1,4 +1,7 @@
-import type { IntentRecord } from "~/lib/intents/intentOperation";
+import {
+  hasIntentFundsObserved,
+  type IntentRecord,
+} from "~/lib/intents/intentOperation";
 import type { TransactionWidgetModel } from "~/providers/TransactionsProvider/transactionWidget.helpers";
 import { depositStageLabels } from "~/providers/TransactionsProvider/components/RTransactionWidget/depositStages";
 import { transactionWidgetStepLabels } from "~/providers/TransactionsProvider/components/RTransactionWidget/RTransactionWidget";
@@ -71,7 +74,10 @@ export function getDepositSteps(
  * model's own text must be shown: the transfer is not confirmed yet, or the
  * service reported a delay, a partial refund or something unusual.
  */
-export function getIntentStageLabel({ backend }: IntentRecord): string | null {
+export function getIntentStageLabel({
+  backend,
+  fundingState,
+}: IntentRecord): string | null {
   if (
     !backend ||
     backend.issue ||
@@ -94,6 +100,13 @@ export function getIntentStageLabel({ backend }: IntentRecord): string | null {
         backend.providerStatus === "SUCCESS"
         ? depositStageLabels.routing
         : depositStageLabels.finding;
+    case "AWAITING_DEPOSIT":
+      // Seen by the service, but the swap has not started.
+      return !hasIntentFundsObserved(backend)
+        ? null
+        : fundingState === "external"
+          ? depositStageLabels.detected
+          : depositStageLabels.finding;
     default:
       return null;
   }

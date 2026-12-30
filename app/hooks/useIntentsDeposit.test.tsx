@@ -424,6 +424,17 @@ describe("form and local review", () => {
     });
   });
 
+  it("prices an amount above the balance but does not review it", async () => {
+    await render();
+    await act(async () => mocks.result.setAmount(new BigNumber(250)));
+    expect(mocks.result.amountError).toMatch(/Insufficient/);
+    expect(mocks.result.previewStatus).toBe("ready");
+    expect(mocks.result.preview).toBeDefined();
+    expect(mocks.result.canReview).toBe(false);
+    await act(async () => mocks.result.startReview());
+    expect(mocks.result.review.phase).toBe("form");
+  });
+
   it("asks for a refund address when no EVM wallet is connected", async () => {
     signIn(accountA, null);
     await render();

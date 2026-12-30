@@ -66,13 +66,16 @@
 
 .link {
   padding: 0;
-  color: var(--r-color-neutral-black);
+  color: inherit;
   background: transparent;
   border: 0;
   font: inherit;
-  text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
 }
 
 .list {

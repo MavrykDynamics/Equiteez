@@ -3,6 +3,7 @@ import {
   INTENT_BRIDGE_DESTINATION,
   INTENT_BRIDGE_TIME_ESTIMATE,
 } from "~/lib/intents/intentBridge";
+import { toDisplayAddress } from "~/lib/intents/intentNetworks";
 import type { UsdtBridgeState } from "~/providers/EthereumProvider/hooks/useUsdtBridge";
 import { RAlert } from "~/templates/Alert/RAlert";
 
@@ -112,7 +113,7 @@ export function IntentsBridgeReviewView({
       option={option}
       received={received}
       recipient={recipient}
-      sender={sourceWallet}
+      sender={toDisplayAddress(sourceWallet)}
       sent={`${amountText} ${asset.symbol}`}
     />
   );

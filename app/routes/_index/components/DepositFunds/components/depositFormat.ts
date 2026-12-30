@@ -28,6 +28,10 @@ export const formatDepositRate = (rate: BigNumber) =>
       ? rate.toFormat(4, BigNumber.ROUND_DOWN)
       : rate.precision(5, BigNumber.ROUND_DOWN).toFormat();
 
+/** Users know Tether's cross-chain USDT0 as USDT. */
+export const getSettlementName = (symbol: string) =>
+  symbol === "USDT0" ? "USDT" : symbol;
+
 type HowItWorksParams = {
   isBridge: boolean;
   /** What is sent, e.g. "5,000.00 USDC"; the token alone before an amount. */
@@ -52,7 +56,7 @@ export const getHowItWorks = ({
         "Equiteez charges no additional fees. You only pay the network fee in your wallet.",
       ]
     : [
-        `1Click converts your ${sent} on ${networkName} into ${settlementSymbol} via NEAR Intents, where market makers compete to offer the best rate.`,
+        `1Click converts your ${sent} on ${networkName} into ${getSettlementName(settlementSymbol)} via NEAR Intents, where market makers compete to offer the best rate.`,
         `mBridge then transfers the funds to Mavryk as ${destinationSymbol}, directly into your Equiteez wallet.`,
         "Equiteez charges no additional fees. If the exchange rate moves beyond the permitted limit, your funds are automatically refunded.",
       ]

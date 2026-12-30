@@ -5,6 +5,7 @@ import { RPopupHeader } from "~/lib/molecules/RPopupHeader";
 import type { IntentFundingInstructions } from "~/lib/apis/intents";
 import { getIntentTokenIcon } from "~/lib/intents/intentAssetIcon";
 import { fromRawAmount } from "~/lib/intents/intentCatalog";
+import { toDisplayAddress } from "~/lib/intents/intentNetworks";
 import { formatCountdown, secondsUntil } from "~/lib/intents/intentQuote";
 import { RAlert } from "~/templates/Alert/RAlert";
 
@@ -140,7 +141,7 @@ export function IntentsAddressView({
           </DetailRow>
           <DetailRow label="Refunds go to">
             <CopyableAddress
-              address={request.refundAddress}
+              address={toDisplayAddress(request.refundAddress)}
               label="refund address"
             />
           </DetailRow>
