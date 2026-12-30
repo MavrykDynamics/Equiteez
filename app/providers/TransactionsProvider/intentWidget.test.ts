@@ -129,7 +129,7 @@ describe("intent widget model", () => {
     expect(getIntentWidgetState(done)).toEqual({
       state: {
         status: "success",
-        description: "24.921 wUSDT is ready.",
+        description: "24.921 wUSDT is in your Equiteez wallet.",
       },
       isTerminal: true,
     });
@@ -143,6 +143,32 @@ describe("intent widget model", () => {
         })
       ).status
     ).toBe("success");
+  });
+
+  it("never says the sent amount arrived while the minted one is unknown", () => {
+    const pending = wrappedOperation("PENDING");
+    const arrived = { receipt: "correlated" } as const;
+    expect(toIntentWidget(record("confirmed", pending, arrived))).toMatchObject(
+      {
+        amount: null,
+        state: {
+          status: "success",
+          description: "wUSDT is in your Equiteez wallet.",
+        },
+      }
+    );
+    expect(
+      toIntentWidget(
+        record("confirmed", pending, {
+          ...arrived,
+          expectedDestinationAmount: "24990000",
+        })
+      )
+    ).toMatchObject({
+      amount: "24.99",
+      symbol: "wUSDT",
+      isAmountEstimate: true,
+    });
   });
 
   it("warns, never succeeds, on a mint for an unexpected token", () => {

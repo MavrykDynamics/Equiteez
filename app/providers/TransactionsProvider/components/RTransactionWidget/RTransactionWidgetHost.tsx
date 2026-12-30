@@ -1,4 +1,5 @@
 import { createRef, useEffect, useRef, type RefObject } from "react";
+import { BigNumber } from "bignumber.js";
 import { CSSTransition, TransitionGroup } from "react-transition-group";
 import { useTransactionWidget } from "../../TransactionWidgetProvider";
 import type { TransactionWidgetModel } from "../../transactionWidget.helpers";
@@ -15,6 +16,10 @@ const getReceivedSymbol = ({ kind, symbol }: TransactionWidgetModel) =>
   kind !== "intent" && symbol === USDT_BRIDGE.sourceToken.symbol
     ? USDT_BRIDGE.destinationToken.symbol
     : symbol;
+
+/** "4,999.946": every decimal stays. */
+const formatWidgetAmount = ({ amount }: TransactionWidgetModel) =>
+  amount === null ? null : new BigNumber(amount).toFormat();
 
 /** Presentation only; received deposit events own widget progress. */
 export function RTransactionWidgetHost() {
@@ -100,7 +105,7 @@ export function RTransactionWidgetHost() {
                     <div className={styles.spacing}>
                       <RTransactionWidget
                         className={styles.widget}
-                        amount={model.amount}
+                        amount={formatWidgetAmount(model)}
                         amountMode="token"
                         isAmountEstimate={model.isAmountEstimate}
                         symbol={symbol}

@@ -40,15 +40,16 @@ picking one leads to Step 1.
 
 ### Step 2. Deposit
 
-| Figma                             | App                                                                 | Why                                                   |
-| --------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
-| Rate shows once a token is picked | Rate shows after the amount is entered                              | The service gives a price only for an exact amount    |
-| Token list without a switch       | "Show all tokens" / "Only tokens with balance" button               | The list starts with the tokens the wallet holds      |
-| Every token has a logo            | Some tokens show a letter (list below)                              | We have no logo files for them                        |
-| Price protection on Step 2        | Shows there only if getting a price failed. Otherwise in the review | It matters when the price is confirmed                |
-| "≈" before the amount             | No "≈" for USDT on Arbitrum Sepolia                                 | That route is exactly 1:1                             |
-| "How It Works" with links         | The names in the text are plain text                                | The tooltip closes when the pointer leaves the button |
-| Amount "20,000.00"                | "20000" while typing, "20,000.00" after leaving the field           | Commas would jump while typing                        |
+| Figma                                 | App                                                                                                                   | Why                                                      |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Rate shows once a token is picked     | Rate shows after the amount is entered                                                                                | The service gives a price only for an exact amount       |
+| Token list without a switch           | "Show all tokens" / "Only tokens with balance" button                                                                 | The list starts with the tokens the wallet holds         |
+| Token list always has the same height | In a low window the list is shorter and scrolls. In a very low one (under about 730px) the popup scrolls a little too | The whole list and its button have to stay on the screen |
+| Every token has a logo                | Some tokens show a letter (list below)                                                                                | We have no logo files for them                           |
+| Price protection on Step 2            | Shows there only if getting a price failed. Otherwise in the review                                                   | It matters when the price is confirmed                   |
+| "≈" before the amount                 | No "≈" for USDT on Arbitrum Sepolia                                                                                   | That route is exactly 1:1                                |
+| "How It Works" with links             | The names in the text are plain text                                                                                  | The tooltip closes when the pointer leaves the button    |
+| Amount "20,000.00"                    | "20000" while typing, "20,000.00" after leaving the field                                                             | Commas would jump while typing                           |
 
 **Tokens and networks that show a letter:** the Aptos network, and long-tail
 tokens, for example APT, ZEC, XRP, DOGE, LTC, LINK, UNI, AAVE, SHIB, PEPE,
@@ -88,7 +89,8 @@ BTC, SOL, DAI, NEAR, BNB, ARB, OP, AVAX, POL or GNO **is** a bug.
 | –                                                   | "1Click delivery", "Sponsored forward" and similar rows with transaction links                                                                                                                | They help support find a deposit                                                   |
 | Widget shows every stage name                       | One name per step. The popup can show a more exact name at the same time                                                                                                                      | The widget only knows the step                                                     |
 | Widget amount with two decimals                     | All decimals in the widget (≈ 24.99575), two in the popup (≈ 24.99)                                                                                                                           | The widget shows the exact amount                                                  |
-| Widget "Deposit Received" with "Explore assets"     | An X instead. It closes by itself after 5 seconds                                                                                                                                             | Decided earlier                                                                    |
+| Widget "Deposit Received" stays until it is closed  | It also closes by itself after 5 seconds                                                                                                                                                      | Decided earlier                                                                    |
+| Exact amount as soon as the deposit arrives         | Sometimes "≈" stands before the amount for a moment                                                                                                                                           | The bridge can confirm the deposit before the service confirms the exact amount    |
 | –                                                   | A running deposit can't be opened again after the popup is closed. Only the widget follows it                                                                                                 | Decided earlier                                                                    |
 | "Picked for your deposit"                           | The first three assets that have an image                                                                                                                                                     | There is no recommendation service                                                 |
 | Transaction Details: type "Deposit"                 | "Bridge In"                                                                                                                                                                                   | The same window also shows withdrawals ("Bridge Out")                              |
@@ -106,7 +108,7 @@ BTC, SOL, DAI, NEAR, BNB, ARB, OP, AVAX, POL or GNO **is** a bug.
 | Not built                                                                     | What it needs                               |
 | ----------------------------------------------------------------------------- | ------------------------------------------- |
 | Minimum deposit and "Below Minimum" (the service's own error shows)           | The minimum for each token from the service |
-| Dollar value next to each token                                               | Token prices                                |
+| Dollar value next to each token (also reported by QA)                         | Token prices                                |
 | Full coin names, token standards, arrival time for each network               | These fields from the service               |
 | "Arrival" row on Processing for NEAR Intents (mBridge has it)                 | Saving the time estimate with the deposit   |
 | "From Mavryk": Processing, Complete and the widget                            | Detecting incoming Mavryk transfers         |
@@ -114,20 +116,26 @@ BTC, SOL, DAI, NEAR, BNB, ARB, OP, AVAX, POL or GNO **is** a bug.
 
 ## Part 3. Just fixed, please check
 
-| Where                    | Expected now                                                                                                    |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| WalletConnect            | A QR code shows. It failed with an error before                                                                 |
-| Links inside messages    | "Use max", "send from an external wallet" and similar are not underlined. The line shows only under the pointer |
-| Logos                    | The common coins and all networks except Aptos have a logo. USDT and wUSDT are teal                             |
-| Token list               | "Ethereum", not "Ethereum · native"                                                                             |
-| Amount above the balance | The message shows, the rate and "You get" stay, the button says "Not Enough Balance"                            |
-| "How It Works"           | The tooltip points at the info icon and isn't cut off. On phones it stays inside the screen                     |
-| "How It Works" and fees  | They say USDT, not USDT0                                                                                        |
-| External wallet form     | The "Network" label is black while the field is still disabled                                                  |
-| Review, last 10 seconds  | "Almost out of time. We'll refresh the rate and keep your amount."                                              |
-| Processing, first stage  | Connected wallet: "Finding the best rate…". External wallet: "Deposit detected…"                                |
-| Wallet addresses         | Same upper and lower case as in the wallet (0x1234F6A2…)                                                        |
-| "Connect A Wallet"       | The last wallet doesn't touch the bottom edge                                                                   |
+| Where                          | Expected now                                                                                                                                                                                                    |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WalletConnect                  | A QR code shows. It failed with an error before                                                                                                                                                                 |
+| Links inside messages          | "Use max", "send from an external wallet" and similar are not underlined. The line shows only under the pointer                                                                                                 |
+| Logos                          | The common coins and all networks except Aptos have a logo. USDT and wUSDT are teal. If USDC or a network still shows a letter, refresh the page with Cmd/Ctrl + Shift + R: the browser can keep an old version |
+| Token list                     | "Ethereum", not "Ethereum · native"                                                                                                                                                                             |
+| Amount above the balance       | The message shows, the rate and "You get" stay, the button says "Not Enough Balance"                                                                                                                            |
+| "How It Works"                 | The tooltip points at the info icon and isn't cut off. On phones it stays inside the screen                                                                                                                     |
+| "How It Works" and fees        | They say USDT, not USDT0                                                                                                                                                                                        |
+| External wallet form           | The "Network" label is black while the field is still disabled                                                                                                                                                  |
+| Review, last 10 seconds        | "Almost out of time. We'll refresh the rate and keep your amount."                                                                                                                                              |
+| Processing, first stage        | Connected wallet: "Finding the best rate…". External wallet: "Deposit detected…"                                                                                                                                |
+| Wallet addresses               | Same upper and lower case as in the wallet (0x1234F6A2…)                                                                                                                                                        |
+| "Connect A Wallet"             | The last wallet doesn't touch the bottom edge                                                                                                                                                                   |
+| Token list in a low window     | The whole list is inside the popup, and "Show all tokens" is visible without scrolling the list                                                                                                                 |
+| Popup shadow                   | 30px down, 80px blur, 25% black                                                                                                                                                                                 |
+| Popup header                   | Back and Close have 6px corners (visible with keyboard focus) and are 12px from the title                                                                                                                       |
+| Titles of the status screens   | "Deposit Submitted", "Processing Your Deposit", "Deposit Complete" and "Deposit Needs Attention": weight 600, no letter spacing. Other titles stay 500 with 0.2px                                               |
+| Widget after a deposit arrives | Always "4,999.95 wUSDT is in your Equiteez wallet.", on both routes. It could say "wUSDT is ready." before                                                                                                      |
+| Amounts in the widget          | With thousands separators on both routes: "5,000 wUSDT"                                                                                                                                                         |
 
 ## Part 4. Not tested with real wallets
 

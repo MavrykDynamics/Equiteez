@@ -152,7 +152,7 @@ export function IntentsDetailsStep({
 }: IntentsDetailsStepProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [isSlippageOpen, setIsSlippageOpen] = useState(false);
-  const { formRef, contentRef, minHeight } = useMenuSpace(openMenu);
+  const { formRef, contentRef, formStyle } = useMenuSpace(openMenu);
   const refundId = useId();
   const slippagePanelId = useId();
   const {
@@ -434,7 +434,7 @@ export function IntentsDetailsStep({
       className={styles.step}
       data-step="details"
       ref={formRef}
-      style={{ minHeight }}
+      style={formStyle}
     >
       {isExternal ? (
         <div className={styles.externalFields}>
@@ -511,7 +511,7 @@ export function IntentsDetailsStep({
                 aria-label="Select token"
                 className={styles.tokenMenu}
               >
-                <div ref={contentRef}>
+                <div className={styles.tokenMenuContent} ref={contentRef}>
                   <IntentsTokenMenu
                     deposit={deposit}
                     isTokenPicked={Boolean(option)}

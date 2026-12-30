@@ -95,7 +95,7 @@
 
 .list {
   display: flex;
-  max-height: 325px;
+  max-height: min(325px, var(--deposit-menu-max-height, 325px) - 8px);
   flex-direction: column;
   overflow-y: auto;
 }

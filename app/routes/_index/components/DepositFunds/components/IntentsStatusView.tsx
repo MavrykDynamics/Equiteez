@@ -242,11 +242,13 @@ export function DepositStatusView({
     state && (state.status === "warning" || state.status === "error")
       ? state
       : null;
+  const amountValue =
+    amount && `${amount.isEstimate ? "≈ " : ""}${amount.text} ${amount.symbol}`;
   const amountText = amount && (
     <span className={styles.amount}>
       {isSuccess
-        ? `${amount.text} ${amount.symbol} is in your Equiteez wallet`
-        : `Depositing ${amount.isEstimate ? "≈ " : ""}${amount.text} ${amount.symbol}`}
+        ? `${amountValue} is in your Equiteez wallet`
+        : `Depositing ${amountValue}`}
       <MavrykTokenNetworkIcon size="small" symbol={amount.symbol} />
     </span>
   );

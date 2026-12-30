@@ -1,5 +1,8 @@
 @import "../../../styles/breakpoints.css";
 
+/* A popup may set these on itself: --r-popup-icon-stroke,
+   --r-popup-button-radius and --r-popup-title-gap (A). */
+
 .header {
   display: flex;
   flex-direction: column;
@@ -21,7 +24,7 @@
       --r-size-icon-medium
     );
   align-items: center;
-  gap: var(--r-space-2);
+  gap: var(--r-popup-title-gap, var(--r-space-2));
 }
 
 .title {
@@ -85,7 +88,7 @@
   color: var(--r-color-neutral-black);
   background: transparent;
   border: 0;
-  border-radius: var(--r-radius-xs);
+  border-radius: var(--r-popup-button-radius, var(--r-radius-xs));
   cursor: pointer;
 }
 

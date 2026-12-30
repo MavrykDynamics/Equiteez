@@ -129,8 +129,17 @@
   z-index: 30;
   width: auto;
   min-width: 0;
+  max-height: var(--deposit-menu-max-height, none);
   margin-top: 0;
   box-shadow: 0 7px 25.781px rgba(1, 1, 1, 0.08);
+}
+
+/* In a low window only the token list gets shorter. */
+.tokenDropdown .tokenMenu.tokenMenu,
+.tokenMenuContent {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
 }
 
 .inlineAction {

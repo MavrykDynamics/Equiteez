@@ -223,7 +223,7 @@ describe("1Click operations in the global widget", () => {
     await act(async () => vi.advanceTimersByTimeAsync(15_000));
     expect(intentModels()[0].state).toEqual({
       status: "success",
-      description: "24.921 wUSDT is ready.",
+      description: "24.921 wUSDT is in your Equiteez wallet.",
     });
     // The widget card ("Deposit Received") announces it; no toast.
     expect(mocks.success).not.toHaveBeenCalled();

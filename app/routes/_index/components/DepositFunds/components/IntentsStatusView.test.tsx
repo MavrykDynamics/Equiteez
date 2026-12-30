@@ -97,6 +97,25 @@ describe("IntentsStatusView", () => {
     expect(html).toContain("Deposit Confirmed: Complete. Show details");
   });
 
+  it("marks an arrived amount as an estimate until it is confirmed", () => {
+    const item = record(wrappedOperation("PENDING"));
+    const arrived: IntentRecord = {
+      ...item,
+      receipt: "correlated",
+      expectedDestinationAmount: "24990000",
+    };
+    const html = renderToString(
+      <IntentsStatusView
+        record={arrived}
+        model={toIntentWidget(arrived)}
+        onClose={vi.fn()}
+        onExplore={vi.fn()}
+      />
+    ).replace(/<!-- -->/g, "");
+    expect(html).toContain("Deposit Complete");
+    expect(html).toContain("≈ 24.99 wUSDT is in your Equiteez wallet");
+  });
+
   it("can be closed while the operation keeps moving", () => {
     const html = render(
       operation({ phase: "SWAP_IN_PROGRESS", fundingStatus: "OBSERVED" })

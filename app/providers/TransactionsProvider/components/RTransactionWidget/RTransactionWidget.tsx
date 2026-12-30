@@ -190,9 +190,12 @@ export function RTransactionWidget({
                   Deposit Received
                 </RText>
                 <RText color="neutral-700" size="body-sm">
-                  {amountText && isToken && !isAmountEstimate
-                    ? `${amount?.toString()} ${symbol} is in your Equiteez wallet.`
-                    : (state.description ?? "Your funds are ready.")}
+                  {amountText && isToken ? (
+                    <>{amountText} is in your Equiteez wallet.</>
+                  ) : (
+                    (state.description ??
+                    "Your funds are in your Equiteez wallet.")
+                  )}
                 </RText>
               </div>
             ) : (

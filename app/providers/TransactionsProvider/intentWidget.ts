@@ -138,7 +138,7 @@ export function getIntentWidgetState(record: IntentRecord): {
     return {
       state: {
         status: "success",
-        description: `${destinationAmount(record)} is ready.`,
+        description: `${destinationAmount(record)} is in your Equiteez wallet.`,
       },
       isTerminal: true,
     };
@@ -381,17 +381,21 @@ export function toIntentWidget(
       ? confirmed
       : (record.expectedDestinationAmount ?? null);
   const symbol = received ? record.destination.symbol : record.source.symbol;
+  // The sent token is not what arrived: the card then shows the description.
+  const isSentAmountHidden = !received && state.status === "success";
   return {
     kind: "intent",
     operationId: id,
     presentationId: id,
     backendId: id,
     amount: received
-      ? fromRawAmount(received, record.destination.decimals).toFormat()
-      : fromRawAmount(
-          record.request.amountIn,
-          record.source.decimals
-        ).toFixed(),
+      ? fromRawAmount(received, record.destination.decimals).toFixed()
+      : isSentAmountHidden
+        ? null
+        : fromRawAmount(
+            record.request.amountIn,
+            record.source.decimals
+          ).toFixed(),
     isAmountEstimate: Boolean(received && received !== confirmed),
     symbol,
     tokenIcon: getIntentTokenIcon(symbol),

@@ -64,7 +64,7 @@ it("renders concurrent cards, exact non-fiat quantities without surrounding cont
   };
   const html = renderToStaticMarkup(createElement(RTransactionWidgetHost));
   expect(html.match(/aria-label="Bridge transaction"/g)).toHaveLength(2);
-  expect(html).toContain("12345678901234567890.123456789012345678");
+  expect(html).toContain("12,345,678,901,234,567,890.123456789012345678");
   expect(html).toContain("Token amount");
   expect(html).toContain("Deposit in progress");
   expect(html).toContain("Deposit Received");
@@ -130,7 +130,7 @@ it("renders bridge targets, unknown signer thresholds and raw units through the 
   expect(html).toContain("Arriving on Mavryk…");
   expect(html).not.toContain("12 source confirmations");
   expect(html).not.toContain("Validators sign");
-  expect(html).toContain("Depositing 12345678901234567890 raw units");
+  expect(html).toContain("Depositing 12,345,678,901,234,567,890 raw units");
   // The widget no longer links the source transaction (a640ba48).
   expect(html).toContain('data-status="waiting"');
   expect(html).not.toContain("Deposit Received");
@@ -168,4 +168,42 @@ it("names the received token and offers to dismiss a finished deposit", () => {
   expect(html).toContain("Depositing ≈ 24.92 wUSDT");
   expect(html).toContain("Routing through NEAR Intents…");
   expect(html.match(/aria-label="Dismiss transaction"/g)).toHaveLength(1);
+});
+
+it("says the design's sentence on arrival, with or without an exact amount", () => {
+  const model = toTransactionWidget({
+    ...localRecord(),
+    backend: deposit({ status: "executed" }),
+    verification: "verified",
+  })!;
+  const received = {
+    ...model,
+    kind: "intent" as const,
+    backendId: undefined,
+    presentationId: undefined,
+    symbol: "wUSDT",
+    isTerminal: true,
+    state: {
+      status: "success" as const,
+      description: "wUSDT is in your Equiteez wallet.",
+    },
+  };
+  mocks.context = {
+    ...mocks.context,
+    isOpen: true,
+    visibleModels: [
+      { ...received, operationId: "intent:1", amount: "4999.946" },
+      {
+        ...received,
+        operationId: "intent:2",
+        amount: "1000.5",
+        isAmountEstimate: true,
+      },
+      { ...received, operationId: "intent:3", amount: null },
+    ],
+  };
+  const html = renderToStaticMarkup(createElement(RTransactionWidgetHost));
+  expect(html).toContain(">4,999.946 wUSDT is in your Equiteez wallet.<");
+  expect(html).toContain(">≈ 1,000.5 wUSDT is in your Equiteez wallet.<");
+  expect(html).toContain(">wUSDT is in your Equiteez wallet.<");
 });

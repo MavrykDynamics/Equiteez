@@ -2,8 +2,13 @@
 .menu {
   display: flex;
   min-width: 0;
+  min-height: 0;
   flex-direction: column;
   gap: var(--r-space-2);
+}
+
+.menu > :not(.list) {
+  flex-shrink: 0;
 }
 
 .menu .search {
@@ -80,6 +85,7 @@
 
 .list {
   display: flex;
+  min-height: 0;
   max-height: 325px;
   flex-direction: column;
   overflow-y: auto;
