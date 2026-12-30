@@ -4,6 +4,12 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  fixtureCatalog,
+  fixtureOption,
+  fixtureSolanaOption,
+} from "~/lib/intents/intents.fixtures";
+import type { IntentsSourcePick } from "./components/IntentsCoinNetworkFields";
 import type { IntentsPickerKind } from "./components/IntentsPickerView";
 import type { IntentsFormStep } from "./components/IntentsView";
 import { RDepositFundsModal } from "./RDepositFundsModal";
@@ -15,7 +21,13 @@ const mocks = vi.hoisted(() => ({
   resetIntents: vi.fn(),
   cancelReview: vi.fn(),
   resumeIntent: vi.fn(() => false),
-  intentsReview: { phase: "form" } as { phase: string; localId?: string },
+  selectAsset: vi.fn(),
+  options: [] as object[],
+  intentsReview: { phase: "form" } as {
+    phase: string;
+    localId?: string;
+    option?: object;
+  },
   fundingState: "broadcast",
   closeBridgeReview: vi.fn(),
   setAmount: vi.fn(),
@@ -42,7 +54,9 @@ vi.mock("~/hooks/useIntentsDeposit", () => ({
   useIntentsDeposit: ({ ethereumWallet }: { ethereumWallet: object }) => {
     mocks.depositWallet(ethereumWallet);
     return {
+      amount: "5000",
       setAmount: mocks.setAmount,
+      selectAsset: mocks.selectAsset,
       showDepositAddress: mocks.showDepositAddress,
       isWalletSend: mocks.isWalletSend,
       slippageBps: 100,
@@ -56,7 +70,7 @@ vi.mock("~/hooks/useIntentsDeposit", () => ({
               fundingState: mocks.fundingState,
             }
           : undefined,
-      catalog: { settlement: undefined },
+      catalog: { settlement: undefined, options: mocks.options },
       hasFundingStarted: mocks.intentsReview.phase === "tracking",
       cancelReview: mocks.cancelReview,
       bridgeReview: mocks.bridge.review,
@@ -97,17 +111,22 @@ vi.mock("./components/IntentsBridgeStatusView", () => ({
 vi.mock("./components/IntentsView", () => ({
   IntentsView: ({
     step,
+    coin,
+    isTokenPicked,
     onConnectWallet,
     onSendExternal,
     onOpenPicker,
   }: {
     step: IntentsFormStep;
+    coin: string | null;
+    isTokenPicked: boolean;
     onConnectWallet: () => void;
     onSendExternal: () => void;
     onOpenPicker: (kind: IntentsPickerKind) => void;
   }) => (
     <>
       <p>Intents {step}</p>
+      <p>{`Coin ${coin}, network ${isTokenPicked ? "picked" : "open"}`}</p>
       <button onClick={onConnectWallet}>Connect wallet</button>
       <button onClick={onSendExternal}>Send external</button>
       <button onClick={() => onOpenPicker("wallet")}>Open wallet</button>
@@ -124,7 +143,24 @@ vi.mock("./components/IntentsPickerView", () => ({
   }) => <button onClick={onDone}>Picker {kind}</button>,
 }));
 vi.mock("./components/IntentsQuoteView", () => ({
-  IntentsQuoteView: () => <p>Intents review</p>,
+  IntentsQuoteView: ({ sourcePick }: { sourcePick: IntentsSourcePick }) => (
+    <>
+      <p>Intents review</p>
+      {["USDC", "ETH", "SOL"].map((symbol) => (
+        <button key={symbol} onClick={() => sourcePick.onCoinChange(symbol)}>
+          Coin {symbol}
+        </button>
+      ))}
+      {sourcePick.options.map(({ assetId }) => (
+        <button
+          key={assetId}
+          onClick={() => sourcePick.onNetworkChange(assetId)}
+        >
+          {assetId}
+        </button>
+      ))}
+    </>
+  ),
 }));
 vi.mock("./components/IntentsStatusView", () => ({
   IntentsStatusView: () => <p>Intents status</p>,
@@ -173,6 +209,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.holdDeposit.mockReturnValue(mocks.releaseDeposit);
   mocks.intentsReview = { phase: "form" };
+  mocks.options = fixtureCatalog.options;
+  const dropReview = () => {
+    mocks.intentsReview = { phase: "form" };
+  };
+  mocks.cancelReview.mockImplementation(dropReview);
+  mocks.selectAsset.mockImplementation(dropReview);
   mocks.fundingState = "broadcast";
   mocks.resumeIntent.mockReturnValue(false);
   mocks.bridge = { review: null, view: null, state: null };
@@ -379,6 +421,80 @@ describe("RDepositFundsModal", () => {
     } finally {
       await act(async () => root.unmount());
     }
+  });
+
+  describe("another pick on the deposit address screen", () => {
+    const arbitrum = fixtureCatalog.options.find(
+      ({ asset, network }) => asset.symbol === "USDC" && network.key === "arb"
+    )!;
+    beforeEach(() => {
+      mocks.intentsReview = {
+        phase: "operation",
+        localId: "local-1",
+        option: fixtureOption,
+      };
+    });
+
+    it("keeps the address when the same coin or network is picked", async () => {
+      const { element, root, button } = await renderModal();
+      try {
+        await act(async () => button("Coin USDC")!.click());
+        await act(async () => button(fixtureOption.assetId)!.click());
+        expect(element.textContent).toContain("Intents review");
+        expect(mocks.cancelReview).not.toHaveBeenCalled();
+        expect(mocks.selectAsset).not.toHaveBeenCalled();
+      } finally {
+        await act(async () => root.unmount());
+      }
+    });
+
+    it("opens the form with the new network and the same amount", async () => {
+      const { element, root, button } = await renderModal();
+      try {
+        await act(async () => button(arbitrum.assetId)!.click());
+        expect(mocks.selectAsset).toHaveBeenCalledWith(arbitrum.assetId);
+        expect(mocks.setAmount).toHaveBeenLastCalledWith("5000");
+        expect(element.textContent).toContain("Intents external");
+        expect(element.textContent).toContain("Coin USDC, network picked");
+      } finally {
+        await act(async () => root.unmount());
+      }
+    });
+
+    it("drops the deposit for another coin, which needs its network", async () => {
+      const { element, root, button } = await renderModal();
+      try {
+        await act(async () => button("Coin ETH")!.click());
+        expect(mocks.cancelReview).toHaveBeenCalled();
+        expect(mocks.setAmount).toHaveBeenLastCalledWith(undefined);
+        expect(element.textContent).toContain("Intents external");
+        expect(element.textContent).toContain("Coin ETH, network open");
+      } finally {
+        await act(async () => root.unmount());
+      }
+    });
+
+    it("clears the amount for a coin picked together with its network", async () => {
+      const { element, root, button } = await renderModal();
+      try {
+        const [coin, network] = [
+          button("Coin SOL")!,
+          button(fixtureSolanaOption.assetId)!,
+        ];
+        // The dropdown reports both in one click.
+        await act(async () => {
+          coin.click();
+          network.click();
+        });
+        expect(mocks.selectAsset).toHaveBeenCalledWith(
+          fixtureSolanaOption.assetId
+        );
+        expect(mocks.setAmount).not.toHaveBeenCalledWith("5000");
+        expect(element.textContent).toContain("Coin SOL, network picked");
+      } finally {
+        await act(async () => root.unmount());
+      }
+    });
   });
 
   it("resets the flow when closed and reopens on the first step", async () => {

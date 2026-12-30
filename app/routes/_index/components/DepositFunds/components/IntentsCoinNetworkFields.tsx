@@ -39,6 +39,12 @@ type IntentsCoinNetworkFieldsProps = {
   menuContentRef: RefObject<HTMLDivElement>;
 };
 
+/** The two fields outside the form: the coins offered and what a pick does. */
+export type IntentsSourcePick = Pick<
+  IntentsCoinNetworkFieldsProps,
+  "options" | "disabled" | "onCoinChange" | "onNetworkChange"
+>;
+
 type FieldProps = {
   label: string;
   placeholder: string;

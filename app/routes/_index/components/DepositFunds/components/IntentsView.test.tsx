@@ -556,6 +556,18 @@ describe("IntentsView external step", () => {
     expect(html).not.toContain("Review Deposit");
   });
 
+  it("opens the network list for a coin that still needs its network", () => {
+    const html = render({
+      deposit: external,
+      ethereumWallet: disconnected,
+      coin: "USDC",
+      isTokenPicked: false,
+      step: "external",
+    });
+    expect(html).toMatch(/aria-label="Network"[^>]*role="listbox"/);
+    expect(html).toContain("Arbitrum One");
+  });
+
   it("then asks for the amount and a refund address, never a wallet", () => {
     const html = render({
       deposit: external,
@@ -565,6 +577,7 @@ describe("IntentsView external step", () => {
     });
     expect(html).toContain("You deposit");
     expect(html).toContain("Refund address on Base");
+    expect(html).not.toContain('role="listbox"');
     expect(html).toMatch(disabledButton("Add A Refund Address"));
     expect(html).not.toContain("Connect Wallet");
     expect(html).not.toContain("Use maximum");

@@ -310,6 +310,41 @@ export function RDepositFundsModal({
     setIsTokenPicked(false);
     intents.setAmount(undefined);
   };
+
+  /**
+   * Another coin or network on the deposit address screen. The address takes
+   * only the deposit it was made for, so that one is dropped, as with the
+   * back arrow, and the external form goes on with the new pick. A shown
+   * address stays watched until it expires, in case it was paid.
+   */
+  const addressOption = quoteReview?.option;
+  const openPickedForm = (symbol: string) => {
+    if (intentsStep === "details") setOriginStep("details");
+    openForm("external", true);
+    setCoin(symbol);
+  };
+  const handleAddressCoinChange = (symbol: string) => {
+    if (symbol === addressOption?.asset.symbol) return;
+    cancelRepricing();
+    intents.cancelReview();
+    intents.setAmount(undefined);
+    setIsTokenPicked(false);
+    openPickedForm(symbol);
+  };
+  const handleAddressNetworkChange = (assetId: string) => {
+    const next = intents.catalog.options.find(
+      (option) => option.assetId === assetId
+    );
+    if (!next || assetId === addressOption?.assetId) return;
+    const { amount } = intents;
+    cancelRepricing();
+    intents.selectAsset(assetId);
+    // The same coin on another network: the amount still means the same.
+    if (next.asset.symbol === addressOption?.asset.symbol)
+      intents.setAmount(amount);
+    setIsTokenPicked(true);
+    openPickedForm(next.asset.symbol);
+  };
   const handleBack =
     !isIntentsTab || intentsStep === "wallets"
       ? undefined
@@ -445,6 +480,16 @@ export function RDepositFundsModal({
         record={intents.activeRecord}
         review={quoteReview}
         slippageBps={intents.slippageBps}
+        sourcePick={{
+          options: intents.catalog.options,
+          // No other coins to offer, or the wallet is already asked to send.
+          disabled:
+            intents.isBridgeOnly ||
+            intents.isFunding ||
+            intents.hasFundingStarted,
+          onCoinChange: handleAddressCoinChange,
+          onNetworkChange: handleAddressNetworkChange,
+        }}
         walletName={connector?.name}
       />
     );

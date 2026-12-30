@@ -16,6 +16,7 @@ import {
 import { CopyableAddress, DetailRow, feeExplanation } from "./DepositParts";
 import { DepositReview, NetworkRow, RateMessage } from "./DepositReview";
 import { IntentsAddressView } from "./IntentsAddressView";
+import type { IntentsSourcePick } from "./IntentsCoinNetworkFields";
 import styles from "./IntentsQuoteView.module.css";
 import {
   getSlippageLabel,
@@ -46,6 +47,8 @@ type IntentsQuoteViewProps = {
   isExternal?: boolean;
   /** Connector name of the EVM wallet, e.g. "MetaMask". */
   walletName?: string;
+  /** Coin and network of the deposit address screen, to pick others. */
+  sourcePick?: IntentsSourcePick;
   /** Send actions; shown once the deposit address is published. */
   fundingSlot?: ReactNode;
   /**
@@ -89,6 +92,7 @@ export function IntentsQuoteView({
   onClose,
   isExternal = false,
   walletName,
+  sourcePick,
   fundingSlot,
   isWalletSend = false,
   isFunding = false,
@@ -159,6 +163,7 @@ export function IntentsQuoteView({
         onClose={onClose}
         operationId={record?.operationId}
         review={review}
+        sourcePick={sourcePick}
       />
     );
 

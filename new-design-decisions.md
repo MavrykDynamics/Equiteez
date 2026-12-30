@@ -50,9 +50,14 @@ The list for QA is in
   Address" → address and QR code. The service creates an address only for an
   exact amount and a refund address.
 - I changed the hint, which promised the address "once both are set".
-- The address screen can't change the coin or network, because the address
-  belongs to one deposit. It adds what the user needs to pay correctly: Send
-  exactly, Send within, refund address and operation ID.
+- The address screen has the design's coin and network dropdowns, but the
+  address belongs to one deposit. The same pick keeps it; another one drops that
+  deposit and opens the form with the new pick. The amount stays for the same
+  coin, the refund address is asked for again. A dropped address is still
+  watched until it expires, so a late payment to it isn't lost.
+- It adds what the user needs to pay correctly: Send exactly and Send within.
+  You get at least, the refund address and the operation ID are behind "Show
+  Details".
 - "I've Sent The Deposit" stays (decided). It starts tracking right away; without
   it, a deposit is only noticed when the service reports it.
 

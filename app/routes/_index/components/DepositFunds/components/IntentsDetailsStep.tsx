@@ -150,7 +150,12 @@ export function IntentsDetailsStep({
   onOpenPicker,
   reviewError,
 }: IntentsDetailsStepProps) {
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  // A coin that still needs its network opens the list, as after its pick.
+  const [openMenu, setOpenMenu] = useState<string | null>(() =>
+    mode === "external" && coin && !isTokenPicked && !deposit.isBridgeOnly
+      ? "network"
+      : null
+  );
   const [isSlippageOpen, setIsSlippageOpen] = useState(false);
   const { formRef, contentRef, formStyle } = useMenuSpace(openMenu);
   const refundId = useId();

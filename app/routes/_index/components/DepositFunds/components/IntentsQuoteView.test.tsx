@@ -245,9 +245,8 @@ describe("IntentsQuoteView", () => {
     // The forwarder is informational and never shown as a target.
     expect(text).not.toContain("0x3333333333333333333333333333333333333333");
     expect(text).toContain("You get≈ 24.92 wUSDT");
-    expect(text).toContain("You get at least24.67 wUSDT");
     expect(text).toContain("Send within1:05");
-    expect(html).toContain(fixtureOperationId);
+    expect(text).toContain("Show Details");
     expect(html).toContain("Send funds");
     expect(html).not.toContain("Memo");
   });

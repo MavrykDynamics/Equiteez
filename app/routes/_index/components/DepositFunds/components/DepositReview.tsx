@@ -82,6 +82,39 @@ export function NetworkRow({
   );
 }
 
+/** Rows behind "Show Details". */
+export function CollapsibleDetails({
+  children,
+  isHidden = false,
+}: {
+  children: ReactNode;
+  /** Shows nothing, and keeps the choice for when it is back. */
+  isHidden?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const detailsId = useId();
+  if (isHidden) return null;
+  return (
+    <>
+      <button
+        aria-controls={detailsId}
+        aria-expanded={isOpen}
+        className={styles.toggle}
+        onClick={() => setIsOpen((current) => !current)}
+        type="button"
+      >
+        {isOpen ? "Hide Details" : "Show Details"}
+        <RIcon name="arrow-short-down" size="small" />
+      </button>
+      {isOpen && (
+        <dl aria-label="Details" className={styles.list} id={detailsId}>
+          {children}
+        </dl>
+      )}
+    </>
+  );
+}
+
 type DepositReviewProps = {
   option: IntentSourceOption;
   /** "5,000.00 USDC". */
@@ -139,8 +172,6 @@ export function DepositReview({
   onBack,
   onClose,
 }: DepositReviewProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const detailsId = useId();
   const amounts = [
     {
       label: "You deposit",
@@ -213,23 +244,7 @@ export function DepositReview({
             </ValueWithIcon>
           </DetailRow>
         </dl>
-        {!isLocked && (
-          <button
-            aria-controls={detailsId}
-            aria-expanded={isOpen}
-            className={styles.toggle}
-            onClick={() => setIsOpen((current) => !current)}
-            type="button"
-          >
-            {isOpen ? "Hide Details" : "Show Details"}
-            <RIcon name="arrow-short-down" size="small" />
-          </button>
-        )}
-        {!isLocked && isOpen && (
-          <dl aria-label="Details" className={styles.list} id={detailsId}>
-            {details}
-          </dl>
-        )}
+        <CollapsibleDetails isHidden={isLocked}>{details}</CollapsibleDetails>
       </div>
 
       {alerts}

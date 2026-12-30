@@ -2,6 +2,13 @@
   composes: screen from "./DepositScreen.module.css";
 }
 
+/* Everything under the title: grows with an open dropdown. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-space-6);
+}
+
 .divider {
   composes: divider from "./DepositScreen.module.css";
 }
