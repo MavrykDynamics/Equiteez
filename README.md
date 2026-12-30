@@ -37,8 +37,9 @@ Ethereum state is independent of the Mavryk `UserProvider` and authentication.
 
 The dependency declarations include `wagmi@2.19.5` and `viem@2.52.2` from the
 reference bridge. Run `npm install` to install them and update `package-lock.json`.
-The scoped `@walletconnect/logger` override follows Wagmi's connector guidance
-for its transitive `pino` dependency.
+Do not override `pino` for `@walletconnect/logger`: Wagmi's WalletConnect
+connector uses logger 2.x, which needs its own `pino` 7. Forcing `pino` 10 on it
+breaks WalletConnect pairing.
 
 - Network: Arbitrum Sepolia (chain ID `421614`).
 - Deposit asset: the bridge's Mock USDT test token (`USDT` in the bridge

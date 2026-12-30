@@ -22,6 +22,8 @@ import {
 } from "~/lib/intents/intentBridge";
 import { IntentsView, type IntentsFormStep } from "./IntentsView";
 
+type Step = Exclude<IntentsFormStep, "connect">;
+
 const walletsContext = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("~/providers/IntentWalletsProvider/IntentWalletsProvider", () => ({
   useIntentWalletsContext: () => walletsContext.value,
@@ -109,29 +111,45 @@ const render = ({
   ethereumWallet = wallet,
   reviewError,
   step = "details",
+  isTokenPicked = true,
+  coin = null,
 }: {
   deposit?: IntentsDepositController;
   ethereumWallet?: EthereumContext;
   reviewError?: string;
-  step?: IntentsFormStep;
+  step?: Step;
+  isTokenPicked?: boolean;
+  coin?: string | null;
 } = {}) =>
   renderToString(
     <IntentsView
+      coin={coin}
       deposit={deposit}
       ethereumWallet={ethereumWallet}
       isMavrykBusy={false}
+      isTokenPicked={isTokenPicked}
+      onCoinChange={vi.fn()}
       onConnectMavryk={vi.fn()}
+      onConnectWallet={vi.fn()}
       onOpenPicker={vi.fn()}
       onReview={vi.fn()}
-      onStepChange={vi.fn()}
+      onSendExternal={vi.fn()}
+      onTokenPicked={vi.fn()}
       reviewError={reviewError}
       step={step}
       walletName="MetaMask"
     />
   ).replace(/<!-- -->/g, "");
 
+/** The text shown, without tags: addresses and labels span elements. */
+const toText = (html: string) =>
+  html.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
+
 const disabledButton = (label: string) =>
   new RegExp(`<button[^>]*disabled=""[^>]*><span[^>]*>${label}<`);
+/** A Step 1 card: its button is disabled or not as a whole. */
+const disabledCard = (title: string) =>
+  new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*>${title}<`, "s");
 
 const disconnected = {
   ...wallet,
@@ -140,86 +158,125 @@ const disconnected = {
 } as unknown as EthereumContext;
 
 describe("IntentsView wallets step", () => {
-  it("shows both connected wallets and lets the user continue", () => {
-    const html = render({ step: "wallets" });
+  it("offers a connected wallet or an external send", () => {
+    const html = render({ step: "wallets", ethereumWallet: disconnected });
     expect(html).toMatch(/aria-current="step"[^>]*>Step 1\. Connect</);
     expect(html).toContain("Step 2. Deposit");
-    expect(html).toContain("Send from");
-    expect(html).toContain("Deposit to");
-    expect(html).toContain("0x1111…1111");
-    expect(html).toContain("mv19MA…NWGWt".slice(0, 6));
-    expect(html).toContain("MetaMask");
-    expect(html).toContain("Your Mavryk Wallet");
-    expect(html).toContain("Disconnect");
-    expect(html).not.toMatch(disabledButton("Continue"));
+    expect(html).toContain(">Connect Wallet<");
+    expect(html).toContain("Recommended");
+    expect(html).toContain(">Send From External Wallet<");
+    expect(html).toContain("No connection needed");
+    expect(html).not.toContain('disabled=""');
+    expect(html).not.toContain("Connect Mavryk Wallet");
   });
 
-  it("treats the EVM wallet as optional", () => {
-    const html = render({ step: "wallets", ethereumWallet: disconnected });
-    expect(html).toContain("Any Wallet");
-    expect(html).toContain("Not Connected");
-    // "Send from" opens the RainbowKit modal from its own button.
-    expect(html.match(/<button[^>]*><span[^>]*>Connect Wallet</g)).toHaveLength(
-      1
-    );
-    expect(html).toContain("Your Mavryk wallet is ready.");
-    expect(html).toContain("pay from another network or an exchange");
-    expect(html).not.toMatch(disabledButton("Continue"));
-  });
-
-  it("asks for the Mavryk wallet", () => {
+  it("asks for the Equiteez wallet first", () => {
     const html = render({
       step: "wallets",
       deposit: controller({ recipient: null }),
     });
-    expect(html).toContain("Connect your Mavryk wallet to continue.");
-    expect(html).toMatch(disabledButton("Continue"));
+    expect(html).toContain("Connect your Equiteez wallet first");
+    expect(html).toContain("Connect Mavryk Wallet");
+    expect(html).not.toMatch(disabledButton("Connect Mavryk Wallet"));
+    expect(html).toMatch(disabledCard("Connect Wallet"));
+    expect(html).toMatch(disabledCard("Send From External Wallet"));
+  });
+
+  it("offers only the wallet send when 1Click is off", () => {
+    const html = render({
+      step: "wallets",
+      deposit: controller({ isBridgeOnly: true }),
+    });
+    expect(html).toMatch(disabledCard("Send From External Wallet"));
+    expect(html).toContain("Unavailable right now");
+    expect(html).not.toContain("exchange");
   });
 });
 
 describe("IntentsView details step", () => {
-  it("shows the route, send and receive cards and the preview", () => {
+  it("shows the sending wallet, both amounts and the rate", () => {
     const html = render();
+    const text = toText(html);
     expect(html).toMatch(/aria-current="step"[^>]*>Step 2\. Deposit</);
-    expect(html).toContain("MetaMask");
-    expect(html).toContain("0x1111…1111");
-    expect(html).toContain("Mavryk Wallet");
-    expect(html).toContain(">Send<");
-    expect(html).toContain("Change token, USDC");
-    expect(html).toContain(">Receive<");
-    expect(html).toContain("wUSDT");
-    expect(html).toContain('value="24.921"');
+    expect(text).toContain("MetaMask");
+    // The full address, never a shortened one.
+    expect(text).toContain(sourceAddress);
+    expect(text).toContain("Change");
+    expect(text).toContain("You deposit");
+    expect(text).toContain("USDC");
+    expect(text).toContain("Base");
+    expect(text).toContain("You get");
+    expect(text).toContain("wUSDT");
+    expect(text).toContain("≈ 24.92");
+    expect(text).toMatch(/1.*USDC≈0\.99684.*wUSDT/);
+    expect(text).toContain("Arrives in ~35 sec");
+    expect(html).toContain("How it works. 1Click converts your 25.00 USDC");
+    expect(text).toContain("Powered by NEAR Intents");
     // The connected wallet takes refunds: no refund address field.
     expect(html).not.toContain("Refund address on");
-    expect(html).not.toContain("Token to receive");
-    expect(html).toContain("Minimum received");
-    expect(html).toContain("24.6 wUSDT");
-    expect(html).toContain("0.004 USDT0");
-    expect(html).toContain("Estimated Time");
-    expect(html).toContain("~35 s");
-    expect(html).toMatch(/aria-expanded="false"[^>]*>1%/);
+    // Minimum, fee and price protection are reviewed on the next screen.
+    expect(html).not.toContain("Price protection");
     expect(html).toContain("Review Deposit");
     expect(html).not.toMatch(disabledButton("Review Deposit"));
   });
 
-  it("asks for and confirms a refund address on non-EVM networks", () => {
+  it("shows no token until one is picked", () => {
+    const html = render({ isTokenPicked: false });
+    expect(html).toContain("Select Token");
+    expect(html).toContain("Select a token to see the rate");
+    expect(html).toMatch(disabledButton("Select A Token"));
+    expect(html).not.toContain("USDC");
+    expect(html).not.toContain("How it works.");
+  });
+
+  it("asks for an amount", () => {
     const html = render({
       deposit: controller({
-        selected: fixtureSolanaOption,
-        network: fixtureSolanaOption.network,
-        canWalletSend: false,
-        isRefundFromWallet: false,
-        refundInput: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+        amount: undefined,
+        preview: undefined,
+        previewStatus: "idle",
         canReview: false,
       }),
     });
-    expect(html).toContain("Refund address on Solana");
-    expect(html).toContain("Any Wallet");
-    expect(html).toContain("Wallet or exchange");
+    expect(html).toContain("Enter an amount to see the rate");
+    expect(html).toMatch(disabledButton("Enter An Amount"));
+  });
+
+  it("asks for and confirms a refund address on non-EVM networks", () => {
+    const solana = {
+      selected: fixtureSolanaOption,
+      network: fixtureSolanaOption.network,
+      canWalletSend: false,
+      isRefundFromWallet: false,
+      canReview: false,
+    };
+    const missing = render({ deposit: controller(solana) });
+    expect(missing).toContain("Refund address on Solana");
+    expect(missing).toMatch(disabledButton("Add A Refund Address"));
+    const html = render({
+      deposit: controller({
+        ...solana,
+        refundInput: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      }),
+    });
     expect(html).toContain("I control this Solana address");
     expect(html).toContain("no checksum");
     expect(html).not.toContain("Use maximum");
-    expect(html).toMatch(disabledButton("Review Deposit"));
+    expect(html).toMatch(disabledButton("Confirm The Refund Address"));
+  });
+
+  it("says when the connected wallet can't send the token itself", () => {
+    const html = toText(
+      render({
+        deposit: controller({
+          canWalletSend: false,
+          isRefundFromWallet: false,
+          canReview: false,
+        }),
+      })
+    );
+    expect(html).toContain("MetaMask can't send USDC on Base from here.");
+    expect(html).toContain("You'll get a deposit address");
   });
 
   it("offers to connect the network's wallet, or shows the connected one", () => {
@@ -232,9 +289,8 @@ describe("IntentsView details step", () => {
     const adapter = createFakeWalletAdapter("solana", { address: "EKpQ" });
     walletsContext.value = fakeIntentWalletsContext({}, { solana: adapter });
     const offer = render({ deposit: controller(solana) });
-    expect(offer).toContain("Send From");
-    expect(offer).toContain("Connect a Solana wallet");
-    expect(offer).toContain("Or pay from any wallet or exchange");
+    expect(toText(offer)).toContain("Solana Wallet");
+    expect(offer).not.toMatch(disabledButton("Connect"));
     walletsContext.value = fakeIntentWalletsContext(
       {
         solana: {
@@ -255,8 +311,9 @@ describe("IntentsView details step", () => {
       }),
     });
     expect(connected).toContain("Phantom");
-    expect(connected).toContain("EKpQGS…zcjm");
-    expect(connected).toContain("Disconnect");
+    expect(toText(connected)).toContain(
+      "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+    );
     walletsContext.value = fakeIntentWalletsContext();
   });
 
@@ -277,7 +334,7 @@ describe("IntentsView details step", () => {
       render({
         deposit: controller({ preview: undefined, previewStatus: "loading" }),
       })
-    ).toContain("Getting a price");
+    ).toContain("Getting the rate…");
     const html = render({
       deposit: controller({
         preview: undefined,
@@ -287,8 +344,10 @@ describe("IntentsView details step", () => {
       }),
     });
     expect(html).toContain("This amount is too low to swap.");
-    expect(html).toContain("Retry");
-    expect(html).not.toContain("Minimum received");
+    expect(html).toContain("No rate right now");
+    expect(html).toContain("Try again");
+    // A price can fail because of the limit itself: it is offered here.
+    expect(html).toContain("Price protection");
   });
 
   it("asks for the Mavryk wallet when it is not connected", () => {
@@ -297,21 +356,17 @@ describe("IntentsView details step", () => {
     expect(html).not.toContain("Review Deposit");
   });
 
-  it("renders the error catalog state when nothing is offered", () => {
+  it("explains when nothing is offered", () => {
     const html = render({
       deposit: controller({
-        catalog: {
-          status: "error",
-          error: null,
-          options: [],
-          refetch: vi.fn(),
-        } as never,
+        catalogError: "Deposits are unavailable right now.",
         selected: undefined,
         network: undefined,
       }),
     });
-    expect(html).toContain("unavailable right now. From Mavryk still works.");
-    expect(html).toContain("Try Again");
+    expect(html).toContain("Deposits are unavailable right now.");
+    expect(html).toContain("still works.");
+    expect(html).not.toContain("Review Deposit");
   });
 
   it("keeps the form when 1Click is unavailable but an asset is offered", () => {
@@ -381,40 +436,18 @@ describe("IntentsView details step", () => {
     expect(html).toContain("Review Deposit");
   });
 
-  it("asks for the sending wallet only when 1Click is off", () => {
-    const disconnected = {
-      ...wallet,
-      userAddress: undefined,
-      isConnected: false,
-    } as unknown as EthereumContext;
-    const bridgeOnly = render({
-      deposit: bridgeController({ isBridgeOnly: true }),
-      ethereumWallet: disconnected,
-      step: "wallets",
-    });
-    expect(bridgeOnly).toContain(
-      "Connect the wallet you&#x27;re sending from."
-    );
-    expect(bridgeOnly).not.toContain("an exchange");
-    const withIntents = render({
-      deposit: controller(),
-      ethereumWallet: disconnected,
-      step: "wallets",
-    });
-    expect(withIntents).toContain("another network or an exchange");
-  });
-
-  it("shows the bridge's 1:1 amount, network fee and time instead of a price", () => {
-    const html = render({ deposit: bridgeController() });
-    expect(html).toContain("Change token, USDT");
-    expect(html).toContain("wUSDT");
-    expect(html).toContain("Network fee");
-    expect(html).toContain("≈ 0.000012 ETH");
-    expect(html).toContain("3–5 min");
-    expect(html).not.toContain("Max slippage");
-    expect(html).not.toContain("Minimum received");
-    expect(html).not.toContain("Refund address");
-    expect(html).toContain("Review Deposit");
+  it("shows the bridge's 1:1 rate and time instead of a price", () => {
+    const text = toText(render({ deposit: bridgeController() }));
+    expect(text).toContain("USDT");
+    expect(text).toContain("Arbitrum Sepolia");
+    expect(text).toMatch(/USDT=1\.0000.*wUSDT/);
+    expect(text).toContain("10.00");
+    expect(text).not.toContain("≈");
+    expect(text).toContain("Arrives in 3–5 min");
+    expect(text).toContain("Powered by mBridge");
+    expect(text).not.toContain("Price protection");
+    expect(text).not.toContain("Refund address");
+    expect(text).toContain("Review Deposit");
   });
 
   it("asks for an EVM wallet before a bridge deposit", () => {
@@ -424,29 +457,144 @@ describe("IntentsView details step", () => {
         sourceWallet: undefined,
         canReview: false,
       }),
+      ethereumWallet: disconnected,
     });
-    expect(html).toContain("Connect EVM Wallet");
-    expect(html).not.toMatch(disabledButton("Connect EVM Wallet"));
+    expect(html).toMatch(/<button[^>]*><span[^>]*>Connect Wallet</);
+    expect(html).not.toMatch(disabledButton("Connect Wallet"));
+    expect(html).not.toContain("Review Deposit");
   });
 
-  it("shows amount validation and a wrong-network switch", () => {
+  it("explains an amount above the balance and offers the maximum", () => {
     const html = render({
       deposit: controller({
+        amount: new BigNumber(250),
         amountError: "Insufficient USDC balance.",
         preview: undefined,
         previewStatus: "idle",
         canReview: false,
-        isWrongNetwork: true,
       }),
     });
-    expect(html).toContain("Insufficient USDC balance.");
-    expect(html).toContain("Switch to Base");
-    expect(html).not.toContain("Minimum received");
+    expect(toText(html)).toContain("Only 100.00 USDC available. Use max");
+    expect(html).toMatch(disabledButton("Not Enough Balance"));
+    expect(html).toContain("Change the amount to see the rate");
+  });
+
+  it("keeps the rate for an amount above the balance", () => {
+    const text = toText(
+      render({
+        deposit: controller({
+          amount: new BigNumber(250),
+          amountError: "Insufficient USDC balance.",
+          canReview: false,
+        }),
+      })
+    );
+    expect(text).toContain("Only 100.00 USDC available. Use max");
+    expect(text).toMatch(/1USDC≈/);
+    expect(text).not.toContain("Change the amount to see the rate");
+    expect(text).toContain("Not Enough Balance");
+  });
+
+  it("offers another token or an external send without a balance", () => {
+    const html = render({
+      deposit: controller({
+        amount: undefined,
+        preview: undefined,
+        previewStatus: "idle",
+        canReview: false,
+        sourceBalance: {
+          balance: new BigNumber(0),
+          rawBalance: "0",
+          status: "ready",
+          refetch: vi.fn(),
+        } as never,
+      }),
+    });
+    expect(toText(html)).toContain(
+      "No USDC on Base in this wallet. Choose another token or send from an external wallet."
+    );
+  });
+
+  it("shows other amount errors as they are", () => {
+    const html = render({
+      deposit: controller({
+        amountError: "Use at most 6 decimals.",
+        preview: undefined,
+        previewStatus: "idle",
+        canReview: false,
+      }),
+    });
+    expect(html).toContain("Use at most 6 decimals.");
   });
 
   it("surfaces review errors", () => {
     expect(render({ reviewError: "Sponsorship is unavailable." })).toContain(
       "Sponsorship is unavailable."
     );
+  });
+});
+
+describe("IntentsView external step", () => {
+  const external = controller({
+    canWalletSend: false,
+    walletAddress: null as never,
+    isRefundFromWallet: false,
+    canReview: false,
+  });
+
+  it("starts with the coin and the network", () => {
+    const html = render({
+      deposit: external,
+      ethereumWallet: disconnected,
+      isTokenPicked: false,
+      step: "external",
+    });
+    expect(html).toContain("Select Coin");
+    expect(html).toContain("Select Network");
+    expect(html).not.toContain("You deposit");
+    expect(html).not.toContain("Step 2. Deposit");
+    expect(html).not.toContain("Review Deposit");
+  });
+
+  it("opens the network list for a coin that still needs its network", () => {
+    const html = render({
+      deposit: external,
+      ethereumWallet: disconnected,
+      coin: "USDC",
+      isTokenPicked: false,
+      step: "external",
+    });
+    expect(html).toMatch(/aria-label="Network"[^>]*role="listbox"/);
+    expect(html).toContain("Arbitrum One");
+  });
+
+  it("then asks for the amount and a refund address, never a wallet", () => {
+    const html = render({
+      deposit: external,
+      ethereumWallet: disconnected,
+      coin: "USDC",
+      step: "external",
+    });
+    expect(html).toContain("You deposit");
+    expect(html).toContain("Refund address on Base");
+    expect(html).not.toContain('role="listbox"');
+    expect(html).toMatch(disabledButton("Add A Refund Address"));
+    expect(html).not.toContain("Connect Wallet");
+    expect(html).not.toContain("Use maximum");
+  });
+
+  it("does not offer an address for the direct bridge", () => {
+    const html = render({
+      deposit: controller({
+        selected: INTENT_BRIDGE_OPTION,
+        network: INTENT_BRIDGE_OPTION.network,
+        isBridge: true,
+        isBridgeOnly: true,
+      }),
+      coin: "USDT",
+      step: "external",
+    });
+    expect(html).toContain("external wallet are unavailable right now");
+    expect(html).not.toContain("You deposit");
   });
 });

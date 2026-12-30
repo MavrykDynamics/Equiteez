@@ -198,7 +198,7 @@ export const INTENTS_BITCOIN_API_URL =
 export const INTENTS_SLIPPAGE_OPTIONS_BPS = [10, 25, 50, 100, 300] as const;
 /** Upper bound of a typed custom slippage (50%). */
 export const INTENTS_CUSTOM_SLIPPAGE_MAX_BPS = 5_000;
-export const INTENTS_DEFAULT_SLIPPAGE_BPS = 100;
+export const INTENTS_DEFAULT_SLIPPAGE_BPS = 10;
 
 /** Quote previews (backend.md §6.2, §11): debounce typing, ~10 a minute. */
 export const INTENTS_PREVIEW_DEBOUNCE_MS = 700;

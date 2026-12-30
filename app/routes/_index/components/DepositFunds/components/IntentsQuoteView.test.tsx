@@ -66,29 +66,80 @@ const render = (
     />
   ).replace(/<!-- -->/g, "");
 
+/** The text shown, without tags: addresses and labels span elements. */
+const toText = (html: string) =>
+  html.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
+
 describe("IntentsQuoteView", () => {
   it("reviews the request with the accepted minimum before anything is sent", () => {
     const html = render({ ...base, phase: "review" });
-    expect(html).toContain("Review Deposit");
-    expect(html).toContain("Receiving");
-    expect(html).toContain("25 USDC");
-    expect(html).toContain("Minimum Received");
-    expect(html).toContain("24.6 wUSDT");
-    // The Receiving card shows the estimate; no separate You Receive row.
-    expect(html).toContain("24.921 wUSDT");
-    expect(html).not.toContain("You Receive");
-    // Route, fee and slippage stay behind "Show Details".
+    const text = toText(html);
+    expect(text).toContain("Review Deposit");
+    expect(text).toContain("You deposit25.00 USDC");
+    expect(text).toContain("You get≈ 24.92 wUSDT");
+    expect(text).toContain("You get at least24.60 wUSDT");
+    expect(text).toContain("FromAny wallet or exchange");
+    // Network, fee and price protection stay behind "Show Details".
     expect(html).toContain("Show Details");
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain(">Base<");
     expect(html).not.toContain("0.004 USDT0");
-    expect(html).toContain("Confirm Deposit");
-    expect(html).toContain("Nothing is sent yet");
+    expect(html).not.toContain("Price protection");
+    expect(html).toContain("Get Deposit Address");
     expect(html).not.toContain("data-qr");
     expect(html).not.toContain("Send funds");
   });
 
-  it("says a connected wallet sends right after Confirm", () => {
+  it("counts down how long the rate is held", () => {
+    const expiresAt = Date.parse(base.preview.expiresAt);
+    const view = (at: number) =>
+      renderToString(
+        <IntentsQuoteView
+          review={{ ...base, phase: "review" }}
+          record={undefined}
+          operationView={null}
+          now={at}
+          error={null}
+          onConfirm={vi.fn()}
+          onBack={vi.fn()}
+          onClose={vi.fn()}
+        />
+      );
+    const held = view(expiresAt - 25_000);
+    expect(held).toContain("Rate held for you");
+    expect(held).toContain("0:25");
+    expect(held).not.toContain("data-ending");
+    expect(held).not.toContain("Almost out of time");
+    const ending = view(expiresAt - 5_000);
+    expect(ending).toContain("data-ending");
+    expect(ending).toContain("Almost out of time");
+    const expired = view(expiresAt + 1_000);
+    expect(expired).toContain("Rate expired");
+    expect(expired).toContain("Confirm to refresh it.");
+  });
+
+  it("promises no amount or time while a new price is loading", () => {
+    const html = renderToString(
+      <IntentsQuoteView
+        review={{ ...base, phase: "review" }}
+        record={undefined}
+        operationView={null}
+        now={now}
+        error={null}
+        isRepricing
+        onConfirm={vi.fn()}
+        onBack={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    expect(html).toContain("Refreshing the rate");
+    expect(html).toContain("Refreshing The Rate…");
+    expect(html).not.toContain("Rate held for you");
+    expect(html).not.toContain('role="timer"');
+    expect(html).not.toContain("Get Deposit Address");
+  });
+
+  it("shows the wallet that sends and confirms the deposit itself", () => {
     const html = renderToString(
       <IntentsQuoteView
         review={{ ...base, phase: "review", sourceWallet: fixtureSource }}
@@ -103,8 +154,8 @@ describe("IntentsQuoteView", () => {
       />
     ).replace(/<!-- -->/g, "");
     expect(html).toContain("Confirm Deposit");
-    expect(html).toContain("Transfers are irreversible.");
-    expect(html).not.toContain("Nothing is sent yet");
+    expect(html).not.toContain("Get Deposit Address");
+    expect(toText(html)).toContain(`From${fixtureSource}`);
   });
 
   it("asks the wallet instead of showing the deposit address", () => {
@@ -126,7 +177,7 @@ describe("IntentsQuoteView", () => {
           onBack={vi.fn()}
           onClose={vi.fn()}
           onFund={vi.fn()}
-          onShowAddress={vi.fn()}
+          walletName="MetaMask"
           fundingSlot={<button>Send funds</button>}
           {...props}
         />
@@ -134,19 +185,25 @@ describe("IntentsQuoteView", () => {
 
     const prompting = view({ isFunding: true });
     expect(prompting).toContain("Confirm In Your Wallet");
-    expect(prompting).toContain("Approve the 25 USDC transfer in your wallet.");
+    expect(prompting).toMatch(
+      /<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Confirm In Your Wallet…/
+    );
+    expect(prompting).not.toContain("Confirm Deposit");
+    // The request is with the wallet: no way back from here.
+    expect(prompting).not.toContain('aria-label="Back"');
     expect(prompting).not.toContain("data-qr");
     expect(prompting).not.toContain("Send funds");
-    expect(prompting).not.toContain("Pay from another wallet");
 
     const rejected = view({
       record: { ...sending, fundingState: "rejected" },
       fundingError: "You rejected the request in your wallet.",
     });
-    expect(rejected).toContain("Transfer not sent");
-    expect(rejected).toContain("You rejected the request in your wallet.");
-    expect(rejected).toContain(">Confirm Deposit<");
-    expect(rejected).toContain("Pay from another wallet");
+    expect(rejected).toContain(
+      "You rejected the request in MetaMask. Nothing was sent."
+    );
+    expect(rejected).toContain(">Try Again<");
+    // Back leads to the form, where another way to pay can be chosen.
+    expect(rejected).toContain('aria-label="Back"');
     expect(rejected).not.toContain("data-qr");
   });
 
@@ -155,9 +212,11 @@ describe("IntentsQuoteView", () => {
       { ...base, phase: "operation" },
       { status: "preparing" }
     );
-    expect(html).toContain("Preparing your deposit address");
+    expect(html).toContain("Preparing Your Deposit Address…");
+    // No timer yet, so the text doesn't mention one.
+    expect(html).not.toContain("Confirm before the timer ends");
     expect(html).not.toContain("Send funds");
-    expect(html).not.toContain("Confirm Deposit");
+    expect(html).not.toContain("Get Deposit Address");
   });
 
   it.each([
@@ -174,19 +233,20 @@ describe("IntentsQuoteView", () => {
 
   it("shows the executable quote, deposit address and countdown with the funding action", () => {
     const html = render({ ...base, phase: "operation" }, { status: "ready" });
-    expect(html).toContain("Send Your Deposit");
-    expect(html).toContain("You Send Exactly");
-    expect(html).toContain("Send exactly 25 USDC");
-    expect(html).toContain("deducts a withdrawal fee");
-    expect(html).toContain("Deposit address");
+    const text = toText(html);
+    expect(text).toContain("Send From External Wallet");
+    expect(text).toContain("Your USDC deposit address on Base");
+    expect(text).toContain("Send exactly25.00 USDC");
+    expect(text).toContain("Send exactly 25.00 USDC in one transfer.");
+    expect(text).toContain("If an exchange takes its fee from the amount");
+    expect(text).toContain("Only send USDC on Base to this address.");
     expect(html).toContain(fixtureDeposit);
     expect(html).toContain(`data-qr="${fixtureDeposit}"`);
     // The forwarder is informational and never shown as a target.
-    expect(html).not.toContain("0x3333333333333333333333333333333333333333");
-    expect(html).toContain("≈ 24.921 wUSDT");
-    expect(html).toContain("24.671 wUSDT");
-    expect(html).toContain("1:05");
-    expect(html).toContain(fixtureOperationId);
+    expect(text).not.toContain("0x3333333333333333333333333333333333333333");
+    expect(text).toContain("You get≈ 24.92 wUSDT");
+    expect(text).toContain("Send within1:05");
+    expect(text).toContain("Show Details");
     expect(html).toContain("Send funds");
     expect(html).not.toContain("Memo");
   });
@@ -212,10 +272,10 @@ describe("IntentsQuoteView", () => {
     );
     expect(html).toContain("Memo (required)");
     expect(html).toContain("1029384756");
-    expect(html).toContain("Include the memo below");
+    expect(html).toContain("Include the memo, or the deposit can");
   });
 
-  it("shows a price update notice", () => {
+  it("asks to check a refreshed rate", () => {
     const html = renderToString(
       <IntentsQuoteView
         review={{ ...base, phase: "review" }}
@@ -223,13 +283,13 @@ describe("IntentsQuoteView", () => {
         operationView={null}
         now={now}
         error={null}
-        notice="The price changed."
+        isRateChanged
         onConfirm={vi.fn()}
         onBack={vi.fn()}
         onClose={vi.fn()}
       />
     );
-    expect(html).toContain("Price updated");
+    expect(html).toContain("The rate refreshed. Check the new amount");
   });
 
   it("surfaces errors with the support request ID", () => {

@@ -42,14 +42,14 @@
 
 .medium {
   min-height: 45px;
-  padding: 12px 24px;
+  padding: var(--r-button-medium-padding-block, 12px) 24px;
   font-size: var(--r-font-size-body-sm);
   line-height: var(--r-line-height-body-sm);
 }
 
 .small {
   min-height: 38px;
-  padding: 10px 16px;
+  padding: var(--r-button-small-padding-block, 10px) 16px;
   font-size: var(--r-font-size-body-s);
   line-height: var(--r-line-height-body-s);
 }

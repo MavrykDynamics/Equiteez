@@ -1,10 +1,10 @@
-/* Figma "widget": 9050:52035 (in progress), 9050:52036 (complete). */
+/* Figma "widget" 9817:694 and the "Deposit Received" toast. */
 .widget {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--r-space-3);
-  width: 304px;
+  width: 310px;
   max-width: 100%;
   padding: var(--r-space-3);
   border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
@@ -13,6 +13,30 @@
   box-shadow: var(--r-shadow-visual);
   color: var(--r-color-neutral-black);
   font-family: var(--r-font-body);
+  /* As in the Deposit Funds popup: macOS draws Inter too heavy without it. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* The "Deposit Received" toast: 32px icon, 24px close. */
+.widget[data-status="success"] {
+  width: 344px;
+}
+
+.widget[data-status="success"] .indicator {
+  width: var(--r-space-8);
+  height: var(--r-space-8);
+  color: var(--r-color-green-700);
+}
+
+.widget[data-status="success"] .messageCopy {
+  gap: var(--r-space-1);
+}
+
+.widget[data-status="success"] .dismiss svg {
+  width: var(--r-size-icon-medium);
+  height: var(--r-size-icon-medium);
+  stroke-width: 1px;
 }
 
 .header {
@@ -32,12 +56,12 @@
 }
 
 /* The design's 20px logo between RTokenIcon's small and medium sizes. */
-.tokenIcon > * {
+.tokenIcon.tokenIcon > * {
   width: 20px;
   height: 20px;
 }
 
-.header .dismiss {
+.widget .dismiss {
   width: var(--r-space-6);
   height: var(--r-space-6);
   min-width: var(--r-space-6);
@@ -45,38 +69,27 @@
   margin-left: auto;
   padding: 0;
   flex-shrink: 0;
+  background: transparent;
+  border-color: transparent;
 }
 
-.link {
-  color: var(--r-color-neutral-black);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.link:focus-visible {
-  outline: none;
-  box-shadow: var(--r-focus-ring);
-}
-
-/* Room for the current step: 28px indicator, 4px gap, one line of label. */
+/* Three indicators across the card, with the track behind them. */
 .steps {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: var(--r-space-3);
-  min-height: 50px;
+  height: 28px;
+  align-items: center;
+  justify-content: space-between;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* The track runs through the 24px indicators (2px top offset + 12px) and
-   stops short of the edge, as the design's 260px line does. */
 .steps::before {
   position: absolute;
-  top: 14px;
-  right: 20px;
-  left: 0;
+  top: 50%;
+  right: var(--r-space-3);
+  left: var(--r-space-3);
   height: var(--r-border-width-sm);
   background: var(--r-color-neutral-100);
   content: "";
@@ -85,19 +98,12 @@
 .step {
   position: relative;
   display: flex;
-  flex: 0 0 var(--r-space-6);
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 2px;
-  transition:
-    flex-basis var(--r-motion-duration-base) var(--r-motion-ease-premium),
-    padding-top var(--r-motion-duration-base) var(--r-motion-ease-premium);
 }
 
-.step[data-current] {
-  flex-basis: 103px;
-  padding-top: 0;
+.stage {
+  display: block;
+  margin-top: var(--r-space-1);
+  text-align: center;
 }
 
 .indicator {
@@ -166,46 +172,22 @@
   height: var(--r-size-icon-small);
 }
 
-.stepLabel {
-  position: absolute;
-  top: 32px;
-  width: 109px;
-  text-align: center;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--r-motion-duration-fast) var(--r-motion-ease-premium);
-}
-
-.step[data-current] .stepLabel {
-  opacity: 1;
-}
-
 .message {
   display: flex;
   align-items: flex-start;
   gap: var(--r-space-3);
 }
 
-.widget[data-status="success"] .message {
-  align-items: center;
-}
-
 .messageCopy {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.widget[data-status="success"] .messageCopy {
-  display: block;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .step,
-  .indicator,
-  .stepLabel {
+  .indicator {
     transition: none;
   }
 

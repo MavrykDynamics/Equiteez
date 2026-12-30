@@ -257,6 +257,10 @@ export function normalizeRefundAddress(network: IntentNetwork, value: string) {
   return address;
 }
 
+/** EVM addresses with their checksum, as wallets show them; others as is. */
+export const toDisplayAddress = (address: string) =>
+  isAddress(address, { strict: false }) ? getAddress(address) : address;
+
 /** Same address on this network, ignoring case where the network does. */
 export function isSameNetworkAddress(
   network: Pick<IntentNetwork, "family">,

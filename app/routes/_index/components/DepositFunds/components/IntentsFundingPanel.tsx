@@ -7,8 +7,8 @@ import { canIntentWalletSend } from "~/lib/intents/intentFunding";
 import { getIntentNetwork } from "~/lib/intents/intentNetworks";
 import { RAlert } from "~/templates/Alert/RAlert";
 
-import { DotsLoader } from "./DepositParts";
-import styles from "./IntentsQuoteView.module.css";
+import { BusyButton } from "./DepositParts";
+import styles from "./DepositScreen.module.css";
 
 type IntentsFundingPanelProps = {
   record: IntentRecord | undefined;
@@ -52,7 +52,7 @@ export function IntentsFundingPanel({
   // memo (non-EVM) or the transfer is not a plain EVM one.
   const canWalletSend =
     !onSimulate && canIntentWalletSend(record, instructions);
-  const walletLabel = record.sourceWalletName ?? "wallet";
+  const walletLabel = record.sourceWalletName ?? "Wallet";
   const link = (isWarning: boolean): ReactNode =>
     txUrl ? (
       <a href={txUrl} rel="noopener noreferrer" target="_blank">
@@ -65,23 +65,14 @@ export function IntentsFundingPanel({
     ) : null;
   const waiting = (label: ReactNode, caption: ReactNode) => (
     <>
-      <RButton
-        aria-busy="true"
-        className={styles.action}
-        disabled
-        iconLeft={<DotsLoader />}
-        size="large"
-        tone="black"
-      >
-        {label}
-      </RButton>
+      <BusyButton className={styles.action}>{label}</BusyButton>
       <p className={styles.caption} role="status">
         {caption}
       </p>
     </>
   );
   const warning = (header: string, text: string) => (
-    <RAlert header={header} role="alert">
+    <RAlert header={header} role="alert" variant="message">
       {text} {link(true)}
     </RAlert>
   );
@@ -92,7 +83,7 @@ export function IntentsFundingPanel({
       return (
         <>
           {(error || record.fundingError) && (
-            <RAlert header="Transfer not sent" role="alert" type="error">
+            <RAlert role="alert" type="error" variant="message">
               {error ?? record.fundingError}
             </RAlert>
           )}
@@ -102,10 +93,10 @@ export function IntentsFundingPanel({
               className={styles.action}
               isLoading={isFunding}
               onClick={onFund}
-              size="large"
+              size="medium"
               tone="black"
             >
-              Send from {walletLabel}
+              Send From {walletLabel}
             </RButton>
           )}
           {onSimulate && (
@@ -113,7 +104,7 @@ export function IntentsFundingPanel({
               className={styles.action}
               disabled={isFunding}
               onClick={onSimulate}
-              size="large"
+              size="medium"
               tone="black"
             >
               Simulate Deposit (mock API)
@@ -123,11 +114,11 @@ export function IntentsFundingPanel({
             className={styles.action}
             disabled={isFunding}
             onClick={onMarkSent}
-            size="large"
+            size="medium"
             tone="black"
             variant={canWalletSend || onSimulate ? "secondary" : "primary"}
           >
-            I&apos;ve sent the deposit
+            I&apos;ve Sent The Deposit
           </RButton>
           <p className={styles.caption}>
             {canWalletSend && isWrongNetwork && (
@@ -141,15 +132,13 @@ export function IntentsFundingPanel({
               ? "Or send it from any other wallet or exchange."
               : `Send it from any ${record.source.networkName} wallet or exchange.`}{" "}
             Transfers are irreversible.
-            <br />
-            Tokens arrive in your Mavryk wallet automatically.
           </p>
         </>
       );
     case "prompted":
       return isFunding
         ? waiting(
-            "Confirm In Your Wallet",
+            "Confirm In Your Wallet…",
             `Approve the ${amount} transfer in your wallet.`
           )
         : warning(
@@ -158,7 +147,7 @@ export function IntentsFundingPanel({
           );
     case "broadcast":
       return waiting(
-        "Sending",
+        "Sending Your Deposit…",
         <>
           Transfer of {amount} sent. Waiting for {record.source.networkName}{" "}
           confirmation. {link(false)}
@@ -166,7 +155,7 @@ export function IntentsFundingPanel({
       );
     case "confirmed":
       return waiting(
-        "Sending",
+        "Sending Your Deposit…",
         <>
           Transfer of {amount} confirmed on {record.source.networkName}.{" "}
           {link(false)}

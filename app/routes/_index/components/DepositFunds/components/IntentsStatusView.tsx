@@ -2,17 +2,32 @@ import { useId, useState, type ReactNode } from "react";
 
 import { RButton } from "~/lib/atoms/RButton";
 import { RIcon } from "~/lib/atoms/RIcon";
-import { RTokenIcon } from "~/lib/atoms/RTokenIcon";
 import { HashChip } from "~/lib/molecules/HashChip";
-import { getIntentTokenIcon } from "~/lib/intents/intentAssetIcon";
+import { RPopupHeader } from "~/lib/molecules/RPopupHeader";
 import type { IntentRecord } from "~/lib/intents/intentOperation";
-import { formatRawAmount } from "~/lib/intents/intentCatalog";
+import { fromRawAmount } from "~/lib/intents/intentCatalog";
+import { toDisplayAddress } from "~/lib/intents/intentNetworks";
 import { getIntentFundingUrl } from "~/providers/TransactionsProvider/intentWidget";
 import { RAlert } from "~/templates/Alert/RAlert";
 import type { TransactionWidgetModel } from "~/providers/TransactionsProvider/transactionWidget.helpers";
 
-import { getDepositSteps, type DepositStatusStep } from "./depositSteps";
-import { DepositModalHeader, DetailRow } from "./DepositParts";
+import {
+  formatDepositAmount,
+  formatEstimatedAmount,
+  formatRawDepositAmount,
+} from "./depositFormat";
+import {
+  getDepositSteps,
+  getIntentStageLabel,
+  type DepositStatusStep,
+} from "./depositSteps";
+import {
+  DetailRow,
+  MaskedAddress,
+  MavrykNetworkValue,
+  MavrykTokenNetworkIcon,
+  ValueWithIcon,
+} from "./DepositParts";
 import styles from "./IntentsStatusView.module.css";
 
 type IntentsStatusViewProps = {
@@ -21,7 +36,6 @@ type IntentsStatusViewProps = {
   model: TransactionWidgetModel | null;
   onClose: () => void;
   onExplore: () => void;
-  onStartNew: () => void;
 };
 
 export function Identity({
@@ -59,7 +73,7 @@ export function Identity({
 
 const statusLabels: Partial<Record<DepositStatusStep["status"], string>> = {
   success: "Complete",
-  loading: "In progress",
+  loading: "In Progress",
   error: "Failed",
 };
 
@@ -73,9 +87,9 @@ function StepIndicator({
   return (
     <span aria-hidden="true" className={styles.indicator} data-status={status}>
       {status === "success" ? (
-        <RIcon name="check" size="small" />
+        <RIcon name="check-24" />
       ) : status === "loading" ? (
-        <RIcon className={styles.spinner} name="loading" size="small" />
+        <RIcon name="loading-progress" />
       ) : status === "error" ? (
         <RIcon name="cross" size="small" />
       ) : (
@@ -94,10 +108,16 @@ type DepositStatusViewProps = {
     symbol: string;
     isEstimate: boolean;
   } | null;
+  /** What was sent and where, e.g. "5,000.00 USDC on Base". */
+  source: string;
+  /** Short name of the running stage, when it is a usual one. */
+  stageLabel?: string | null;
+  /** Paid from another wallet or an exchange. */
+  isExternal?: boolean;
   isFinished: boolean;
   /**
-   * Transaction details of each step (`DetailRow`s), shown in its dropdown;
-   * null when the step has none yet.
+   * Details of each step (`DetailRow`s), shown in its dropdown; null when
+   * the step has none yet.
    */
   stepDetails: readonly (ReactNode | null)[];
   /** Extra action above the main one, e.g. checking a confirmation again. */
@@ -106,7 +126,6 @@ type DepositStatusViewProps = {
   onClose: () => void;
   /** "Minimize & Explore" / "Start Investing": close and explore assets. */
   onExplore: () => void;
-  onStartNew: () => void;
 };
 
 function DepositStep({
@@ -143,15 +162,13 @@ function DepositStep({
         <StepIndicator index={index} status={step.status} />
         <span className={styles.stepCopy}>
           <span className={styles.stepTitle}>{step.title}</span>
-          {(step.status === "loading" || step.status === "error") && (
-            <span className={styles.stepDescription}>{step.description}</span>
-          )}
+          <span className={styles.stepDescription}>{step.description}</span>
         </span>
         {hasDetails ? (
           <button
             aria-controls={detailsId}
             aria-expanded={isOpen}
-            aria-label={`${step.title}: ${status ?? "Pending"}. ${isOpen ? "Hide" : "Show"} transaction details`}
+            aria-label={`${step.title}: ${status ?? "Pending"}. ${isOpen ? "Hide" : "Show"} details`}
             className={styles.stepToggle}
             onClick={() => setToggled({ status: step.status, isOpen: !isOpen })}
             type="button"
@@ -161,10 +178,7 @@ function DepositStep({
                 {status}
               </span>
             )}
-            <RIcon
-              name={isOpen ? "arrow-short-up" : "arrow-short-down"}
-              size="small"
-            />
+            <RIcon name="arrow-short-down" strokeWidth={1} />
           </button>
         ) : (
           status && (
@@ -187,47 +201,84 @@ function DepositStep({
   );
 }
 
+/** "4,999.95 wUSDT" with the token's logo, "≈" while it is an estimate. */
+export function ReceivedAmount({
+  amount,
+}: {
+  amount: NonNullable<DepositStatusViewProps["amount"]>;
+}) {
+  return (
+    <ValueWithIcon
+      icon={<MavrykTokenNetworkIcon size="small" symbol={amount.symbol} />}
+    >
+      {`${amount.isEstimate ? "≈ " : ""}${amount.text} ${amount.symbol}`}
+    </ValueWithIcon>
+  );
+}
+
 /**
  * Progress of one deposit (1Click operation or direct bridge); shares its
  * model with the widget card so minimize/reopen show the same steps. Each
- * step's dropdown holds its transactions.
+ * step's dropdown holds its details and transactions.
  */
 export function DepositStatusView({
   model,
   amount,
+  source,
+  stageLabel,
+  isExternal,
   isFinished,
   stepDetails,
   action,
   onClose,
   onExplore,
-  onStartNew,
 }: DepositStatusViewProps) {
-  const steps = model ? getDepositSteps(model, "Pending") : [];
+  const steps = model
+    ? getDepositSteps(model, { source, stageLabel, isExternal })
+    : [];
   const state = model?.state;
   const isSuccess = state?.status === "success";
   const alert =
     state && (state.status === "warning" || state.status === "error")
       ? state
       : null;
-  const title = isSuccess
-    ? "Transaction Completed!"
-    : alert
-      ? "Deposit Needs Attention"
-      : "Processing Your Transaction…";
+  const amountValue =
+    amount && `${amount.isEstimate ? "≈ " : ""}${amount.text} ${amount.symbol}`;
+  const amountText = amount && (
+    <span className={styles.amount}>
+      {isSuccess
+        ? `${amountValue} is in your Equiteez wallet`
+        : `Depositing ${amountValue}`}
+      <MavrykTokenNetworkIcon size="small" symbol={amount.symbol} />
+    </span>
+  );
 
   return (
     <div className={styles.screen}>
-      <DepositModalHeader onClose={onClose} title={title} />
-      {amount && (
-        <p className={styles.subtitle}>
-          Deposit {amount.isEstimate ? "≈ " : ""}
-          {amount.text} {amount.symbol}
-          <RTokenIcon
-            label={amount.symbol}
-            size="small"
-            src={getIntentTokenIcon(amount.symbol)}
-          />
-        </p>
+      {isSuccess ? (
+        <RPopupHeader
+          description={amountText}
+          icon="check-24"
+          iconTone="green"
+          onClose={onClose}
+          title="Deposit Complete"
+        />
+      ) : alert ? (
+        <RPopupHeader
+          description={amountText}
+          icon="info"
+          iconTone="yellow"
+          onClose={onClose}
+          title="Deposit Needs Attention"
+        />
+      ) : (
+        <RPopupHeader
+          description={amountText}
+          icon="loading-progress"
+          iconTone="yellow"
+          onClose={onClose}
+          title="Processing Your Deposit"
+        />
       )}
 
       <ol aria-live="polite" className={styles.steps}>
@@ -246,18 +297,16 @@ export function DepositStatusView({
           header={alert.title ?? "Check your deposit"}
           role="alert"
           type={alert.status === "error" ? "error" : "warning"}
+          variant="message"
         >
           {alert.description}
         </RAlert>
       )}
       {!isFinished && (
-        <p className={styles.info}>
-          <RIcon aria-hidden="true" name="info" size="small" />
-          <span>
-            You can close this window. The bridge keeps running and the funds
-            will appear in your portfolio once process completes.
-          </span>
-        </p>
+        <RAlert type="info" variant="message">
+          You can close this window. Your deposit keeps going in the background
+          and we&apos;ll let you know when it arrives.
+        </RAlert>
       )}
 
       <div className={styles.actions}>
@@ -266,7 +315,7 @@ export function DepositStatusView({
           <RButton
             className={styles.action}
             onClick={onExplore}
-            size="large"
+            size="medium"
             tone="black"
           >
             Start Investing
@@ -275,7 +324,7 @@ export function DepositStatusView({
           <RButton
             className={styles.action}
             onClick={onClose}
-            size="large"
+            size="medium"
             tone="black"
             variant="secondary"
           >
@@ -285,24 +334,43 @@ export function DepositStatusView({
           <RButton
             className={styles.action}
             onClick={onExplore}
-            size="large"
+            size="medium"
             tone="black"
             variant="secondary"
           >
             Minimize &amp; Explore
           </RButton>
         )}
-        {!isFinished && (
-          <button
-            className={styles.textAction}
-            onClick={onStartNew}
-            type="button"
-          >
-            Start a new deposit
-          </button>
-        )}
       </div>
     </div>
+  );
+}
+
+/** Rows of the last step: where the deposit lands, and what arrived. */
+export function ArrivalDetails({
+  recipient,
+  amount,
+}: {
+  recipient: string;
+  /** Null until the amount is confirmed on Mavryk. */
+  amount: DepositStatusViewProps["amount"];
+}) {
+  return (
+    <>
+      <DetailRow label="To">
+        <MaskedAddress address={recipient} />
+      </DetailRow>
+      <DetailRow label="Network">
+        <MavrykNetworkValue />
+      </DetailRow>
+      <DetailRow label="Received">
+        {amount ? (
+          <ReceivedAmount amount={amount} />
+        ) : (
+          <span className={styles.pending}>Pending</span>
+        )}
+      </DetailRow>
+    </>
   );
 }
 
@@ -316,7 +384,6 @@ export function IntentsStatusView({
   model,
   onClose,
   onExplore,
-  onStartNew,
 }: IntentsStatusViewProps) {
   const backend = record.backend;
   const fundingHash = record.sourceHashes.at(-1);
@@ -327,76 +394,87 @@ export function IntentsStatusView({
   const shownAmount = isReceived
     ? confirmedAmount
     : record.expectedDestinationAmount;
+  const received = shownAmount
+    ? fromRawAmount(shownAmount, destination.decimals)
+    : null;
+  const amount = received && {
+    text: isReceived
+      ? formatDepositAmount(received)
+      : formatEstimatedAmount(received),
+    symbol: destination.symbol,
+    isEstimate: !isReceived,
+  };
   const forwarding = backend?.forwarding;
-  const hasSendingDetails = Boolean(
-    backend?.delivery.transactionHashes.length ||
-      forwarding?.transactionHash ||
-      forwarding?.bridgeEvents.length
-  );
 
   return (
     <DepositStatusView
-      amount={
-        shownAmount
-          ? {
-              text: formatRawAmount(shownAmount, destination.decimals),
-              symbol: destination.symbol,
-              isEstimate: !isReceived,
-            }
-          : null
-      }
+      amount={amount}
+      isExternal={record.fundingState === "external"}
       isFinished={!model || model.isTerminal}
       model={model}
       onClose={onClose}
       onExplore={onExplore}
-      onStartNew={onStartNew}
+      source={`${formatRawDepositAmount(record.request.amountIn, source.decimals)} ${source.symbol} on ${source.networkName}`}
+      stageLabel={getIntentStageLabel(record)}
       stepDetails={[
-        <>
-          <DetailRow label="You sent">
-            {`${formatRawAmount(record.request.amountIn, source.decimals)} ${source.symbol} on ${source.networkName}`}
-          </DetailRow>
-          {fundingHash && (
-            <Identity
-              hash={fundingHash}
-              href={fundingUrl}
-              label={`${source.networkName} funding`}
-            />
-          )}
-          {record.operationId && (
-            <Identity hash={record.operationId} label="Operation ID" />
-          )}
-        </>,
-        hasSendingDetails ? (
+        fundingHash || record.operationId || record.sourceWallet ? (
           <>
-            {backend?.delivery.transactionHashes.map((hash) => (
-              <Identity hash={hash} key={hash} label="1Click delivery" />
-            ))}
-            {forwarding?.transactionHash && (
+            {record.sourceWallet && (
+              <DetailRow label="From">
+                <MaskedAddress
+                  address={toDisplayAddress(record.sourceWallet)}
+                />
+              </DetailRow>
+            )}
+            {fundingHash && (
               <Identity
-                hash={forwarding.transactionHash}
-                label="Sponsored forward"
+                hash={fundingHash}
+                href={fundingUrl}
+                label="Transaction"
               />
             )}
-            {forwarding?.bridgeEvents.map((event) => (
-              <Identity
-                hash={`${event.transactionHash}:${event.logIndex}`}
-                key={`${event.transactionHash}:${event.logIndex}`}
-                label="Bridge wrap event"
-              />
-            ))}
+            {record.operationId && (
+              <Identity hash={record.operationId} label="Operation ID" />
+            )}
           </>
         ) : null,
-        backend?.settlement.mints.length ? (
-          <>
-            {backend.settlement.mints.map((mint) => (
-              <Identity
-                hash={mint.operationHash}
-                key={mint.operationHash}
-                label="Mavryk mint"
-              />
-            ))}
-          </>
-        ) : null,
+        <>
+          <DetailRow label="Route">NEAR Intents</DetailRow>
+          {amount && (
+            <DetailRow label={isReceived ? "Received" : "Expected"}>
+              <ReceivedAmount amount={amount} />
+            </DetailRow>
+          )}
+          {backend?.delivery.transactionHashes.map((hash) => (
+            <Identity hash={hash} key={hash} label="1Click delivery" />
+          ))}
+          {forwarding?.transactionHash && (
+            <Identity
+              hash={forwarding.transactionHash}
+              label="Sponsored forward"
+            />
+          )}
+          {forwarding?.bridgeEvents.map((event) => (
+            <Identity
+              hash={`${event.transactionHash}:${event.logIndex}`}
+              key={`${event.transactionHash}:${event.logIndex}`}
+              label="Bridge wrap event"
+            />
+          ))}
+        </>,
+        <>
+          <ArrivalDetails
+            amount={isReceived ? amount : null}
+            recipient={record.request.recipient}
+          />
+          {backend?.settlement.mints.map((mint) => (
+            <Identity
+              hash={mint.operationHash}
+              key={mint.operationHash}
+              label="Mavryk mint"
+            />
+          ))}
+        </>,
       ]}
     />
   );

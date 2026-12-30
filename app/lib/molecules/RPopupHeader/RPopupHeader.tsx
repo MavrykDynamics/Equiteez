@@ -114,7 +114,10 @@ export function RPopupHeader({
 
   if (icon) {
     return (
-      <header className={clsx(styles.header, styles.headerB, className)}>
+      <header
+        className={clsx(styles.header, styles.headerB, className)}
+        data-header="status"
+      >
         <div className={styles.navBar}>
           {backSlot}
           {closeButton}

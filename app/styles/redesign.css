@@ -96,6 +96,7 @@
   --r-font-body: Inter, Poppins, system-ui, sans-serif;
   --r-font-weight-regular: 400;
   --r-font-weight-medium: 500;
+  --r-font-weight-semibold: 600;
 
   --r-font-size-heading-h1: 64px;
   --r-font-size-heading-h2: 56px;
@@ -155,9 +156,8 @@
   --r-border-width-sm: 1px;
   --r-focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.32);
   --r-shadow-visual: 0 25.781px 51.562px -12.891px rgba(0, 0, 0, 0.15);
-  --r-shadow-tooltip:
-    0 0 0 1px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.12),
-    0 1px 3px rgba(0, 0, 0, 0.08);
+  --r-shadow-tooltip: 0 0 0 1px rgba(0, 0, 0, 0.04),
+    0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
   --r-transition-duration-fast: 160ms;
   --r-transition-duration-base: 300ms;
   --r-motion-ease-premium: cubic-bezier(0.22, 1, 0.36, 1);

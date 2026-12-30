@@ -1,0 +1,146 @@
+@import "../../../../../styles/breakpoints.css";
+
+/* Figma "Review Deposit" (9792:3995). */
+.screen {
+  composes: screen from "./DepositScreen.module.css";
+}
+
+.top,
+.rows,
+.list,
+.bottom {
+  display: flex;
+  flex-direction: column;
+}
+
+.top,
+.rows,
+.list {
+  gap: var(--r-space-2);
+}
+
+.list {
+  margin: 0;
+}
+
+.bottom {
+  gap: var(--r-space-3);
+}
+
+/* Outrank RButton defaults without relying on CSS chunk order. */
+.bottom .action {
+  width: 100%;
+}
+
+/* Two halves with an arrow between them. */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 52px;
+  padding: var(--r-space-3);
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: var(--r-radius-12);
+}
+
+.amount {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--r-space-3);
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  left: -26px;
+  transform: translate(-50%, -50%);
+}
+
+.amountCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.amountLabel {
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-s);
+}
+
+.amountValue {
+  color: var(--r-color-neutral-black);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-m);
+  font-weight: var(--r-font-weight-medium);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.toggle {
+  display: flex;
+  width: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  color: var(--r-color-neutral-black);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-radius-xs);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  font-weight: var(--r-font-weight-medium);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-sm);
+  cursor: pointer;
+}
+
+.toggle svg {
+  transition: transform 200ms var(--r-motion-ease-premium);
+}
+
+.toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
+}
+
+.timer {
+  flex: 0 0 auto;
+  padding: 2px var(--r-space-2);
+  color: var(--r-color-yellow-900);
+  background: var(--r-color-neutral-white);
+  border-radius: var(--r-radius-pill);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  font-weight: var(--r-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-sm);
+}
+
+.timer[data-ending] {
+  color: var(--r-color-red-700);
+}
+
+@media (--media-phone) {
+  /* Amounts stack; the arrow points down between them. */
+  .summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--r-space-8);
+  }
+
+  .arrow {
+    top: calc(var(--r-space-8) / -2);
+    left: 23px;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}

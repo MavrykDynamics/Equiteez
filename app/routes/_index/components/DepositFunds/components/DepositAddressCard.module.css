@@ -1,0 +1,78 @@
+@import "../../../../../styles/breakpoints.css";
+
+/* Figma "Address & QR" (9792:6277). */
+.card {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--r-space-3);
+}
+
+.qr {
+  position: relative;
+  display: grid;
+  width: 130px;
+  height: 130px;
+  flex: 0 0 auto;
+  place-items: center;
+  background: var(--r-color-neutral-white);
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: var(--r-radius-12);
+}
+
+.logo {
+  position: absolute;
+  display: inline-grid;
+  padding: 2px;
+  place-items: center;
+  background: var(--r-color-neutral-white);
+  border-radius: 50%;
+}
+
+.logo > * {
+  width: 20px;
+  height: 20px;
+}
+
+/* Wraps under the QR code in a narrow panel. */
+.copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 200px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--r-space-2);
+}
+
+.label {
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-s);
+}
+
+.label[data-extra] {
+  margin-top: var(--r-space-1);
+}
+
+.address {
+  color: var(--r-color-neutral-black);
+  font-family: var(--r-font-body);
+  font-size: 13px;
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: 20px;
+}
+
+@media (--media-phone) {
+  .card {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .copy {
+    flex-basis: auto;
+    align-items: center;
+  }
+}

@@ -348,7 +348,7 @@ describe("form and local review", () => {
       recipient: accountA,
       refundAddress: sourceA,
       amountIn: AMOUNT,
-      slippageBps: 100,
+      slippageBps: 10,
       acceptedMinAmountOut: review.preview.bridgeableMinAmountOut,
     });
     expect(review.sourceWallet).toBe(sourceA);
@@ -422,6 +422,17 @@ describe("form and local review", () => {
       sourceWalletId: "fake",
       sourceWalletName: "Phantom",
     });
+  });
+
+  it("prices an amount above the balance but does not review it", async () => {
+    await render();
+    await act(async () => mocks.result.setAmount(new BigNumber(250)));
+    expect(mocks.result.amountError).toMatch(/Insufficient/);
+    expect(mocks.result.previewStatus).toBe("ready");
+    expect(mocks.result.preview).toBeDefined();
+    expect(mocks.result.canReview).toBe(false);
+    await act(async () => mocks.result.startReview());
+    expect(mocks.result.review.phase).toBe("form");
   });
 
   it("asks for a refund address when no EVM wallet is connected", async () => {

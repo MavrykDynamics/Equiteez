@@ -1,151 +1,117 @@
-import { RButton } from "~/lib/atoms/RButton";
-import type { EthereumContext } from "~/providers/EthereumProvider/ethereum.provider.types";
+import type { ReactNode } from "react";
 
-import {
-  AccountAvatar,
-  ConnectedStatus,
-  shortenHash,
-  WalletAvatar,
-  WalletCard,
-} from "./DepositParts";
-import styles from "./IntentsView.module.css";
+import CoinbaseLogo from "~/assets/redesign/deposit/wallets/coinbase.svg";
+import MetaMaskLogo from "~/assets/redesign/deposit/wallets/metamask.svg";
+import PhantomLogo from "~/assets/redesign/deposit/wallets/phantom.svg";
+import WalletConnectLogo from "~/assets/redesign/deposit/wallets/walletconnect.svg";
+import { RIcon } from "~/lib/atoms/RIcon";
+
+import styles from "./IntentsWalletsStep.module.css";
+import { MavrykWalletNotice } from "./MavrykWalletNotice";
 
 type IntentsWalletsStepProps = {
-  ethereumWallet: EthereumContext;
-  /** Connector name of the external wallet, e.g. "MetaMask". */
-  walletName: string | undefined;
-  /** Connector logo of the external wallet, when it has one. */
-  walletIcon?: string;
+  /** Equiteez (Mavryk) wallet that receives; null while not connected. */
   recipient: string | null;
-  /** What the connected EVM wallet holds ("Found balances on Base."). */
-  holdingsHint?: string | null;
   /** 1Click is off: only the direct bridge, sent from the EVM wallet. */
   isBridgeOnly?: boolean;
   isMavrykBusy: boolean;
+  /** The EVM wallet is reconnecting or its connect modal is starting. */
+  isWalletBusy: boolean;
   onConnectMavryk: () => Promise<void> | void;
-  onContinue: () => void;
+  onConnectWallet: () => void;
+  onSendExternal: () => void;
 };
 
+const walletLogos = [
+  MetaMaskLogo,
+  CoinbaseLogo,
+  WalletConnectLogo,
+  PhantomLogo,
+];
+
+function OptionCard({
+  icon,
+  title,
+  chip,
+  text,
+  disabled,
+  onClick,
+}: {
+  icon: ReactNode;
+  title: string;
+  chip?: ReactNode;
+  text: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      className={styles.option}
+      disabled={disabled}
+      onClick={onClick}
+      type="button"
+    >
+      {icon}
+      <span className={styles.copy}>
+        <span className={styles.title}>
+          {title}
+          {chip}
+        </span>
+        <span className={styles.text}>{text}</span>
+      </span>
+      <RIcon className={styles.chevron} name="arrow-short-right" />
+    </button>
+  );
+}
+
 /**
- * Step 1. Connect: the Mavryk (Equiteez) wallet that receives (required) and,
- * optionally, an EVM wallet to send from in one click. Any other wallet or
- * exchange can pay the deposit address instead.
+ * Step 1. Connect: send from a connected EVM wallet, or from anywhere else
+ * to a deposit address. The Equiteez (Mavryk) wallet that receives is a
+ * precondition of both.
  */
 export function IntentsWalletsStep({
-  ethereumWallet,
-  walletName,
-  walletIcon,
   recipient,
-  holdingsHint,
   isBridgeOnly = false,
   isMavrykBusy,
+  isWalletBusy,
   onConnectMavryk,
-  onContinue,
+  onConnectWallet,
+  onSendExternal,
 }: IntentsWalletsStepProps) {
-  const { userAddress, isConnecting, isReconnecting, connect, signOut } =
-    ethereumWallet;
-  const isWalletBusy = isConnecting || isReconnecting;
-  const isReady = Boolean(recipient);
-  const hint = !recipient
-    ? userAddress
-      ? "Connect your Mavryk wallet to continue."
-      : "Connect both wallets to get started."
-    : !userAddress
-      ? isBridgeOnly
-        ? "Your Mavryk wallet is ready. Connect the wallet you're sending from."
-        : "Your Mavryk wallet is ready. Connect the wallet you're sending from, or continue to pay from another network or an exchange."
-      : holdingsHint;
-
   return (
-    <div className={styles.step}>
-      <section aria-label="Send from" className={styles.walletSection}>
-        <span className={styles.sectionTitle}>Send from</span>
-        {userAddress ? (
-          <WalletCard
-            action={
-              <RButton
-                disabled={isWalletBusy}
-                onClick={signOut}
-                size="medium"
-                tone="black"
-                variant="secondary"
-              >
-                Disconnect
-              </RButton>
-            }
-            icon={<WalletAvatar src={walletIcon} />}
-            label={
-              <>
-                {walletName ?? "External wallet"} <ConnectedStatus />
-              </>
-            }
-            value={shortenHash(userAddress)}
-          />
-        ) : (
-          <WalletCard
-            action={
-              <RButton
-                isLoading={isWalletBusy}
-                onClick={connect}
-                size="medium"
-                tone="black"
-              >
-                Connect Wallet
-              </RButton>
-            }
-            icon={<WalletAvatar />}
-            label="Any Wallet"
-            value={isWalletBusy ? "Connecting…" : "Not Connected"}
-          />
-        )}
-      </section>
-
-      <section aria-label="Deposit to" className={styles.walletSection}>
-        <span className={styles.sectionTitle}>Deposit to</span>
-        {recipient ? (
-          <WalletCard
-            icon={<AccountAvatar />}
-            label={
-              <>
-                Your Mavryk Wallet <ConnectedStatus />
-              </>
-            }
-            value={shortenHash(recipient)}
-          />
-        ) : (
-          <WalletCard
-            action={
-              <RButton
-                isLoading={isMavrykBusy}
-                onClick={onConnectMavryk}
-                size="medium"
-                tone="black"
-              >
-                Connect Wallet
-              </RButton>
-            }
-            icon={<WalletAvatar />}
-            label="Your Mavryk Wallet"
-            value="Not Connected"
-          />
-        )}
-      </section>
-
-      {hint && (
-        <p className={styles.hint} data-align="center">
-          {hint}
-        </p>
+    <div className={styles.options}>
+      {!recipient && (
+        <MavrykWalletNotice isBusy={isMavrykBusy} onConnect={onConnectMavryk} />
       )}
-
-      <RButton
-        className={styles.primaryAction}
-        disabled={!isReady}
-        onClick={onContinue}
-        size="large"
-        tone="black"
-      >
-        Continue
-      </RButton>
+      <OptionCard
+        chip={<span className={styles.chip}>Recommended</span>}
+        disabled={!recipient || isWalletBusy}
+        icon={
+          <span aria-hidden="true" className={styles.logos}>
+            {walletLogos.map((src) => (
+              <img alt="" key={src} src={src} />
+            ))}
+          </span>
+        }
+        onClick={onConnectWallet}
+        text="MetaMask, Coinbase, Phantom and more. Approve the transfer in one tap."
+        title="Connect Wallet"
+      />
+      <OptionCard
+        disabled={!recipient || isBridgeOnly}
+        icon={
+          <span aria-hidden="true" className={styles.qrIcon}>
+            <RIcon name="qr-code" />
+          </span>
+        }
+        onClick={onSendExternal}
+        text={
+          isBridgeOnly
+            ? "Unavailable right now. Connect a wallet to deposit."
+            : "From an exchange or any wallet, using an address or QR code. No connection needed."
+        }
+        title="Send From External Wallet"
+      />
     </div>
   );
 }

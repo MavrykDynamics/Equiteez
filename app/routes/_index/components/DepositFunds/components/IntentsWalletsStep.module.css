@@ -1,0 +1,122 @@
+/* Figma "Deposit Funds · Step 1" (9792:2072). */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-space-3);
+}
+
+.option {
+  display: flex;
+  width: 100%;
+  min-height: 85px;
+  align-items: center;
+  gap: var(--r-space-3);
+  padding: var(--r-space-3);
+  color: var(--r-color-neutral-black);
+  text-align: left;
+  background: var(--r-color-neutral-white);
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: var(--r-radius-12);
+  cursor: pointer;
+  transition:
+    border-color var(--r-transition-duration-fast) ease,
+    background-color var(--r-transition-duration-fast) ease;
+}
+
+.option:hover:not(:disabled) {
+  border-color: var(--r-color-neutral-300);
+}
+
+.option:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
+}
+
+.option:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* 2 × 2 wallet logos in a 40px tile. */
+.logos,
+.qrIcon {
+  display: grid;
+  width: var(--r-space-10);
+  height: var(--r-space-10);
+  flex: 0 0 auto;
+}
+
+.logos {
+  grid-template-columns: repeat(2, 16px);
+  align-content: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.logos img {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--r-radius-xs);
+}
+
+.qrIcon svg,
+.chevron.chevron {
+  width: 20px;
+  height: 20px;
+}
+
+.qrIcon {
+  place-items: center;
+  background: var(--r-color-neutral-50);
+  border-radius: var(--r-radius-12);
+}
+
+.copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--r-space-2);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-sm);
+  font-weight: var(--r-font-weight-medium);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-sm);
+}
+
+.text {
+  max-width: 390px;
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-s);
+}
+
+/* The design's small "Badge": sentence case, unlike RChip's green tone. */
+.chip {
+  padding: 2px var(--r-space-2);
+  color: var(--r-color-green-700);
+  background: color-mix(
+    in srgb,
+    var(--r-color-green-500) 12%,
+    var(--r-color-neutral-white)
+  );
+  border-radius: var(--r-radius-pill);
+  font-size: var(--r-font-size-body-xs);
+  font-weight: var(--r-font-weight-regular);
+  line-height: 15px;
+}
+
+.chevron {
+  flex: 0 0 auto;
+  color: var(--r-color-neutral-700);
+  stroke-width: 1px;
+}

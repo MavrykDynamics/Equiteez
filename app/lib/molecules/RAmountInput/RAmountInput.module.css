@@ -1,17 +1,18 @@
+/* Figma Deposit Funds · Step 2 (9792:3246): "You deposit" and "You get". */
 .card {
   display: flex;
   width: 100%;
   flex-direction: column;
   gap: var(--r-space-2);
-  padding: var(--r-space-4);
+  padding: var(--r-space-3) var(--r-space-3) var(--r-space-5);
   background: var(--r-color-neutral-white);
   border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
   border-radius: var(--r-radius-12);
-  transition: border-color var(--r-transition-duration-fast) ease;
 }
 
-.card:focus-within {
-  border-color: var(--r-color-neutral-300);
+.card[data-footer] {
+  gap: 7.5px;
+  padding-bottom: var(--r-space-3);
 }
 
 .disabled {
@@ -48,30 +49,43 @@
   text-align: right;
 }
 
+/* 12px above and below the line. */
 .footer {
-  justify-content: flex-end;
+  margin-top: var(--r-space-1);
+  padding-top: var(--r-space-3);
+  border-top: var(--r-border-width-sm) solid var(--r-color-neutral-100);
 }
 
 .pill {
   display: inline-flex;
+  max-width: 60%;
   flex: 0 0 auto;
   align-items: center;
   gap: var(--r-space-2);
-  padding: var(--r-space-1) 10px var(--r-space-1) 6px;
+  padding: 1px 19px 1px 1px;
   color: var(--r-color-neutral-black);
+  text-align: left;
   background: var(--r-color-neutral-50);
-  border: 0;
+  border: var(--r-border-width-sm) solid transparent;
   border-radius: var(--r-radius-pill);
   font: inherit;
 }
 
 .pillButton {
+  padding-right: 13px;
   cursor: pointer;
-  transition: background-color var(--r-transition-duration-fast) ease;
+  transition:
+    background-color var(--r-transition-duration-fast) ease,
+    box-shadow var(--r-transition-duration-fast) ease;
 }
 
-.pillButton:hover:not(:disabled) {
+.pillButton:hover:not(:disabled):not([data-open]) {
   background: var(--r-color-neutral-100);
+}
+
+/* Around the pill, so its content stays in place. */
+.pillButton[data-open] {
+  box-shadow: 0 0 0 var(--r-border-width-sm) var(--r-color-neutral-black);
 }
 
 .pillButton:focus-visible {
@@ -83,50 +97,102 @@
   cursor: default;
 }
 
+/* Two overlapping circles: the token and its network, not picked yet. */
 .emptyIcon {
-  width: var(--r-size-icon-medium);
-  height: var(--r-size-icon-medium);
+  position: relative;
+  width: var(--r-space-8);
+  height: var(--r-space-8);
+  flex: 0 0 auto;
+  margin-right: var(--r-space-2);
   background: var(--r-color-neutral-200);
   border-radius: 50%;
 }
 
-.pillLabel {
+.emptyIcon::after {
+  position: absolute;
+  right: -9.5px;
+  bottom: -1.5px;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  background: var(--r-color-neutral-200);
+  border: 1.5px solid var(--r-color-neutral-50);
+  border-radius: 50%;
+  content: "";
+}
+
+.pillCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.pillLabel,
+.pillSubtitle {
+  overflow: hidden;
   font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-sm);
-  font-weight: var(--r-font-weight-medium);
   letter-spacing: var(--r-letter-spacing-body);
-  line-height: var(--r-line-height-body-sm);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pillChevron {
-  margin-left: calc(var(--r-space-1) * -1);
+.pillLabel {
+  font-size: var(--r-font-size-body-sm);
+  font-weight: var(--r-font-weight-medium);
+  line-height: var(--r-line-height-body-sm);
 }
 
-.inputContainer {
+.pillSubtitle {
+  color: var(--r-color-neutral-700);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.pillChevron {
+  margin-left: var(--r-space-1);
+  transition: transform var(--r-motion-duration-fast)
+    var(--r-motion-ease-premium);
+}
+
+.pillChevron[data-open] {
+  transform: rotate(180deg);
+}
+
+.field {
+  position: relative;
   min-width: 0;
   flex: 1 1 auto;
 }
 
+.inputContainer {
+  min-width: 0;
+}
+
 /* Outrank the legacy FormField utilities applied by AssetField. */
+.input.input,
+.idleAmount,
+.amountText {
+  color: var(--r-color-neutral-black);
+  text-align: right;
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-heading-h5);
+  font-weight: var(--r-font-weight-medium);
+  letter-spacing: 0.01em;
+  line-height: var(--r-line-height-heading-h5);
+}
+
 .input.input {
   width: 100%;
   min-width: 0;
-  color: var(--r-color-neutral-black);
-  text-align: right;
   background: transparent;
   border: 0;
   box-shadow: none;
   outline: none;
-  font-family: var(--r-font-body);
-  font-size: var(--r-font-size-body-l);
-  font-weight: var(--r-font-weight-medium);
-  letter-spacing: var(--r-letter-spacing-body);
-  line-height: var(--r-line-height-body-l);
+  transition: none;
 }
 
 .input.input::placeholder {
-  color: var(--r-color-neutral-500);
+  color: var(--r-color-neutral-300);
   opacity: 1;
 }
 
@@ -134,4 +200,34 @@
   color: var(--r-color-neutral-black);
   background: transparent;
   opacity: 1;
+}
+
+.idleAmount,
+.amountText {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Exactly over the input's text. */
+.idleAmount {
+  position: absolute;
+  inset: 0;
+  padding: 1px 2px 0 0;
+  pointer-events: none;
+}
+
+.field:focus-within .idleAmount {
+  display: none;
+}
+
+.field[data-filled]:not(:focus-within) .input.input {
+  color: transparent;
+}
+
+/* Nothing to show yet: same grey as the input's placeholder. */
+.amountText[data-empty] {
+  color: var(--r-color-neutral-300);
 }

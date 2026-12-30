@@ -10,6 +10,17 @@
 }
 
 .modal.modal {
+  /* Side padding of every screen (DepositScreen.module.css). */
+  --deposit-gutter: var(--r-space-11);
+
+  /* The design's 45 / 38px buttons, light outlines and popup header. */
+  --r-button-medium-padding-block: 11px;
+  --r-button-small-padding-block: 9px;
+  --r-border-secondary-button-default: var(--r-color-neutral-100);
+  --r-popup-icon-stroke: 1px;
+  --r-popup-button-radius: 6px;
+  --r-popup-title-gap: var(--r-space-3);
+
   width: min(588px, 100%);
   max-height: calc(100vh - var(--r-space-8));
   padding: 0;
@@ -18,21 +29,37 @@
   background: var(--r-color-neutral-white);
   border: 0;
   border-radius: var(--r-radius-md);
-  box-shadow: 0 7px 25.781px rgba(1, 1, 1, 0.08);
+  box-shadow: 0 30px 80px rgba(1, 1, 1, 0.25);
   outline: none;
+  /* macOS draws Inter heavier than the design without this. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* General Sans titles (RHeading "h6") keep the default, or they get too light. */
+.modal.modal :is(h6, [data-heading]) {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+
+/* "Deposit Submitted", "Deposit Complete" and the other status screens. */
+.modal.modal header[data-header="status"] h6 {
+  font-weight: var(--r-font-weight-semibold);
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* "Connect A Wallet" has two panes. */
+.modal.wide {
+  width: min(720px, 100%);
 }
 
 .content {
   display: flex;
   flex-direction: column;
-  gap: var(--r-space-5);
-  padding: var(--r-space-6) var(--r-space-11) var(--r-space-8);
-}
-
-.receivePanel,
-.addressBlock {
-  display: flex;
-  flex-direction: column;
+  gap: var(--r-space-6);
+  padding: var(--r-space-8) var(--deposit-gutter);
 }
 
 .tabs {
@@ -63,75 +90,9 @@
   border-color: var(--r-color-neutral-black);
 }
 
-.tab:focus-visible,
-.addressField:focus-visible {
+.tab:focus-visible {
   outline: none;
   box-shadow: var(--r-focus-ring);
-}
-
-.receivePanel {
-  gap: var(--r-space-5);
-  align-items: center;
-}
-
-.receiveDescription {
-  max-width: 451px;
-  text-align: center;
-  color: var(--r-color-neutral-700);
-}
-
-.addressBlock {
-  gap: var(--r-space-3);
-  align-items: center;
-}
-
-.qrCode {
-  display: grid;
-  width: 180px;
-  height: 180px;
-  place-items: center;
-  background: var(--r-color-neutral-white);
-}
-
-.qrCode svg {
-  width: 146px;
-  height: 146px;
-}
-
-.addressField {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: var(--r-space-3);
-  color: var(--r-color-neutral-black);
-  text-align: left;
-  background: var(--r-color-neutral-white);
-  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
-  border-radius: var(--r-radius-sm);
-  cursor: pointer;
-}
-
-.copyIcon {
-  flex: 0 0 auto;
-  color: var(--r-color-neutral-500);
-}
-
-.notice {
-  width: 100%;
-  padding: var(--r-space-3) var(--r-space-4);
-  border-radius: 12px;
-  display: flex;
-  gap: var(--r-space-2);
-}
-
-.warning {
-  background: rgba(242, 209, 107, 0.2);
-  color: var(--r-color-neutral-700);
-}
-
-.warning strong {
-  color: var(--r-color-neutral-black);
-  font-weight: var(--r-font-weight-regular);
 }
 
 @media (--media-phone) {
@@ -141,14 +102,11 @@
   }
 
   .modal.modal {
+    --deposit-gutter: var(--r-space-4);
+
     width: 100%;
     max-height: 100vh;
     border-radius: var(--r-radius-md) var(--r-radius-md) 0 0;
-  }
-
-  .content {
-    padding-right: var(--r-space-4);
-    padding-left: var(--r-space-4);
   }
 
   .tab {
@@ -156,14 +114,5 @@
     padding-left: var(--r-space-2);
     font-size: var(--r-font-size-body-s);
     line-height: var(--r-line-height-body-s);
-  }
-
-  .addressField {
-    max-width: 100%;
-  }
-
-  .addressField > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }

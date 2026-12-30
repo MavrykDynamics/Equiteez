@@ -31,7 +31,9 @@ describe("RAmountInput", () => {
       token: { symbol: "USDC", icon: null },
     });
     expect(html).toContain(">USDC<");
+    // The input keeps the plain number; the formatted one is drawn over it.
     expect(html).toContain('value="25.5"');
+    expect(html).toContain(">25.50</span>");
     expect(html).toContain("125.50");
     expect(html).not.toContain("<button");
   });
@@ -40,5 +42,25 @@ describe("RAmountInput", () => {
     const html = render({ disabled: true, onTokenClick: vi.fn() });
     expect(html).toContain('aria-disabled="true"');
     expect(html.match(/disabled=""/g)).toHaveLength(2);
+  });
+
+  it("shows the placeholder's second line and the open picker", () => {
+    const html = render({
+      isTokenMenuOpen: true,
+      onTokenClick: vi.fn(),
+      tokenPlaceholder: { title: "Select token", subtitle: "& network" },
+    });
+    expect(html).toContain(">Select token<");
+    expect(html).toContain("&amp; network");
+    expect(html).toContain('aria-expanded="true"');
+  });
+
+  it("shows a read-only amount instead of the input", () => {
+    const html = render({ amountText: "≈ 4,999.95" });
+    expect(html).toContain("≈ 4,999.95");
+    expect(html).not.toContain("<input");
+    const empty = render({ amountText: null });
+    expect(empty).toContain('data-empty="true"');
+    expect(empty).toContain("0.00");
   });
 });

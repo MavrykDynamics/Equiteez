@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import type { TransferHistoryItemType } from "~/lib/apis/rwa/orders/orders.types";
 import { toTokenSlug } from "~/lib/assets";
@@ -10,13 +10,14 @@ import { RHeading } from "~/lib/atoms/RTypography/RHeading";
 import { RText } from "~/lib/atoms/RTypography/RText";
 import { useAssetMetadata } from "~/lib/metadata";
 import CustomPopup from "~/lib/organisms/CustomPopup/CustomPopup";
+import { CopyableAddress } from "~/routes/_index/components/DepositFunds/components/DepositParts";
 import { OperationHash } from "~/routes/portfolio.activity/components/TransactionHistoryTab/OperationHash";
 import { formatOrderDate } from "~/routes/trade.$address/components/AssetTabs/OpenOrdersTab/OrderItem";
 import { AssetIcon } from "~/templates/AssetIcon";
 
 import { RTransferTypeIcon } from "./RTransferTypeIcon";
 import styles from "./DepositDetailsModal.module.css";
-import { getTypeLabel } from "./depositTypeLabel";
+import { formatTransferChains, getTypeLabel } from "./depositTypeLabel";
 
 type DepositDetailsModalProps = {
   deposit: TransferHistoryItemType;
@@ -24,6 +25,7 @@ type DepositDetailsModalProps = {
   onClose: () => void;
 };
 
+/** Figma "Transaction Details" 9792:5790, 9792:5870 (technical details). */
 export function DepositDetailsModal({
   deposit,
   isOpen,
@@ -31,8 +33,9 @@ export function DepositDetailsModal({
 }: DepositDetailsModalProps) {
   const assetSlug = toTokenSlug(deposit.token_address);
   const metadata = useAssetMetadata(assetSlug);
-  const assetSymbol = metadata?.symbol || "-";
   const isDeposit = deposit.type === "deposit";
+  const [isTechnicalOpen, setIsTechnicalOpen] = useState(false);
+  const technicalId = useId();
 
   return (
     <CustomPopup
@@ -70,10 +73,7 @@ export function DepositDetailsModal({
           <Detail label="Date">
             {formatOrderDate(deposit.datetime) || "-"}
           </Detail>
-          <Detail label="Source">
-            {deposit.chain_from?.split("_").join(" ").toUpperCase() || "-"}
-          </Detail>
-          <Detail label="Action">
+          <Detail label="Type">
             <span
               className={isDeposit ? styles.depositType : styles.withdrawalType}
             >
@@ -85,50 +85,75 @@ export function DepositDetailsModal({
               {getTypeLabel(deposit)}
             </span>
           </Detail>
-          <Detail label="Assets">
+          <Detail label={isDeposit ? "You received" : "You sent"}>
             <span className={styles.assetValue}>
+              <span>
+                <Money tooltip={false}>{deposit.amount}</Money>{" "}
+                {metadata?.symbol}
+              </span>
               <AssetIcon
                 assetSlug={assetSlug}
                 className={styles.assetIcon}
                 size={20}
               />
-              {assetSymbol}
             </span>
           </Detail>
-          <Detail label="Amount">
-            {deposit.total === null ? (
-              "-"
-            ) : (
-              <>
-                $
-                <Money fiat tooltip={false}>
-                  {deposit.total}
-                </Money>
-              </>
-            )}
-          </Detail>
-          <Detail label="Network Commission">-</Detail>
-          <Detail label="Sender">
-            {deposit.from ? (
-              <OperationHash operationHash={deposit.from} />
-            ) : (
-              "-"
-            )}
-          </Detail>
-          {/* Phones (Figma 8650:85387): the label above the whole hash,
-              wrapped, instead of the shortened one beside it */}
-          <Detail isStacked label="TxID">
-            <OperationHash
-              className={styles.hashShort}
-              operationHash={deposit.operation_hash}
-            />
-            <OperationHash
-              className={styles.hashFull}
-              display="wrap"
-              operationHash={deposit.operation_hash}
-            />
-          </Detail>
+          {deposit.total !== null && (
+            <Detail label="Value">
+              $
+              <Money fiat tooltip={false}>
+                {deposit.total}
+              </Money>
+            </Detail>
+          )}
+          {deposit.from && (
+            <Detail isStacked label="From">
+              <CopyableAddress address={deposit.from} label="sender address" />
+            </Detail>
+          )}
+          {deposit.to && (
+            <Detail isStacked label="To">
+              <CopyableAddress address={deposit.to} label="recipient address" />
+            </Detail>
+          )}
         </dl>
+        <div className={styles.technical}>
+          <button
+            aria-controls={technicalId}
+            aria-expanded={isTechnicalOpen}
+            className={styles.technicalToggle}
+            onClick={() => setIsTechnicalOpen((isShown) => !isShown)}
+            type="button"
+          >
+            <RText size="body-sm" weight="medium">
+              Technical Details
+            </RText>
+            <RIcon
+              name={isTechnicalOpen ? "arrow-short-up" : "arrow-short-down"}
+              size="small"
+            />
+          </button>
+          <dl
+            className={styles.details}
+            hidden={!isTechnicalOpen}
+            id={technicalId}
+          >
+            <Detail label="Networks">{formatTransferChains(deposit)}</Detail>
+            {/* Phones (Figma 8650:85387): the label above the whole hash,
+                wrapped, instead of the shortened one beside it */}
+            <Detail isStacked label="Transaction ID">
+              <OperationHash
+                className={styles.hashShort}
+                operationHash={deposit.operation_hash}
+              />
+              <OperationHash
+                className={styles.hashFull}
+                display="wrap"
+                operationHash={deposit.operation_hash}
+              />
+            </Detail>
+          </dl>
+        </div>
         <RButton
           className={styles.confirmButton}
           onClick={onClose}

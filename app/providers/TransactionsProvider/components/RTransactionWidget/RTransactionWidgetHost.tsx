@@ -1,11 +1,25 @@
 import { createRef, useEffect, useRef, type RefObject } from "react";
+import { BigNumber } from "bignumber.js";
 import { CSSTransition, TransitionGroup } from "react-transition-group";
 import { useTransactionWidget } from "../../TransactionWidgetProvider";
+import type { TransactionWidgetModel } from "../../transactionWidget.helpers";
 import { RTokenIcon } from "~/lib/atoms/RTokenIcon";
+import { USDT_BRIDGE } from "~/consts/usdtBridge";
 import { getIntentTokenIcon } from "~/lib/intents/intentAssetIcon";
 
+import { getWidgetStageLabel } from "./depositStages";
 import { RTransactionWidget } from "./RTransactionWidget";
 import styles from "./RTransactionWidgetHost.module.css";
+
+/** What arrives: the direct bridge mints wUSDT for the USDT it locked, 1:1. */
+const getReceivedSymbol = ({ kind, symbol }: TransactionWidgetModel) =>
+  kind !== "intent" && symbol === USDT_BRIDGE.sourceToken.symbol
+    ? USDT_BRIDGE.destinationToken.symbol
+    : symbol;
+
+/** "4,999.946": every decimal stays. */
+const formatWidgetAmount = ({ amount }: TransactionWidgetModel) =>
+  amount === null ? null : new BigNumber(amount).toFormat();
 
 /** Presentation only; received deposit events own widget progress. */
 export function RTransactionWidgetHost() {
@@ -63,8 +77,8 @@ export function RTransactionWidgetHost() {
               model.presentationId ?? model.backendId ?? model.operationId;
             const ref = getItemRef(id);
             // Bridge cards get a logo only for a known token, never a letter.
-            const tokenIconSrc =
-              model.tokenIcon ?? getIntentTokenIcon(model.symbol);
+            const symbol = getReceivedSymbol(model);
+            const tokenIconSrc = model.tokenIcon ?? getIntentTokenIcon(symbol);
             return (
               <CSSTransition
                 key={id}
@@ -91,14 +105,14 @@ export function RTransactionWidgetHost() {
                     <div className={styles.spacing}>
                       <RTransactionWidget
                         className={styles.widget}
-                        amount={model.amount}
+                        amount={formatWidgetAmount(model)}
                         amountMode="token"
                         isAmountEstimate={model.isAmountEstimate}
-                        symbol={model.symbol}
+                        symbol={symbol}
                         tokenIcon={
                           model.kind === "intent" || tokenIconSrc ? (
                             <RTokenIcon
-                              label={model.symbol}
+                              label={symbol}
                               size="small"
                               src={tokenIconSrc}
                             />
@@ -106,6 +120,7 @@ export function RTransactionWidgetHost() {
                         }
                         sourceExplorerUrl={model.sourceExplorerUrl}
                         state={model.state}
+                        stageLabel={getWidgetStageLabel(model)}
                         steps={model.steps}
                         label={
                           model.kind === "intent"

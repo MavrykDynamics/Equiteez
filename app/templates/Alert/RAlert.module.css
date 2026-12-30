@@ -19,6 +19,10 @@
   background-color: var(--r-surface-error);
 }
 
+.info {
+  background-color: var(--r-color-neutral-50);
+}
+
 .icon {
   margin-top: 3px;
   color: var(--r-color-neutral-black);
@@ -30,6 +34,14 @@
   flex: 1;
   flex-direction: column;
   gap: var(--r-space-1);
+}
+
+.headerRow {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--r-space-2);
 }
 
 .header,
@@ -48,6 +60,37 @@
 
 .description {
   color: var(--r-color-neutral-700);
+}
+
+/* Figma "message" (9815:727): 16px icon, 8px gap, 12px padding. */
+.message {
+  gap: var(--r-space-2);
+}
+
+.message.error {
+  background-color: color-mix(
+    in srgb,
+    var(--r-color-red-100) 25%,
+    var(--r-color-neutral-white)
+  );
+}
+
+.message .icon {
+  margin-top: 3px;
+  stroke-width: 1.5px;
+}
+
+/* The info glyph upside down is the design's "!" in a circle. */
+.message.warning .icon {
+  transform: rotate(180deg);
+}
+
+.message .header {
+  font-weight: var(--r-font-weight-medium);
+}
+
+.message .description[data-standalone] {
+  color: var(--r-color-neutral-black);
 }
 
 .link {

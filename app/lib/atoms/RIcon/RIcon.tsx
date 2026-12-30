@@ -19,6 +19,8 @@ export type RIconName =
   | "burger-menu"
   | "bell"
   | "check"
+  | "check-24"
+  | "clock"
   | "close"
   | "copy"
   | "copy-16"
@@ -43,6 +45,7 @@ export type RIconName =
   | "lock"
   | "lock-open"
   | "ok"
+  | "qr-code"
   | "radio"
   | "refresh"
   | "refund"
@@ -54,6 +57,7 @@ export type RIconName =
   | "trending-down"
   | "trending-up"
   | "upload"
+  | "wallet-16"
   | "warning"
   | "nav-discovery"
   | "nav-discovery-filled"
@@ -157,6 +161,16 @@ const rIconPaths: Record<RIconName, ReactNode> = {
     </>
   ),
   check: <path d="m7 12 3 3 7-7" />,
+  // Figma "Icon / check" (24px, 1px line)
+  "check-24": <path d="m6 12 4 4 8-8" strokeWidth={1} />,
+  // Figma "Icon / clock" (16px grid, 1px line) scaled into the 24 grid
+  clock: (
+    <path
+      d="M8 5V8H10.6667M8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14Z"
+      strokeWidth={1}
+      transform="scale(1.5)"
+    />
+  ),
   close: (
     <path
       d="M12.5 12.5 6.5 6.5M6.5 6.5.5.5M6.5 6.5 12.5.5M6.5 6.5.5 12.5"
@@ -295,6 +309,14 @@ const rIconPaths: Record<RIconName, ReactNode> = {
     </>
   ),
   ok: <path d="m4 13 5 5L20 7" />,
+  "qr-code": (
+    <>
+      <rect height="6" rx="1" width="6" x="4" y="4" />
+      <rect height="6" rx="1" width="6" x="14" y="4" />
+      <rect height="6" rx="1" width="6" x="4" y="14" />
+      <path d="M14 17v-3h3M20 14v2.5h-3V20M14 20h.01M20 20h.01" />
+    </>
+  ),
   radio: (
     <>
       <circle cx="12" cy="12" r="7" />
@@ -420,6 +442,13 @@ const rIconPaths: Record<RIconName, ReactNode> = {
       />
     </>
   ),
+  // Figma "Icon / wallet": its line is 1px at 24px and scales with the size
+  "wallet-16": (
+    <path
+      d="M14 11.3557V7.31125C14 6.50229 14 6.0975 13.8547 5.78852C13.7268 5.51673 13.523 5.29592 13.2721 5.15744C12.9869 5 12.6133 5 11.8665 5H10.6667H5.33333H4.1332C3.38647 5 3.01362 5 2.7284 5.15744C2.47752 5.29592 2.27301 5.51673 2.14518 5.78852C2 6.0972 2 6.5015 2 7.30888V11.3581C2 12.1655 2 12.5692 2.14518 12.8779C2.27301 13.1497 2.47752 13.3709 2.7284 13.5094C3.01334 13.6667 3.386 13.6667 4.13127 13.6667H11.8687C12.614 13.6667 12.9872 13.6667 13.2721 13.5094C13.523 13.3709 13.7268 13.1497 13.8547 12.8779C14 12.5689 14 12.1647 14 11.3557ZM3.33342 5L10.3159 2.75562C11.4779 2.38214 12.6667 3.2488 12.6667 4.46927V5H3.33342ZM14.0001 8H12.1667C11.3383 8 10.6667 8.67157 10.6667 9.5C10.6667 10.3284 11.3383 11 12.1667 11H14.0001V8Z"
+      strokeWidth={0.67}
+    />
+  ),
   warning: (
     <path d="M12 9V13M4.379 15.2C3.47 16.775 3.015 17.563 3.083 18.209C3.142 18.773 3.438 19.285 3.896 19.618C4.422 20 5.331 20 7.149 20H16.851C18.669 20 19.578 20 20.103 19.618C20.562 19.285 20.858 18.773 20.917 18.209C20.985 17.563 20.531 16.775 19.621 15.2L14.771 6.8C13.862 5.225 13.407 4.437 12.813 4.173C12.296 3.942 11.704 3.942 11.186 4.173C10.593 4.437 10.138 5.225 9.229 6.798L4.379 15.2ZM12.051 16V16.1L11.95 16.1V16H12.051Z" />
   ),
@@ -484,6 +513,7 @@ const SMALL_GRID_ICONS = new Set<RIconName>([
   "copy-16",
   "link-16",
   "info-16",
+  "wallet-16",
 ]);
 
 export function RIcon({

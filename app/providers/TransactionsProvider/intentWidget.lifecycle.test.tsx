@@ -202,7 +202,7 @@ describe("1Click operations in the global widget", () => {
     await render();
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(cards()).toHaveLength(1);
-    expect(element.textContent).toContain("Payment Confirmed");
+    expect(element.textContent).toContain("Routing through NEAR Intents…");
 
     await act(async () => vi.advanceTimersByTimeAsync(6_000));
     expect(intentModels()[0].state).toMatchObject({
@@ -223,9 +223,9 @@ describe("1Click operations in the global widget", () => {
     await act(async () => vi.advanceTimersByTimeAsync(15_000));
     expect(intentModels()[0].state).toEqual({
       status: "success",
-      description: "24.921 wUSDT is ready.",
+      description: "24.921 wUSDT is in your Equiteez wallet.",
     });
-    // The widget card ("Deposit Complete") announces it; no toast.
+    // The widget card ("Deposit Received") announces it; no toast.
     expect(mocks.success).not.toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalled();
     expect(storedRecord()).toMatchObject({ announced: true });

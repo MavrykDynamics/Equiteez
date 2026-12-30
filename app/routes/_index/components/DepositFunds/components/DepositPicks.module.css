@@ -1,0 +1,227 @@
+@import "../../../../../styles/breakpoints.css";
+
+/* Figma "Deposit Submitted" · carousel (9792:4633). */
+.picks {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--r-space-3);
+}
+
+.header,
+.controls {
+  display: flex;
+  align-items: center;
+}
+
+.header {
+  justify-content: space-between;
+  gap: var(--r-space-3);
+}
+
+.title {
+  margin: 0;
+  color: var(--r-color-neutral-black);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-m);
+  font-weight: var(--r-font-weight-medium);
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: 24px;
+}
+
+.controls {
+  gap: var(--r-space-2);
+}
+
+.count {
+  margin-right: var(--r-space-1);
+  color: var(--r-color-neutral-700);
+  font-family: var(--r-font-body);
+  font-size: var(--r-font-size-body-s);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--r-letter-spacing-body);
+  line-height: var(--r-line-height-body-s);
+  white-space: nowrap;
+}
+
+.arrow {
+  display: grid;
+  width: var(--r-space-8);
+  height: var(--r-space-8);
+  padding: 0;
+  place-items: center;
+  color: var(--r-color-neutral-black);
+  background: var(--r-color-neutral-white);
+  border: var(--r-border-width-sm) solid var(--r-color-neutral-100);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: border-color var(--r-transition-duration-fast) ease;
+}
+
+.arrow:hover:not(:disabled) {
+  border-color: var(--r-color-neutral-300);
+}
+
+.arrow:focus-visible {
+  outline: none;
+  box-shadow: var(--r-focus-ring);
+}
+
+.arrow:disabled {
+  color: var(--r-color-neutral-300);
+  cursor: default;
+}
+
+.viewport {
+  overflow: hidden;
+  border-radius: var(--r-radius-12);
+}
+
+.track {
+  display: flex;
+  gap: var(--r-space-3);
+  touch-action: pan-y pinch-zoom;
+}
+
+/* The next card peeks in, as in the design. */
+.slide {
+  min-width: 0;
+  flex: 0 0 min(440px, 88%);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  height: 248px;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: var(--r-space-6);
+  color: var(--r-color-neutral-white);
+  background: var(--r-color-neutral-900);
+  border-radius: var(--r-radius-12);
+  font-family: var(--r-font-body);
+  letter-spacing: var(--r-letter-spacing-body);
+  isolation: isolate;
+}
+
+/* Nothing shrinks: a two-line text fills the card, as in the design. */
+.card > * {
+  flex-shrink: 0;
+}
+
+.image {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: rgba(1, 1, 1, 0.6);
+  content: "";
+}
+
+/* The badge's tint is made for white cards. */
+.badge {
+  display: inline-flex;
+  background: var(--r-color-neutral-white);
+  border-radius: var(--r-radius-pill);
+}
+
+.name {
+  overflow: hidden;
+  max-width: 100%;
+  margin: var(--r-space-2) 0;
+  font-family: var(--r-font-heading);
+  font-size: var(--r-font-size-heading-h5);
+  font-weight: var(--r-font-weight-medium);
+  letter-spacing: 0.01em;
+  line-height: var(--r-line-height-heading-h5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--r-font-size-body-sm);
+  line-height: var(--r-line-height-body-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.metrics {
+  display: flex;
+  max-width: 100%;
+  gap: var(--r-space-6);
+  margin: auto 0 13px;
+}
+
+.metrics dt {
+  font-size: var(--r-font-size-body-xs);
+  line-height: 14px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.metrics dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: var(--r-font-weight-medium);
+  line-height: 28px;
+  white-space: nowrap;
+}
+
+.card .invest {
+  flex: 0 0 auto;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--r-space-1);
+}
+
+.dots span {
+  width: 6px;
+  height: 6px;
+  background: var(--r-color-neutral-300);
+  border-radius: var(--r-radius-pill);
+  transition:
+    width var(--r-motion-duration-fast) var(--r-motion-ease-premium),
+    background-color var(--r-motion-duration-fast) ease;
+}
+
+.dots span[data-active] {
+  width: 20px;
+  background: var(--r-color-neutral-black);
+}
+
+@media (--media-phone) {
+  .card {
+    padding: var(--r-space-4);
+  }
+
+  .metrics {
+    gap: var(--r-space-3);
+  }
+
+  .metrics dd {
+    font-size: var(--r-font-size-body-m);
+    line-height: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots span {
+    transition: none;
+  }
+}

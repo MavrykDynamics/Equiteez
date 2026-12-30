@@ -330,7 +330,7 @@ describe("1Click deposit inside Equiteez", () => {
     await flush(15_000);
     expect(deposit$.trackedModel?.state).toEqual({
       status: "success",
-      description: "24.921 wUSDT is ready.",
+      description: "24.921 wUSDT is in your Equiteez wallet.",
     });
     expect(mocks.success).not.toHaveBeenCalled();
 

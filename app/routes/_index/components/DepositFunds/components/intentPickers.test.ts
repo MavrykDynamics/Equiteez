@@ -1,8 +1,8 @@
+import { BigNumber } from "bignumber.js";
 import { describe, expect, it } from "vitest";
 
 import {
   fixtureCatalog,
-  fixtureNativeOption,
   fixtureOption,
   fixtureSolanaOption,
 } from "~/lib/intents/intents.fixtures";
@@ -11,11 +11,43 @@ import {
   emptyIntentHoldings,
   type IntentHoldings,
 } from "~/lib/intents/intentHoldings";
+import { INTENT_BRIDGE_OPTION } from "~/lib/intents/intentBridge";
 import {
+  formatTokenBalance,
   getIntentTokenListing,
-  getIntentTokenSubtitle,
   getIntentTokenTitle,
+  groupIntentCoins,
 } from "./intentPickers";
+
+describe("groupIntentCoins", () => {
+  it("lists each coin once with the networks it can be sent on", () => {
+    const coins = groupIntentCoins([
+      INTENT_BRIDGE_OPTION,
+      ...fixtureCatalog.options,
+    ]);
+    const symbols = coins.map((coin) => coin.symbol);
+    expect(new Set(symbols).size).toBe(symbols.length);
+    const usdc = coins.find((coin) => coin.symbol === "USDC")!;
+    expect(usdc.networkCount).toBe(
+      new Set(usdc.options.map((option) => option.network.key)).size
+    );
+    expect(usdc.options).toContain(fixtureOption);
+  });
+
+  it("leaves out the direct bridge, which has no deposit address", () => {
+    expect(groupIntentCoins([INTENT_BRIDGE_OPTION])).toEqual([]);
+  });
+});
+
+describe("formatTokenBalance", () => {
+  it.each([
+    ["15500", "15,500.00"],
+    ["0.12349", "0.1234"],
+    ["0", "0.00"],
+  ])("shows %s as %s, never rounded up", (value, text) => {
+    expect(formatTokenBalance(new BigNumber(value))).toBe(text);
+  });
+});
 
 describe("groupIntentNetworks", () => {
   it("groups assets by network in the static table order, EVM first", () => {
@@ -56,13 +88,6 @@ describe("token labels", () => {
     expect(getIntentTokenTitle(twin, [fixtureOption, twin])).toBe(
       "USDC (0x9999…9999)"
     );
-  });
-
-  it("marks native assets", () => {
-    expect(getIntentTokenSubtitle(fixtureNativeOption)).toBe(
-      "Ethereum · native"
-    );
-    expect(getIntentTokenSubtitle(fixtureOption)).toBe("Base");
   });
 });
 

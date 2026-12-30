@@ -1,11 +1,22 @@
 import { RButton } from "~/lib/atoms/RButton";
 import type { IntentsBridgeReview } from "~/hooks/useIntentsDeposit";
-import { INTENT_BRIDGE_DESTINATION } from "~/lib/intents/intentBridge";
+import {
+  INTENT_BRIDGE_DESTINATION,
+  INTENT_BRIDGE_TIME_ESTIMATE,
+} from "~/lib/intents/intentBridge";
+import { toDisplayAddress } from "~/lib/intents/intentNetworks";
 import type { UsdtBridgeState } from "~/providers/EthereumProvider/hooks/useUsdtBridge";
 import type { TransactionWidgetModel } from "~/providers/TransactionsProvider/transactionWidget.helpers";
 
-import { DetailRow } from "./DepositParts";
-import { DepositStatusView, Identity } from "./IntentsStatusView";
+import { formatDepositAmount } from "./depositFormat";
+import { DetailRow, MaskedAddress } from "./DepositParts";
+import { getBridgeStageLabel } from "./depositSteps";
+import {
+  ArrivalDetails,
+  DepositStatusView,
+  Identity,
+  ReceivedAmount,
+} from "./IntentsStatusView";
 import styles from "./IntentsStatusView.module.css";
 
 type IntentsBridgeStatusViewProps = {
@@ -16,7 +27,6 @@ type IntentsBridgeStatusViewProps = {
   onCheckConfirmation: () => Promise<void> | void;
   onClose: () => void;
   onExplore: () => void;
-  onStartNew: () => void;
 };
 
 /**
@@ -31,12 +41,17 @@ export function IntentsBridgeStatusView({
   onCheckConfirmation,
   onClose,
   onExplore,
-  onStartNew,
 }: IntentsBridgeStatusViewProps) {
   const { option, amount } = review;
   const { network } = option;
   const lockHash =
     state?.progress?.step === "lock" ? state.progress.hash : undefined;
+  // The bridge mints the locked amount 1:1.
+  const received = {
+    text: formatDepositAmount(amount),
+    symbol: INTENT_BRIDGE_DESTINATION.symbol,
+    isEstimate: false,
+  };
 
   return (
     <DepositStatusView
@@ -46,37 +61,45 @@ export function IntentsBridgeStatusView({
             className={styles.action}
             isLoading={state.isBusy}
             onClick={onCheckConfirmation}
-            size="large"
+            size="medium"
             tone="black"
           >
             Check Again
           </RButton>
         ) : undefined
       }
-      amount={{
-        // The bridge mints the locked amount 1:1.
-        text: amount.toFormat(),
-        symbol: INTENT_BRIDGE_DESTINATION.symbol,
-        isEstimate: false,
-      }}
+      amount={received}
       isFinished={Boolean(model?.isTerminal)}
       model={model}
       onClose={onClose}
       onExplore={onExplore}
-      onStartNew={onStartNew}
+      source={`${received.text} ${option.asset.symbol} on ${network.name}`}
+      stageLabel={model ? getBridgeStageLabel(model) : null}
       stepDetails={[
         <>
-          <DetailRow label="You sent">
-            {`${amount.toFormat()} ${option.asset.symbol} on ${network.name}`}
+          <DetailRow label="From">
+            <MaskedAddress address={toDisplayAddress(review.sourceWallet)} />
           </DetailRow>
           {lockHash && (
             <Identity
               hash={lockHash}
               href={model?.sourceExplorerUrl ?? network.explorer.tx(lockHash)}
-              label={`${network.name} deposit`}
+              label="Transaction"
             />
           )}
         </>,
+        <>
+          <DetailRow label="Route">mBridge</DetailRow>
+          <DetailRow label="Expected">
+            <ReceivedAmount amount={received} />
+          </DetailRow>
+          <DetailRow label="Arrival">{INTENT_BRIDGE_TIME_ESTIMATE}</DetailRow>
+        </>,
+        <ArrivalDetails
+          amount={model?.state.status === "success" ? received : null}
+          key="arrival"
+          recipient={review.recipient}
+        />,
       ]}
     />
   );

@@ -402,6 +402,10 @@ export function useIntentsDeposit({
         canWalletSend ? sourceBalance.balance : undefined
       ) ?? (isBridge ? getUsdtBridgeAmountError(amount) : null))
     : null;
+  // A price doesn't need the funds: it also shows for more than the balance.
+  const priceAmountError = selected
+    ? getIntentAmountError(selected, amount)
+    : null;
   const slippageError = getIntentSlippageError(slippageBps);
   // The connected Mavryk wallet must be the authenticated tracking account,
   // and its wallet type allowed to receive deposits (email wallets are gated).
@@ -426,7 +430,7 @@ export function useIntentsDeposit({
       !sessionError &&
       amountIn &&
       amountIn !== "0" &&
-      !amountError &&
+      !priceAmountError &&
       !slippageError &&
       network &&
       refundAddress &&
@@ -443,11 +447,11 @@ export function useIntentsDeposit({
         : null,
     [
       account,
-      amountError,
       amountIn,
       isBridge,
       isCatalogAvailable,
       network,
+      priceAmountError,
       recipient,
       refundAddress,
       selected,
@@ -459,6 +463,8 @@ export function useIntentsDeposit({
   );
   const preview = useIntentsPreview(previewRequest);
   const previewError = preview.error ? getIntentErrorCopy(preview.error) : null;
+  // Unlike the price, a review needs the funds.
+  const reviewRequest = amountError ? null : previewRequest;
 
   // Network fee of the approve + wrap transactions, for the bridge only.
   const isBridgeReady = Boolean(
@@ -481,7 +487,7 @@ export function useIntentsDeposit({
   const canReview = isBridge
     ? isBridgeReady && sourceBalance.status === "ready" && !isPreparingReview
     : Boolean(
-        previewRequest &&
+        reviewRequest &&
           preview.status === "ready" &&
           isRefundReady &&
           (!canWalletSend || sourceBalance.status === "ready") &&
@@ -491,7 +497,7 @@ export function useIntentsDeposit({
     ? `bridge|${account ?? ""}|${recipient ?? ""}|${amountIn ?? ""}|${sourceWallet ?? ""}`
     : `${getIntentRequestKey({
         account,
-        ...(previewRequest ?? {}),
+        ...(reviewRequest ?? {}),
       })}|${sourceWallet ?? ""}`;
   const keyRef = useRef(requestKey);
   keyRef.current = requestKey;
